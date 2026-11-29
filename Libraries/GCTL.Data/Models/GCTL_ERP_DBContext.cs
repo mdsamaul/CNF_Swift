@@ -335,6 +335,8 @@ public partial class GCTL_ERP_DBContext : DbContext
 
             entity.ToTable("Acc_CashFlowType");
 
+            entity.ToTable("Acc_CashFlowType");
+
             entity.Property(e => e.AutoId)
                 .ValueGeneratedOnAdd()
                 .HasColumnType("numeric(18, 0)")
@@ -757,8 +759,6 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ApprovedBy).HasMaxLength(50);
             entity.Property(e => e.ApprovedDate).HasColumnType("datetime");
             entity.Property(e => e.BranchCode).HasMaxLength(50);
-            entity.Property(e => e.CheckedBy).HasMaxLength(50);
-            entity.Property(e => e.CheckedDate).HasColumnType("datetime");
             entity.Property(e => e.CompanyCode).HasMaxLength(50);
             entity.Property(e => e.CostCenterCodeNo)
                 .IsRequired()
@@ -1578,10 +1578,6 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.Terms).HasMaxLength(200);
             entity.Property(e => e.VatCurrAccCf).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.VatCurrAccTransport).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.VatOnCnfAdjust).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.VatOnTransportAdjust).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.VatcurrentAccount).HasColumnName("VATCurrentAccount");
-            entity.Property(e => e.VatcurrentAccountOnCf).HasColumnName("VATCurrentAccountOnCF");
             entity.Property(e => e.WunitTypeId)
                 .HasMaxLength(50)
                 .HasColumnName("WUnitTypeID");

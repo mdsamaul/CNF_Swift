@@ -61,11 +61,18 @@
                                     branchDropdown.append('<option value="' + item.value + '">' + item.text + '</option>');
                                 });
                             }
+                            if (typeof window.reinitCustomDropdownById === 'function') {
+                                window.reinitCustomDropdownById('BranchId');
+                            }
                         },
                         error: function () {
                             toastr.error('Failed to load branches.');
                         }
                     });
+                } else {
+                    if (typeof window.reinitCustomDropdownById === 'function') {
+                        window.reinitCustomDropdownById('BranchId');
+                    }
                 }
             });
 
@@ -239,6 +246,10 @@
                         $(settings.formContainer).empty();
                         $(settings.formContainer).html(data);
                         $.validator.unobtrusive.parse($(settings.formSelector));
+
+                        if (typeof window.initCustomDropdowns === "function") {
+                            window.initCustomDropdowns(settings.formContainer, true);
+                        }
 
                         resolve(data);
                     },
