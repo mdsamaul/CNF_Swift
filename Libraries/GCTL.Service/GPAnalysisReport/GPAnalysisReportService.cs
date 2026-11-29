@@ -66,12 +66,12 @@ namespace GCTL.Service.GPAnalysisReport
             {
                 var candidatePaths = new List<string?>
                 {
-                    _webHostEnvironment?.WebRootPath != null ? Path.Combine(_webHostEnvironment.WebRootPath, "images", "fermosa-wX200.png") : null,
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    @"D:\Project\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png",
-                    @"D:\GCTL\GCTL\Project\CNF\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png"
+                    _webHostEnvironment?.WebRootPath != null ? Path.Combine(_webHostEnvironment.WebRootPath, "images", "swift-wX200.png") : null,
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    @"D:\Project\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png",
+                    @"D:\GCTL\GCTL\Project\CNF\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png"
                 };
 
                 foreach (var path in candidatePaths)
@@ -670,7 +670,7 @@ namespace GCTL.Service.GPAnalysisReport
                             // Center: company name / address / report title / date
                             row.RelativeItem().Column(c =>
                             {
-                                c.Item().AlignCenter().Text("Formosa Logistics Limited").FontSize(13).Bold();
+                                c.Item().AlignCenter().Text("Swift Logistic Services Ltd").FontSize(13).Bold();
                                 c.Item().AlignCenter().Text("21, Hazaribagh, Dhaka-1209").FontSize(8.5f).FontColor(Colors.Grey.Darken2);
                                 c.Item().AlignCenter().Text("GP Analysis Report").FontSize(10.5f).Bold().Underline();
                                 c.Item().AlignCenter().PaddingTop(3f).Text($"Date : {dateRangeStr}").FontSize(8f).SemiBold();
@@ -982,7 +982,7 @@ namespace GCTL.Service.GPAnalysisReport
             var ws = workbook.Worksheets.Add("GP Analysis Report");
 
             // Page title block
-            ws.Cell(1, 1).Value = "Formosa Logistics Limited";
+            ws.Cell(1, 1).Value = "Swift Logistic Services Ltd";
             ws.Range(1, 1, 1, 22).Merge().Style.Font.Bold = true;
             ws.Range(1, 1, 1, 22).Style.Font.FontSize = 14;
             ws.Range(1, 1, 1, 22).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
@@ -1610,7 +1610,7 @@ namespace GCTL.Service.GPAnalysisReport
             int totalTableWidth = colWidths.Sum() + (totalCols - 1);
 
             // Centered Company & Report Headers (same as JobStatusReport)
-            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Formosa Logistics Limited", totalCols, totalTableWidth));
+            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Swift Logistic Services Ltd", totalCols, totalTableWidth));
             await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("GP Analysis Report", totalCols, totalTableWidth));
 
             string dateRangeStr = !string.IsNullOrWhiteSpace(filter.FromDate) && !string.IsNullOrWhiteSpace(filter.ToDate)

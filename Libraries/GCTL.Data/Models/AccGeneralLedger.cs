@@ -48,4 +48,6 @@ public partial class AccGeneralLedger
     public string IsSameNameGl { get; set; }
 
     public string IsSameNameSl { get; set; }
+
+    public string ExpenseTypeId { get; set; }
 }

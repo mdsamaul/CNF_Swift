@@ -140,12 +140,12 @@ namespace GCTL.Service.AssessmentReport
             {
                 var candidatePaths = new List<string?>
                 {
-                    Path.Combine(AppContext.BaseDirectory, "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    @"D:\GCTL\GCTL\Project\CNF\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png"
+                    Path.Combine(AppContext.BaseDirectory, "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    @"D:\GCTL\GCTL\Project\CNF\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png"
                 };
 
                 foreach (var path in candidatePaths)
@@ -173,7 +173,7 @@ namespace GCTL.Service.AssessmentReport
                 if (comp != null)
                 {
                     string addr = string.Join(", ", new[] { comp.Address1, comp.Address2, comp.City }.Where(x => !string.IsNullOrWhiteSpace(x)));
-                    return (comp.CompanyName ?? "Formosa Logistics Limited", string.IsNullOrWhiteSpace(addr) ? "21, Hazaribagh, Dhaka-1209" : addr);
+                    return (comp.CompanyName ?? "Swift Logistic Services Ltd", string.IsNullOrWhiteSpace(addr) ? "21, Hazaribagh, Dhaka-1209" : addr);
                 }
             }
             catch
@@ -181,7 +181,7 @@ namespace GCTL.Service.AssessmentReport
                 // fallback
             }
 
-            return ("Formosa Logistics Limited", "21, Hazaribagh, Dhaka-1209");
+            return ("Swift Logistic Services Ltd", "21, Hazaribagh, Dhaka-1209");
         }
 
         #region QuestPDF Report Generation

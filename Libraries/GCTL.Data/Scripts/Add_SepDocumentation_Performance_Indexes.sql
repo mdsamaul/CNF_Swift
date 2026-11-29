@@ -2,7 +2,7 @@ USE [GCTL_ERP_DB_Copy];
 GO
 
 -- =========================================================================
--- PERFORMANCE OPTIMIZATION INDEXES FOR DOCUMENTATION / JOB ENTRY (Formosa)
+-- PERFORMANCE OPTIMIZATION INDEXES FOR DOCUMENTATION / JOB ENTRY (Swift)
 -- Target Tables: Sep_Documentation, Sep_DocumentInfo
 -- =========================================================================
 

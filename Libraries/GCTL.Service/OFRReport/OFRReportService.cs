@@ -589,7 +589,7 @@ namespace GCTL.Service.OFRReport
                     ? branches.FirstOrDefault(x => x.BranchCode == filter.BranchCode)
                     : branches.FirstOrDefault(x => x.CompanyCode == comp?.CompanyCode);
 
-                string orgName = comp?.CompanyName ?? "Formosa Logistics Limited";
+                string orgName = comp?.CompanyName ?? "Swift Logistic Services Ltd";
                 string orgAddr = branch?.Address ?? comp?.Address1 ?? comp?.Address2 ?? "21, Hazaribagh, Dhaka-1209";
                 string branchName = branch?.BranchName ?? "";
 
@@ -845,12 +845,12 @@ namespace GCTL.Service.OFRReport
             {
                 var candidatePaths = new List<string?>
                 {
-                    _env?.WebRootPath != null ? Path.Combine(_env.WebRootPath, "images", "fermosa-wX200.png") : null,
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    @"D:\Project\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png",
-                    @"D:\GCTL\GCTL\Project\CNF\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png"
+                    _env?.WebRootPath != null ? Path.Combine(_env.WebRootPath, "images", "swift-wX200.png") : null,
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    @"D:\Project\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png",
+                    @"D:\GCTL\GCTL\Project\CNF\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png"
                 };
 
                 foreach (var path in candidatePaths)
@@ -906,12 +906,12 @@ namespace GCTL.Service.OFRReport
                         page.Size(PageSizes.A4);
                         page.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(8.5f));
 
-                        // Header with Formosa Logo on Left, Organization/Address/Report in Center, Mode on Right
+                        // Header with Swift Logo on Left, Organization/Address/Report in Center, Mode on Right
                         page.Header().Column(headerCol =>
                         {
                             headerCol.Item().Row(topRow =>
                             {
-                                // 1. Formosa Logo on Left (Aligned to top)
+                                // 1. Swift Logo on Left (Aligned to top)
                                 if (logoBytes != null && logoBytes.Length > 0)
                                 {
                                     topRow.ConstantItem(85).AlignTop().Image(logoBytes).FitArea();
@@ -924,7 +924,7 @@ namespace GCTL.Service.OFRReport
                                 // 2. Center: Company Name, Address, Report Title
                                 topRow.RelativeItem().Column(centerCol =>
                                 {
-                                    var orgTitle = !string.IsNullOrWhiteSpace(master.OrganizationName) ? master.OrganizationName : "Formosa Logistics Limited";
+                                    var orgTitle = !string.IsNullOrWhiteSpace(master.OrganizationName) ? master.OrganizationName : "Swift Logistic Services Ltd";
                                     centerCol.Item().AlignCenter().Text(orgTitle).FontSize(13).Bold();
 
                                     var addrText = !string.IsNullOrWhiteSpace(master.CompanyAddress) ? master.CompanyAddress : "21, Hazaribagh, Dhaka-1209";
@@ -1310,7 +1310,7 @@ namespace GCTL.Service.OFRReport
                 var ws = workbook.Worksheets.Add(sheetName);
 
                 // 1. Report Header
-                string excelOrg = !string.IsNullOrWhiteSpace(master.OrganizationName) ? master.OrganizationName : "Formosa Logistics Limited";
+                string excelOrg = !string.IsNullOrWhiteSpace(master.OrganizationName) ? master.OrganizationName : "Swift Logistic Services Ltd";
                 string excelAddr = !string.IsNullOrWhiteSpace(master.CompanyAddress) ? master.CompanyAddress : "21, Hazaribagh, Dhaka-1209";
                 if (!string.IsNullOrWhiteSpace(master.BranchName))
                 {

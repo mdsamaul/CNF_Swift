@@ -1,6 +1,6 @@
 -- =========================================================================
 -- Stored Procedure & Performance Indexes for Documentation / Job Entry Dashboard & Reports
--- Feature: Documentation / Job Entry - Formosa (SepDocUpdate)
+-- Feature: Documentation / Job Entry - Swift (SepDocUpdate)
 -- =========================================================================
 
 -- 1. Index on Sep_DocumentInfo for rapid JobNo lookup and document counting

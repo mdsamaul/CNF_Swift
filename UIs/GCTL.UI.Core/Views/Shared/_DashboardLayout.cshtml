@@ -24,8 +24,8 @@
         <aside class="app-sidebar" id="app-sidebar">
             <div class="sidebar-header">
                 <a class="sidebar-logo" asp-controller="Dashboard" asp-action="Index">
-                    <img src="~/images/fermosa-wX200.png" alt="Formosa Logo" class="sidebar-logo-img" />
-                    <span class="sidebar-brand-text">Formosa Logistics Limited</span>
+                    <img src="~/images/swift-wX200.png" alt="Swift Logo" class="sidebar-logo-img" />
+                    <span class="sidebar-brand-text">Swift Logistic Services Ltd</span>
                 </a>
             </div>
 
@@ -144,16 +144,16 @@
 
     <!-- Global Application Base URL & AJAX Interceptor for IIS Virtual Applications -->
     <script>
-        window.appBaseUrl = '@Url.Content("~/")'; // Resolves to "/formosa26/" in IIS or "/" on localhost
+        window.appBaseUrl = '@Url.Content("~/")'; // Resolves to "/Swift26/" in IIS or "/" on localhost
 
         (function () {
-            var razorBase = (window.appBaseUrl || '/').replace(/\/$/, ''); // e.g. "/formosa26" or ""
+            var razorBase = (window.appBaseUrl || '/').replace(/\/$/, ''); // e.g. "/Swift26" or ""
             var base = razorBase;
 
             // Auto-detect IIS virtual folder fallback if razorBase was root '/'
             if (!base && window.location.pathname) {
                 var pathSegments = window.location.pathname.split('/').filter(Boolean);
-                if (pathSegments.length > 0 && window.location.pathname.toLowerCase().indexOf('/formosa26') === 0) {
+                if (pathSegments.length > 0 && window.location.pathname.toLowerCase().indexOf('/Swift26') === 0) {
                     base = '/' + pathSegments[0];
                     window.appBaseUrl = base + '/';
                 }

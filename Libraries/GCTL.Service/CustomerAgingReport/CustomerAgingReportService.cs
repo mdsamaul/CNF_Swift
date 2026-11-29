@@ -95,11 +95,11 @@ namespace GCTL.Service.CustomerAgingReport
             {
                 var candidatePaths = new List<string?>
                 {
-                    _env?.WebRootPath != null ? Path.Combine(_env.WebRootPath, "images", "fermosa-wX200.png") : null,
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    @"D:\GCTL\GCTL\Project\CNF\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png"
+                    _env?.WebRootPath != null ? Path.Combine(_env.WebRootPath, "images", "swift-wX200.png") : null,
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    @"D:\GCTL\GCTL\Project\CNF\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png"
                 };
 
                 foreach (var path in candidatePaths)
@@ -344,7 +344,7 @@ namespace GCTL.Service.CustomerAgingReport
 
                             row.RelativeItem().Column(c =>
                             {
-                                c.Item().AlignCenter().Text("Formosa Logistics Limited").FontSize(13).Bold();
+                                c.Item().AlignCenter().Text("Swift Logistic Services Ltd").FontSize(13).Bold();
                                 c.Item().AlignCenter().Text("21, Hazaribagh, Dhaka-1209").FontSize(8.5f).FontColor(Colors.Grey.Darken2);
                                 c.Item().AlignCenter().Text(reportTitle).FontSize(11).Bold().Underline();
                                 c.Item().AlignCenter().PaddingTop(2f).Text(asOnDate).FontSize(8.5f).SemiBold();
@@ -531,7 +531,7 @@ namespace GCTL.Service.CustomerAgingReport
 
             // Title Header
             int colSpan = 17; // Both modes have 17 columns: (SN, CustomerName, BillNo/CustomerID, 13 Aging cols, Total)
-            ws.Cell(1, 1).Value = "Formosa Logistics Limited";
+            ws.Cell(1, 1).Value = "Swift Logistic Services Ltd";
             ws.Range(1, 1, 1, colSpan).Merge().Style.Font.SetBold(true).Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
             ws.Cell(2, 1).Value = "21, Hazaribagh, Dhaka-1209";

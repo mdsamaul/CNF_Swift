@@ -36,11 +36,11 @@ namespace GCTL.Service.DocumentationReport
             {
                 var candidatePaths = new List<string?>
                 {
-                    _webHostEnvironment?.WebRootPath != null ? Path.Combine(_webHostEnvironment.WebRootPath, "images", "fermosa-wX200.png") : null,
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    @"D:\Project\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png"
+                    _webHostEnvironment?.WebRootPath != null ? Path.Combine(_webHostEnvironment.WebRootPath, "images", "swift-wX200.png") : null,
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    @"D:\Project\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png"
                 };
 
                 foreach (var path in candidatePaths)
@@ -252,7 +252,7 @@ namespace GCTL.Service.DocumentationReport
             var data = await GetDocumentationReportDataAsync(filter);
 
             string companyName = data.FirstOrDefault()?.CompanyName;
-            if (string.IsNullOrWhiteSpace(companyName)) companyName = "Formosa Logistics Limited";
+            if (string.IsNullOrWhiteSpace(companyName)) companyName = "Swift Logistic Services Ltd";
 
             var customerGroups = data.GroupBy(x => string.IsNullOrWhiteSpace(x.CustomerName) ? "General Customer" : x.CustomerName.Trim()).ToList();
 
@@ -480,7 +480,7 @@ namespace GCTL.Service.DocumentationReport
             var data = await GetDocumentationReportDataAsync(filter);
 
             string companyName = data.FirstOrDefault()?.CompanyName;
-            if (string.IsNullOrWhiteSpace(companyName)) companyName = "Formosa Logistics Limited";
+            if (string.IsNullOrWhiteSpace(companyName)) companyName = "Swift Logistic Services Ltd";
 
             var customerGroups = data.GroupBy(x => string.IsNullOrWhiteSpace(x.CustomerName) ? "General Customer" : x.CustomerName.Trim()).ToList();
 
@@ -489,7 +489,7 @@ namespace GCTL.Service.DocumentationReport
 
             const int totalCols = 23;
 
-            // Formosa Logo at top-left
+            // Swift Logo at top-left
             var logoBytes = GetLogoBytes();
             if (logoBytes != null && logoBytes.Length > 0)
             {

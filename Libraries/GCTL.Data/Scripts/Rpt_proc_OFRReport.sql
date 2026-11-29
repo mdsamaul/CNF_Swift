@@ -78,7 +78,7 @@ BEGIN
     END
 
     -- 2. Resolve Dynamic Organization (Company) and Branch once statically
-    DECLARE @OrgName NVARCHAR(200) = 'Formosa Logistics Limited';
+    DECLARE @OrgName NVARCHAR(200) = 'Swift Logistic Services Ltd';
     DECLARE @OrgAddress NVARCHAR(500) = '21, Hazaribagh, Dhaka-1209';
     DECLARE @BranchName NVARCHAR(200) = '';
 

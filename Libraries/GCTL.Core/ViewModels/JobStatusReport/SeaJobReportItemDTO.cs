@@ -3,7 +3,7 @@ using System;
 namespace GCTL.Core.ViewModels.JobStatusReport
 {
     /// <summary>
-    /// Represents a record for Sea Freight Job Status (From Formosa Customer Portal Website - Sea Port: Both for Import & Export)
+    /// Represents a record for Sea Freight Job Status (From Swift Customer Portal Website - Sea Port: Both for Import & Export)
     /// Contains all 26 columns required for display and grouped export.
     /// </summary>
     public class SeaJobReportItemDTO
@@ -13,7 +13,7 @@ namespace GCTL.Core.ViewModels.JobStatusReport
         public string CustomerName { get; set; } = string.Empty;
         public string CustomerAddress { get; set; } = string.Empty;
 
-        // 26 Report Columns matching Formosa Sea Port Specification
+        // 26 Report Columns matching Swift Sea Port Specification
         public int SlNo { get; set; }
         public string JobNo { get; set; } = string.Empty;
         public string JobDate { get; set; } = string.Empty;

@@ -266,7 +266,7 @@ namespace GCTL.Service.Finance.OpeningBalance
                         ComOpeningBalanceCode = ob.ComOpeningBalanceCode,
                         Main_CompanyCode = int.TryParse(ob.MainCompanyCode, out int cId) ? cId : (int?)null,
                         CompanyCodeRaw = ob.MainCompanyCode ?? "001",
-                        CompanyName = (ob.MainCompanyCode != null && compDict.TryGetValue(ob.MainCompanyCode, out var cName)) ? cName : "Formosa Logistics Limited",
+                        CompanyName = (ob.MainCompanyCode != null && compDict.TryGetValue(ob.MainCompanyCode, out var cName)) ? cName : "Swift Logistic Services Ltd",
                         BranchCode = int.TryParse(ob.BranchCode, out int bId) ? bId : (int?)null,
                         BranchCodeRaw = ob.BranchCode ?? "01",
                         BranchName = (ob.BranchCode != null && branchDict.TryGetValue(ob.BranchCode, out var bName)) ? bName : "Head Office (Dhaka)",
@@ -394,7 +394,7 @@ namespace GCTL.Service.Finance.OpeningBalance
                     ComOpeningBalanceCode = record.ComOpeningBalanceCode,
                     Main_CompanyCode = int.TryParse(record.MainCompanyCode, out int cId) ? cId : (int?)null,
                     CompanyCodeRaw = record.MainCompanyCode ?? "001",
-                    CompanyName = compName ?? "Formosa Logistics Limited",
+                    CompanyName = compName ?? "Swift Logistic Services Ltd",
                     BranchCode = int.TryParse(record.BranchCode, out int bId) ? bId : (int?)null,
                     BranchCodeRaw = record.BranchCode ?? "01",
                     BranchName = branchName ?? "Head Office (Dhaka)",
@@ -878,7 +878,7 @@ namespace GCTL.Service.Finance.OpeningBalance
             {
                 vm.Companies = new List<DropdownItemVM>
                 {
-                    new() { Id = 1, Code = "001", Name = "Formosa Logistics Limited" }
+                    new() { Id = 1, Code = "001", Name = "Swift Logistic Services Ltd" }
                 };
             }
 

@@ -509,7 +509,7 @@ namespace GCTL.Service.JobWiseReconcileStatement
 
             // Title Rows
             sb.Append("<tr style='border: Thin solid rgb(236,236,236);'>");
-            sb.Append($"<td colspan='{totalCols}' style='border: Thin solid rgb(236,236,236);text-align:center; font-weight:bold; font-size:17px'>FORMOSA LOGISTICS LTD (C&F)</td>");
+            sb.Append($"<td colspan='{totalCols}' style='border: Thin solid rgb(236,236,236);text-align:center; font-weight:bold; font-size:17px'>Swift LOGISTICS LTD (C&F)</td>");
             sb.Append("</tr>");
 
             sb.Append("<tr style='border: Thin solid rgb(236,236,236);'>");
@@ -615,7 +615,7 @@ namespace GCTL.Service.JobWiseReconcileStatement
             int colCount = Math.Max(data.Headers.Count, 5);
 
             // Title Rows
-            ws.Cell(1, 1).Value = "FORMOSA LOGISTICS LTD (C&F)";
+            ws.Cell(1, 1).Value = "Swift LOGISTICS LTD (C&F)";
             ws.Range(1, 1, 1, colCount).Merge().Style.Font.Bold = true;
             ws.Range(1, 1, 1, colCount).Style.Font.FontSize = 15;
             ws.Range(1, 1, 1, colCount).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;

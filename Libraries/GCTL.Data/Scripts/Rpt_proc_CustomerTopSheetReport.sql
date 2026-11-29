@@ -80,7 +80,7 @@ BEGIN
            OR LTRIM(RTRIM(et.ExpenseTypeID))       IN (SELECT ShipmentModeId FROM #SelectedShipmentModes);
 
     /* ---------- B. header info ---------- */
-    DECLARE @OrgName    NVARCHAR(200) = 'Formosa Logistics Limited.';
+    DECLARE @OrgName    NVARCHAR(200) = 'Swift Logistic Services Ltd.';
     DECLARE @OrgAddress NVARCHAR(500) = 'Safura tower (6th floor), 20, Kemal Ataturk Avenue, Banani C/A, Dhaka 1213, Bangladesh.';
     DECLARE @OrgContact NVARCHAR(200) = 'Tel: 880-2-9881830, 9885748, Fax: 880-2-8822843';
     DECLARE @BranchName NVARCHAR(200) = '';
