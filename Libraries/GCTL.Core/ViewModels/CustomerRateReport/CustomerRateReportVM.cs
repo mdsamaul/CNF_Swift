@@ -67,7 +67,7 @@ namespace GCTL.Core.ViewModels.CustomerRateReport
 
     public class CustomerRateReportPdfModel
     {
-        public string CompanyName { get; set; } = "Formosa Logistics Limited";
+        public string CompanyName { get; set; } = "Swift Logistic Services Ltd";
         public string CompanyAddress { get; set; } = "9th Floor, TCB Bhaban, 1 Kawran Bazar\nRd, Dhaka 1215";
         public string ReportTitle { get; set; } = "Customer Rate Report";
         public string PrintDate { get; set; } = DateTime.Now.ToString("dd/MM/yyyy hh:mm:ss tt");

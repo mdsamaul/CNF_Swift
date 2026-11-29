@@ -1,6 +1,6 @@
 /**
 
- * EXPENSE HEAD SETUP DASHBOARD (Formosa Logistics Limited / C&F Management)
+ * EXPENSE HEAD SETUP DASHBOARD (Swift Logistic Services Ltd / C&F Management)
 
  * Millisecond In-Memory Execution + Select2 + Flatpickr + Stored Procedure Sync
 
@@ -18,7 +18,7 @@
 
     const CONFIG = {
 
-        company: "Formosa Logistics Limited",
+        company: "Swift Logistic Services Ltd",
 
         address: "21, Hazaribagh, Dhaka-1209",
 
@@ -1916,7 +1916,7 @@
             <div class="rpt-container" style="font-family:Arial,sans-serif;color:#111;padding:4px">` +
                 `<div class="rpt-header" style="display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:10px">` +
                     `<div style="width:130px;flex-shrink:0;text-align:left">` +
-                        `<img src="/images/fermosa-wX200.png" style="max-height:40px;max-width:130px;object-fit:contain" alt="Formosa Logo" onerror="this.style.display='none'" />` +
+                        `<img src="/images/swift-wX200.png" style="max-height:40px;max-width:130px;object-fit:contain" alt="Swift Logo" onerror="this.style.display='none'" />` +
                     `</div>` +
                     `<div style="flex:1;text-align:center;padding:0 8px">` +
                         `<h2 style="margin:0;font-size:19px;font-weight:700;color:#000;letter-spacing:0.3px">${esc(CONFIG.company)}</h2>` +
@@ -1929,7 +1929,7 @@
                 reportTable(d) +
                 `<div class="rpt-footer" style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:6px;font-size:10px;color:#666">` +
                     `<div style="text-align:left">Printed: ${printDateStr}</div>` +
-                    `<div style="text-align:center">Formosa Logistics Limited - C&F Management System</div>` +
+                    `<div style="text-align:center">Swift Logistic Services Ltd - C&F Management System</div>` +
                     `<div style="text-align:right">Page 1 of 1</div>` +
                 `</div>` +
             `</div>`;

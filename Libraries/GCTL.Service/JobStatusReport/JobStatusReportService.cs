@@ -150,11 +150,11 @@ namespace GCTL.Service.JobStatusReport
             {
                 var candidatePaths = new List<string?>
                 {
-                    _webHostEnvironment?.WebRootPath != null ? Path.Combine(_webHostEnvironment.WebRootPath, "images", "fermosa-wX200.png") : null,
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    @"D:\Project\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png"
+                    _webHostEnvironment?.WebRootPath != null ? Path.Combine(_webHostEnvironment.WebRootPath, "images", "swift-wX200.png") : null,
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    @"D:\Project\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png"
                 };
 
                 foreach (var path in candidatePaths)
@@ -1334,7 +1334,7 @@ DROP TABLE #EmpMap;
 
             ws.Range(1, 1, 1, totalCols).Merge();
             var titleCell = ws.Cell(1, 1);
-            titleCell.Value = "Formosa Logistics Limited";
+            titleCell.Value = "Swift Logistic Services Ltd";
             titleCell.Style.Font.Bold = true;
             titleCell.Style.Font.FontSize = 14;
             titleCell.Style.Font.FontName = "Times New Roman";
@@ -1342,7 +1342,7 @@ DROP TABLE #EmpMap;
 
             ws.Range(2, 1, 2, totalCols).Merge();
             var subCell = ws.Cell(2, 1);
-            subCell.Value = "Job Status Report - Formosa Logistics (Sea Port)";
+            subCell.Value = "Job Status Report - Swift Logistics (Sea Port)";
             subCell.Style.Font.Bold = true;
             subCell.Style.Font.FontSize = 11;
             subCell.Style.Font.FontName = "Times New Roman";
@@ -1485,7 +1485,7 @@ DROP TABLE #EmpMap;
 
             ws.Range(1, 1, 1, totalCols).Merge();
             var titleCell = ws.Cell(1, 1);
-            titleCell.Value = "Formosa Logistics Limited";
+            titleCell.Value = "Swift Logistic Services Ltd";
             titleCell.Style.Font.Bold = true;
             titleCell.Style.Font.FontSize = 14;
             titleCell.Style.Font.FontName = "Times New Roman";
@@ -1493,7 +1493,7 @@ DROP TABLE #EmpMap;
 
             ws.Range(2, 1, 2, totalCols).Merge();
             var subCell = ws.Cell(2, 1);
-            subCell.Value = "Job Status Report - Formosa Logistics (Air Port)";
+            subCell.Value = "Job Status Report - Swift Logistics (Air Port)";
             subCell.Style.Font.Bold = true;
             subCell.Style.Font.FontSize = 11;
             subCell.Style.Font.FontName = "Times New Roman";
@@ -1725,8 +1725,8 @@ DROP TABLE #EmpMap;
 
                             r.RelativeItem().Column(c =>
                             {
-                                c.Item().AlignCenter().Text("Formosa Logistics Limited").FontSize(11).Bold();
-                                c.Item().AlignCenter().Text("Job Status Report - Formosa Logistics").FontSize(8.5f).Bold();
+                                c.Item().AlignCenter().Text("Swift Logistic Services Ltd").FontSize(11).Bold();
+                                c.Item().AlignCenter().Text("Job Status Report - Swift Logistics").FontSize(8.5f).Bold();
 
                                 string dateRange = !string.IsNullOrWhiteSpace(filter.FromDate) && !string.IsNullOrWhiteSpace(filter.ToDate)
                                     ? $"Date Range: {filter.FromDate} to {filter.ToDate}" : "Date Range: All Dates";
@@ -2514,8 +2514,8 @@ DROP TABLE #EmpMap;
             int totalTableWidth = colWidths.Sum() + (totalCols - 1);
 
             // Company Information Header (Centered across the report width like Excel)
-            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Formosa Logistics Limited", totalCols, totalTableWidth));
-            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Job Status Report - Formosa Logistics (Air Port)", totalCols, totalTableWidth));
+            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Swift Logistic Services Ltd", totalCols, totalTableWidth));
+            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Job Status Report - Swift Logistics (Air Port)", totalCols, totalTableWidth));
 
             string dateRangeStr = !string.IsNullOrWhiteSpace(filter.FromDate) && !string.IsNullOrWhiteSpace(filter.ToDate)
                 ? $"Date Range: {filter.FromDate} to {filter.ToDate}" : "Date Range: All Dates";
@@ -2678,8 +2678,8 @@ DROP TABLE #EmpMap;
             int totalTableWidth = colWidths.Sum() + (totalCols - 1);
 
             // Company Information Header (Centered across the report width like Excel)
-            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Formosa Logistics Limited", totalCols, totalTableWidth));
-            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Job Status Report - Formosa Logistics (Sea Port)", totalCols, totalTableWidth));
+            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Swift Logistic Services Ltd", totalCols, totalTableWidth));
+            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Job Status Report - Swift Logistics (Sea Port)", totalCols, totalTableWidth));
 
             string dateRangeStr = !string.IsNullOrWhiteSpace(filter.FromDate) && !string.IsNullOrWhiteSpace(filter.ToDate)
                 ? $"Date Range: {filter.FromDate} to {filter.ToDate}" : "Date Range: All Dates";

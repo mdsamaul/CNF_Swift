@@ -1,7 +1,7 @@
 /**
  * Job Status Dashboard Page Script
  * Ultra-Fast Dedicated Architecture with Millisecond Response, Dual Grid Isolation & Instant Filtering
- * Formosa Logistics Limited
+ * Swift Logistic Services Ltd
  */
 (function ($) {
     'use strict';

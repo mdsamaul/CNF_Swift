@@ -24,7 +24,7 @@
 :root{
   /* ► LOGO SIZES — change the height, width adjusts automatically */
   --gctl-logo-h:56px;      /* GCTL Infosys logo (top-left, on the blue panel) */
-  --formosa-logo-h:52px;   /* Formosa logo (top-right, on the login panel)    */
+  --Swift-logo-h:52px;   /* Swift logo (top-right, on the login panel)    */
 
   --brand-1:#0a2a5e;      /* deep navy  */
   --brand-2:#0b5ed7;      /* royal blue */
@@ -274,7 +274,7 @@ body::before {
             position: relative;
         }
 
-        /* ► FORMOSA LOGO — right side */
+        /* ► Swift LOGO — right side */
         .client-logo {
             display: flex;
             align-items: center;
@@ -284,7 +284,7 @@ body::before {
         }
 
         .client-logo img {
-            height: var(--formosa-logo-h);
+            height: var(--Swift-logo-h);
             width: auto;
             max-width: 100%;
             object-fit: contain;
@@ -622,7 +622,7 @@ body::before {
             .input input { padding: 10px 12px; }
             .btn { padding: 11px 16px; font-size: 14.5px; }
             .row { margin: 2px 0 10px; }
-            :root { --gctl-logo-h: 46px; --formosa-logo-h: 44px; }
+            :root { --gctl-logo-h: 46px; --Swift-logo-h: 44px; }
         }
 
         @@media (max-height: 640px) {          /* very short screens */
@@ -647,7 +647,7 @@ body::before {
             .btn { padding: 8px 12px; font-size: 13.5px; }
             .info { padding-top: 6px; line-height: 1.4; }
             .info .modules, .info .sys, .info .copy { font-size: 10.5px; }
-            :root { --gctl-logo-h: 38px; --formosa-logo-h: 36px; }
+            :root { --gctl-logo-h: 38px; --Swift-logo-h: 36px; }
         }
 
         @@media (max-width: 1024px) {          /* tablet landscape / small laptop */
@@ -664,7 +664,7 @@ body::before {
             .hero > *:not(.brand) { display: none; }
             .hero::after { display: none; }
             .brand { padding: 6px 14px; }
-            :root { --gctl-logo-h: 42px; --formosa-logo-h: 40px; }
+            :root { --gctl-logo-h: 42px; --Swift-logo-h: 40px; }
             .panel { padding: 18px 24px 14px; }
             .panel h2 { font-size: 24px; }
         }
@@ -830,12 +830,12 @@ body::before {
     <!-- ===================== RIGHT : LOGIN ===================== -->
     <section class="panel" aria-label="Sign in">
 
-        <!-- ► FORMOSA LOGO (top right) -->
+        <!-- ► Swift LOGO (top right) -->
         <div class="client-logo">
             <div>
-                <img src="@Url.Content("~/images/Formosa.png")" alt="Formosa"
+                <img src="@Url.Content("~/images/Swift.png")" alt="Swift"
                      onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-                <div class="fallback">FORMOSA</div>
+                <div class="fallback">Swift</div>
             </div>
         </div>
 

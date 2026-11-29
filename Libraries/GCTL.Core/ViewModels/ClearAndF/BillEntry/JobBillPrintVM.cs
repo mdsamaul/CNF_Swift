@@ -6,7 +6,7 @@ namespace GCTL.Core.ViewModels.ClearAndF.BillEntry
     public class JobBillPrintVM
     {
         // Header
-        public string CompanyName { get; set; } = "Formosa Logistics Limited";
+        public string CompanyName { get; set; } = "Swift Logistic Services Ltd";
         public string CompanyAddress { get; set; } = "21, Hazaribagh, Dhaka-1209";
 
         // Bill Meta

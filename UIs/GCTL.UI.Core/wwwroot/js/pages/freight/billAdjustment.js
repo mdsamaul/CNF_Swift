@@ -1,5 +1,5 @@
 /**
- * Formosa Logistics ERP - Clearing & Forwarding Suite
+ * Swift Logistics ERP - Clearing & Forwarding Suite
  * Bill Adjustment Entry (Debit Note & Credit Note)
  * Single-Screen SPA Engine
  */
@@ -1461,7 +1461,7 @@ function exportReport(kind) {
         return '<tr><td>' + esc(b.billNo) + '</td><td>' + dmy(b.billDate) + '</td><td>' + esc(b.jobNo) + '</td><td>' + esc(b.mode) + '</td><td>' + esc(b.customerName) + '</td><td>' + esc(b.branchName) + '</td><td class="text-end">' + fmt(b.billAmount) + '</td><td class="text-end">' + fmt(b.adjustedNet > 0 ? b.adjustedNet : 0) + '</td><td class="text-end">' + fmt(b.adjustedNet < 0 ? -b.adjustedNet : 0) + '</td><td class="text-end">' + fmt(b.currentAmount) + '</td></tr>';
     }).join('');
 
-    const html = '<h4>Formosa Logistics Limited</h4><h6 class="text-muted">Bill Adjustment Report</h6><div class="small text-muted mb-3">' + esc(flt) + '</div>' +
+    const html = '<h4>Swift Logistic Services Ltd</h4><h6 class="text-muted">Bill Adjustment Report</h6><div class="small text-muted mb-3">' + esc(flt) + '</div>' +
         '<table class="table table-sm table-bordered"><thead><tr class="table-light"><th>Bill No</th><th>Date</th><th>Job No</th><th>Mode</th><th>Customer</th><th>Branch</th><th class="text-end">Bill Amt</th><th class="text-end">Debit Note</th><th class="text-end">Credit Note</th><th class="text-end">Current</th></tr></thead><tbody>' + body +
         '</tbody><tfoot><tr class="table-light fw-bold"><td colspan="6">Total (' + rows.length + ' bills)</td><td class="text-end"></td><td class="text-end">' + fmt(tD) + '</td><td class="text-end">' + fmt(tC) + '</td><td></td></tr></tfoot></table>' +
         '<div class="text-muted small mt-2">Generated ' + dmy(nowISO()) + '</div>';
@@ -1508,7 +1508,7 @@ function printEntry() {
     }
 
     const adjNoEl = qs('#adjNo');
-    const printHtml = '<h4>Formosa Logistics Limited</h4><h6>Bill Adjustment – ' + j.map(x => x.kind === 'DN' ? 'Debit Note' : 'Credit Note').join(' &amp; ') + '</h6>' +
+    const printHtml = '<h4>Swift Logistic Services Ltd</h4><h6>Bill Adjustment – ' + j.map(x => x.kind === 'DN' ? 'Debit Note' : 'Credit Note').join(' &amp; ') + '</h6>' +
         '<div class="text-muted small mb-3">Adj. No: ' + esc(adjNoEl ? adjNoEl.value : '') + ' · Date: ' + dmy(date) + ' · Bill: ' + esc(b.no) + ' (' + dmy(b.date) + ') · Job: ' + esc(b.job) + '<br>Customer: ' + esc(b.customer) + '</div>' +
         '<table class="table table-sm table-bordered"><thead><tr class="table-light"><th>Head</th><th class="text-end">Before</th><th class="text-end">After</th><th class="text-end">Difference</th><th>Note</th></tr></thead><tbody>' +
         lines.map(l => '<tr><td>' + esc(l.name) + '</td><td class="text-end">' + fmt(l.before) + '</td><td class="text-end">' + fmt(l.after) + '</td><td class="text-end">' + sgn(l.diff) + '</td><td>' + (l.diff > 0 ? 'Debit Note' : 'Credit Note') + '</td></tr>').join('') + '</tbody></table>' +

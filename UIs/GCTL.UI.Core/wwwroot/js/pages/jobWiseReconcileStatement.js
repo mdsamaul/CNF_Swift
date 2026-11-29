@@ -3,7 +3,7 @@
  * Uses Application Global Classes: custom-select-single, custom-select-multi, custom-datepicker
  * Auto-Grid Loading on change, Quick Range (Last 3 Months default), DataTables (5, 10, 25, 100, All) & .xlsx Export
  * Aligned with C&F Management Dashboard (SP_Dashboard_JobReconcile)
- * Formosa Logistics Limited
+ * Swift Logistic Services Ltd
  */
 (function ($) {
     'use strict';

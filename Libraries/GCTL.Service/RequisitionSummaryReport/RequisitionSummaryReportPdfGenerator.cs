@@ -32,7 +32,7 @@ namespace GCTL.Service.RequisitionSummaryReport
                     // Header on every page (Center-aligned Company Name, Address & Report Title)
                     page.Header().Column(col =>
                     {
-                        col.Item().AlignCenter().Text(model.CompanyName ?? "Formosa Logistics Limited")
+                        col.Item().AlignCenter().Text(model.CompanyName ?? "Swift Logistic Services Ltd")
                             .Bold().FontSize(14).FontFamily("Arial");
 
                         if (!string.IsNullOrWhiteSpace(model.CompanyAddress))

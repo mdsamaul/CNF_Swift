@@ -56,4 +56,22 @@ public partial class AccVoucherEntry
     public string Reference { get; set; }
 
     public string IsActive { get; set; }
+
+    public string JobNo { get; set; }
+
+    public string InvoiceFrom { get; set; }
+
+    public string IsChecked { get; set; }
+
+    public string CheckedBy { get; set; }
+
+    public DateTime? CheckedDate { get; set; }
+
+    public string PendingRemarks { get; set; }
+
+    public string RecheckNotes { get; set; }
+
+    public string IsRecheckReview { get; set; }
+
+    public string RecheckFromAdjustedPage { get; set; }
 }
