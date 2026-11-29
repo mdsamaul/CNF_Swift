@@ -547,11 +547,11 @@
 
         const keepSvc = S.svc;
 
-        $("#fMode").html(opt(modes, "All shipment modes")).val(keepMode);
+        $("#fMode").html(opt(modes, "All service types")).val(keepMode);
 
         $("#fSvc").html(opt(svcs, "All service providers")).val(keepSvc);
 
-        const modeModalOpts = `<option value="">Select Shipment Mode</option>` + shipmentModes.map(m => {
+        const modeModalOpts = `<option value="">Select Service Type</option>` + shipmentModes.map(m => {
 
             const code = m.id || m.code || m.name;
 
@@ -629,7 +629,7 @@
 
             ["Active", act, (all.length - act) + " inactive", "var(--accent)"],
 
-            ["Shipment Modes", new Set(all.map(r => r.mode)).size, new Set(all.map(r => r.svc)).size + " service providers", "#8a5cd0"]
+            ["Service Types", new Set(all.map(r => r.mode)).size, new Set(all.map(r => r.svc)).size + " service providers", "#8a5cd0"]
 
         ];
 
@@ -1667,13 +1667,13 @@
 
 
 
-        // Check duplicate name under same shipment mode
+        // Check duplicate name under same service type
 
         const isDup = rows.some(r => r !== editing && (r.expenseTypeId === expenseTypeId || r.mode === modeVal) && r.name.toLowerCase() === nameVal.toLowerCase());
 
         if (isDup) {
 
-            return toast("This expense head already exists for the selected shipment mode");
+            return toast("This expense head already exists for the selected service type");
 
         }
 
@@ -1867,7 +1867,7 @@
 
     function filterText() {
         const p = [];
-        if (S.mode) p.push("Shipment Mode: " + S.mode);
+        if (S.mode) p.push("Service Type: " + S.mode);
         if (S.svc) p.push("Service By: " + S.svc);
         if (S.rec !== "") p.push("Receiptable: " + (S.rec === "1" ? "Yes" : "No"));
         if (S.sta) p.push("Status: " + S.sta);
@@ -1887,7 +1887,7 @@
                     `<th style="padding:6px;text-align:center;vertical-align:middle;border:1px solid #ccc;width:50px;color:#000;font-weight:normal;text-transform:capitalize;background:#fff">Serial No</th>` +
                     `<th style="padding:6px;text-align:center;vertical-align:middle;border:1px solid #ccc;width:75px;color:#000;font-weight:normal;text-transform:capitalize;background:#fff">Is Receiptable?</th>` +
                     `<th style="padding:6px;text-align:center;vertical-align:middle;border:1px solid #ccc;color:#000;font-weight:normal;text-transform:capitalize;background:#fff">Service Provided By</th>` +
-                    `<th style="padding:6px;text-align:center;vertical-align:middle;border:1px solid #ccc;color:#000;font-weight:normal;text-transform:capitalize;background:#fff">Shipment Mode</th>` +
+                    `<th style="padding:6px;text-align:center;vertical-align:middle;border:1px solid #ccc;color:#000;font-weight:normal;text-transform:capitalize;background:#fff">Service Type</th>` +
                     `<th style="padding:6px;text-align:center;vertical-align:middle;border:1px solid #ccc;width:75px;color:#000;font-weight:normal;text-transform:capitalize;background:#fff">Amount</th>` +
                     `<th style="padding:6px;text-align:center;vertical-align:middle;border:1px solid #ccc;width:60px;color:#000;font-weight:normal;text-transform:capitalize;background:#fff">Status</th>` +
                 `</tr>` +
@@ -1980,7 +1980,7 @@
             `<tr><td colspan="9" align="center" valign="middle" style="font-size:14pt;font-weight:bold;height:30px;text-align:center;vertical-align:middle;color:#222;mso-number-format:'\\@'">${esc(CONFIG.reportTitle)}</td></tr>` +
             `<tr><td colspan="9" align="center" valign="middle" style="font-size:10pt;color:#666;height:22px;text-align:center;vertical-align:middle;mso-number-format:'\\@'">${esc(filterText())} &nbsp;•&nbsp; ${d.length} record(s) &nbsp;•&nbsp; Printed: ${printDateStr}</td></tr>` +
             `<tr><td colspan="9" style="height:12px;border:none"></td></tr>` +
-            `<tr style="height:28px"><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Expense Head ID</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Expense Head</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Short Name</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Serial No</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Is Receiptable?</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Service Provided By</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Shipment Mode</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Amount</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Status</th></tr>` +
+            `<tr style="height:28px"><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Expense Head ID</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Expense Head</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Short Name</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Serial No</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Is Receiptable?</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Service Provided By</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Service Type</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Amount</th><th style="color:#000;font-weight:normal;text-transform:capitalize;text-align:center;vertical-align:middle;padding:6px;border:1px solid #ccc;background:#fff">Status</th></tr>` +
             d.map(r => `
                 <tr>` +
                     `<td align="center" valign="middle" style="mso-number-format:'\\@';text-align:center;vertical-align:middle;border:1px solid #ccc;color:#000">${esc(r.id)}</td>` +

@@ -1,4 +1,4 @@
-﻿@using GCTL.UI.Core.ViewModels
+@using GCTL.UI.Core.ViewModels
 
 <div id="loadingIndicator" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-80%, -80%); z-index: 9999;">
     <img src="~/images/Spinner.gif" alt="Loading..." style="width: 80px; height: 80px;" />
@@ -184,13 +184,13 @@
                     ColumnClass = "col-xxl-3 col-xl-4 col-lg-4 col-md-6 col-12",
                 })
 
-                @* ---------- Shipment Mode (Select) ---------- *@
+                @* ---------- Service Type (Select) ---------- *@
                 @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
                 {
                     InputId = "expenseType",
-                    LabelText = "Shipment Mode",
+                    LabelText = "Service Type",
                     FieldType = FieldType.Select,
-                    Placeholder = "Select Shipment Mode",
+                    Placeholder = "Select Service Type",
                     SelectItems = ViewBag.ShipmentModes as SelectList,
                     IsRequired = true,
                     ReserveActionSlot = false,

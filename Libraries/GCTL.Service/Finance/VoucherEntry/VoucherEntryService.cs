@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -129,14 +129,23 @@ namespace GCTL.Service.Finance.VoucherEntry
                 {
                     var rDict = (IDictionary<string, object>)row;
                     string vTypeCode = ToStringSafe(rDict.TryGetValue("VoucherType_Code", out var vtc) ? vtc : null);
+                    string vTypeShortName = ToStringSafe(rDict.TryGetValue("VoucherTypeShortName", out var vtsn) ? vtsn : null);
+                    string vTypeFullName = ToStringSafe(rDict.TryGetValue("VoucherTypeFullName", out var vtfn) ? vtfn : null);
                     string vTypeName = ToStringSafe(rDict.TryGetValue("VoucherTypeName", out var vtn) ? vtn : null);
-                    if (string.IsNullOrEmpty(vTypeName)) vTypeName = GetVoucherTypeName(vTypeCode);
+                    if (string.IsNullOrEmpty(vTypeShortName)) vTypeShortName = !string.IsNullOrEmpty(vTypeName) ? vTypeName : vTypeCode;
+                    if (string.IsNullOrEmpty(vTypeFullName)) vTypeFullName = GetVoucherTypeName(vTypeCode);
+                    if (string.IsNullOrEmpty(vTypeName)) vTypeName = vTypeShortName;
 
                     decimal totalAmt = ToDecimal(rDict.TryGetValue("TotalAmount", out var ta) ? ta : 0);
                     string bName = ToStringSafe(rDict.TryGetValue("BranchName", out var bn) ? bn : null);
                     if (string.IsNullOrEmpty(bName)) bName = "Head Office";
                     string status = ToStringSafe(rDict.TryGetValue("IsApproved", out var ia) ? ia : null);
-                    if (string.IsNullOrEmpty(status)) status = "N";
+                    if (string.IsNullOrEmpty(status)) status = "Pending Approval";
+
+                    string jobNo = ToStringSafe(rDict.TryGetValue("JobNo", out var jn) ? jn : null);
+                    string prepBy = ToStringSafe(rDict.TryGetValue("PreparedBy", out var pb) ? pb : null);
+                    string isChk = ToStringSafe(rDict.TryGetValue("IsChecked", out var ic) ? ic : null);
+                    DateTime? entryDate = rDict.TryGetValue("EntryDate", out var ed) && ed != null && !(ed is DBNull) ? Convert.ToDateTime(ed) : null;
 
                     var vm = new VoucherEntryVM
                     {
@@ -145,6 +154,8 @@ namespace GCTL.Service.Finance.VoucherEntry
                         VoucherNo = ToStringSafe(rDict.TryGetValue("VoucherNo", out var vn) ? vn : null),
                         VoucherType_Code = vTypeCode,
                         VoucherTypeName = vTypeName,
+                        VoucherTypeShortName = vTypeShortName,
+                        VoucherTypeFullName = vTypeFullName,
                         VoucherDate = ToDateTime(rDict.TryGetValue("VoucherDate", out var vd) ? vd : null),
                         CompanyCode = ToStringSafe(rDict.TryGetValue("CompanyCode", out var cc) ? cc : null),
                         Main_CompanyCode = ToStringSafe(rDict.TryGetValue("Main_CompanyCode", out var mcc) ? mcc : null),
@@ -153,6 +164,10 @@ namespace GCTL.Service.Finance.VoucherEntry
                         FinancialYear = ToStringSafe(rDict.TryGetValue("FinancialYear", out var fy) ? fy : null),
                         Reference = ToStringSafe(rDict.TryGetValue("Reference", out var rf) ? rf : null),
                         InvoiceNo = ToStringSafe(rDict.TryGetValue("InvoiceNo", out var inv) ? inv : null),
+                        JobNo = jobNo,
+                        PreparedBy = prepBy,
+                        EntryDate = entryDate,
+                        IsChecked = isChk,
                         Narration = ToStringSafe(rDict.TryGetValue("Narration", out var nr) ? nr : null),
                         IsApproved = status,
                         TotalDebit = totalAmt,
@@ -248,6 +263,8 @@ namespace GCTL.Service.Finance.VoucherEntry
                     VoucherEntryCodeNo = entity.VoucherEntryCodeNo,
                     VoucherNo = entity.VoucherNo,
                     VoucherType_Code = entity.VoucherTypeCode,
+                    VoucherTypeShortName = vType?.VoucherTypeName ?? entity.VoucherTypeCode,
+                    VoucherTypeFullName = vType?.Description ?? vType?.VoucherTypeName ?? GetVoucherTypeName(entity.VoucherTypeCode),
                     VoucherTypeName = vType?.Description ?? vType?.VoucherTypeName ?? GetVoucherTypeName(entity.VoucherTypeCode),
                     VoucherDate = entity.VoucherDate,
                     CompanyCode = entity.CompanyCode,
@@ -259,6 +276,9 @@ namespace GCTL.Service.Finance.VoucherEntry
                     FinancialYear = entity.FinancialYear,
                     Reference = entity.Reference,
                     InvoiceNo = !string.IsNullOrWhiteSpace(entity.InvoiceNo) ? entity.InvoiceNo : (!string.IsNullOrWhiteSpace(entity.Reference) ? entity.Reference : ExtractJobNo(entity.Narration)),
+                    JobNo = entity.JobNo,
+                    EntryDate = entity.Ldate,
+                    IsChecked = entity.IsChecked,
                     Narration = entity.Narration,
                     IsApproved = string.IsNullOrWhiteSpace(entity.IsApproved) ? "N" : entity.IsApproved,
                     PreparedBy = preparedBy,
@@ -516,6 +536,8 @@ namespace GCTL.Service.Finance.VoucherEntry
                     existing.Narration = model.Narration.Trim();
                     existing.Reference = model.Reference;
                     existing.InvoiceNo = !string.IsNullOrWhiteSpace(model.InvoiceNo) ? model.InvoiceNo : model.Reference;
+                    if (!string.IsNullOrWhiteSpace(model.JobNo)) existing.JobNo = model.JobNo;
+                    if (!string.IsNullOrWhiteSpace(model.IsChecked)) existing.IsChecked = model.IsChecked;
                     existing.BranchCode = model.BranchCode;
                     existing.CompanyCode = model.CompanyCode ?? model.Main_CompanyCode ?? "1";
                     existing.MainCompanyCode = model.Main_CompanyCode ?? model.CompanyCode ?? "1";
@@ -637,6 +659,8 @@ namespace GCTL.Service.Finance.VoucherEntry
                         Narration = model.Narration.Trim(),
                         Reference = model.Reference,
                         InvoiceNo = !string.IsNullOrWhiteSpace(model.InvoiceNo) ? model.InvoiceNo : model.Reference,
+                        JobNo = model.JobNo,
+                        IsChecked = !string.IsNullOrWhiteSpace(model.IsChecked) ? model.IsChecked : "N",
                         BranchCode = model.BranchCode ?? "1",
                         CompanyCode = model.CompanyCode ?? model.Main_CompanyCode ?? "1",
                         MainCompanyCode = model.Main_CompanyCode ?? model.CompanyCode ?? "1",
