@@ -164,6 +164,14 @@
                         window.setField('#FullName', '');
                         window.setField('#DesignationName', '');
                         window.setField('#DepartmentName', '');
+                        window.setField('#CompanyCode', '');
+                        window.setField('#BranchCode', '');
+                    } else {
+                        $('#FullName').text('');
+                        $('#DesignationName').text('');
+                        $('#DepartmentName').text('');
+                        $('#CompanyCode').val('').trigger('change');
+                        $('#BranchCode').val('').trigger('change');
                     }
                     return;
                 }
@@ -174,15 +182,39 @@
                     data: { code: selectedEmployee },
                     success: function (response) {
                         if (response && response.data) {
-                            var data = response.data;                            
+                            var data = response.data;
+                            function getProp(obj, propName) {
+                                if (!obj) return undefined;
+                                var key = Object.keys(obj).find(k => k.toLowerCase() === propName.toLowerCase());
+                                return key ? obj[key] : undefined;
+                            }
+
+                            var empName = getProp(data, 'EmployeeName') || getProp(data, 'name') || '';
+                            var desigName = getProp(data, 'DesignationName') || '';
+                            var deptName = getProp(data, 'DepartmentName') || '';
+                            var companyCode = getProp(data, 'CompanyCode') || '';
+                            var branchCode = getProp(data, 'BranchCode') || '';
+
                             if (window.setField) {
-                                window.setField('#FullName', data.EmployeeName || '');
-                                window.setField('#DesignationName', data.DesignationName || '');
-                                window.setField('#DepartmentName', data.DepartmentName || '');
+                                window.setField('#FullName', empName);
+                                window.setField('#DesignationName', desigName);
+                                window.setField('#DepartmentName', deptName);
+                                if (companyCode) {
+                                    window.setField('#CompanyCode', companyCode);
+                                }
+                                if (branchCode) {
+                                    window.setField('#BranchCode', branchCode);
+                                }
                             } else {
-                                $('#FullName').text(data.employeeName || '');
-                                $('#DesignationName').text(data.designationName || '');
-                                $('#DepartmentName').text(data.departmentName || '');
+                                $('#FullName').text(empName);
+                                $('#DesignationName').text(desigName);
+                                $('#DepartmentName').text(deptName);
+                                if (companyCode) {
+                                    $('#CompanyCode').val(companyCode).trigger('change');
+                                }
+                                if (branchCode) {
+                                    $('#BranchCode').val(branchCode).trigger('change');
+                                }
                             }
                         }
                     },
