@@ -26,21 +26,4 @@ public partial class AccVoucherInvoicePaymentReceived
     public string Lmac { get; set; }
 
     public DateTime? ModifyDate { get; set; }
-
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public string LUser { get => Luser; set => Luser = value; }
-
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public DateTime? LDate { get => Ldate; set => Ldate = value; }
-
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public string LIP { get => Lip; set => Lip = value; }
-
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public string LMAC { get => Lmac; set => Lmac = value; }
-}
-
-[Obsolete("Use AccVoucherInvoicePaymentReceived instead")]
-public class Acc_VoucherInvoicePaymentReceived : AccVoucherInvoicePaymentReceived
-{
 }
