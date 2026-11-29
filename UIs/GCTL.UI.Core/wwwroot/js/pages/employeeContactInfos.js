@@ -25,6 +25,12 @@
                 $.gctlGrid.initFromModel({
                     gridId: settings.gridSelector.substring(1),
                     deleteUrl: deleteURL,
+                    ajaxData: function (d) {
+                        var empId = $('#EmployeeId').val();
+                        if (empId) {
+                            d.employeeId = empId;
+                        }
+                    },
                     onDeleteSuccess: function () {
                         toastr.success("Deleted successfully");
                         loadTable();
@@ -159,6 +165,7 @@
                 
                 if (_suppressEmployeeChange) return;
                 var selectedEmployee = $(this).val();
+                loadTable();
                 if (!selectedEmployee) {
                     if (window.setField) {
                         window.setField('#FullName', '');
