@@ -32,7 +32,7 @@ namespace GCTL.Service.CustomerRateReport
                         {
                             r.RelativeItem().Column(c =>
                             {
-                                c.Item().Text(model.CompanyName ?? "Formosa Logistics Limited")
+                                c.Item().Text(model.CompanyName ?? "Swift Logistic Services Ltd")
                                     .Bold().FontSize(14).FontFamily("Arial");
                                 c.Item().Text(model.CompanyAddress ?? "9th Floor, TCB Bhaban, 1 Kawran Bazar\nRd, Dhaka 1215")
                                     .FontSize(9.5f).FontFamily("Arial");

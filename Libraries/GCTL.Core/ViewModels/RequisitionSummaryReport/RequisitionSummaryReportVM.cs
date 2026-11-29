@@ -56,7 +56,7 @@ namespace GCTL.Core.ViewModels.RequisitionSummaryReport
 
     public class RequisitionSummaryPdfModel
     {
-        public string CompanyName { get; set; } = "Formosa Logistics Limited";
+        public string CompanyName { get; set; } = "Swift Logistic Services Ltd";
         public string CompanyAddress { get; set; } = "9th Floor, TCB Bhaban, 1 Kawran Bazar\nRd, Dhaka 1215";
         public string ReportTitle { get; set; } = "Requisition Summary Report";
         public string PrintDate { get; set; } = DateTime.Now.ToString("MM/dd/yyyy hh:mm:ss tt");

@@ -42,7 +42,7 @@ namespace GCTL.UI.Core.Controllers
                 return Json(new { success = false, message = "Username is required." });
             }
 
-            string logoPath = Path.Combine(_env.WebRootPath, "images", "fermosa-wX200.png");
+            string logoPath = Path.Combine(_env.WebRootPath, "images", "swift-wX200.png");
             if (!System.IO.File.Exists(logoPath))
             {
                 logoPath = Path.Combine(_env.WebRootPath, "images", "gctl.png");

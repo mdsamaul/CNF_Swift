@@ -335,6 +335,8 @@ public partial class GCTL_ERP_DBContext : DbContext
 
             entity.ToTable("Acc_CashFlowType");
 
+            entity.ToTable("Acc_CashFlowType");
+
             entity.Property(e => e.AutoId)
                 .ValueGeneratedOnAdd()
                 .HasColumnType("numeric(18, 0)")
@@ -545,6 +547,9 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50);
             entity.Property(e => e.CostCenterCodeNo).HasMaxLength(50);
+            entity.Property(e => e.ExpenseTypeId)
+                .HasMaxLength(300)
+                .HasColumnName("ExpenseTypeID");
             entity.Property(e => e.GeneralLedgerName)
                 .IsRequired()
                 .HasMaxLength(100);
@@ -768,6 +773,11 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasDefaultValue("1")
                 .HasAnnotation("Relational:DefaultConstraintName", "DF_Acc_VoucherEntry_IsActive");
             entity.Property(e => e.IsApproved).HasMaxLength(50);
+            entity.Property(e => e.IsChecked).HasMaxLength(50);
+            entity.Property(e => e.IsRecheckReview)
+                .HasMaxLength(50)
+                .HasColumnName("isRecheckReview");
+            entity.Property(e => e.JobNo).HasMaxLength(50);
             entity.Property(e => e.Ldate)
                 .HasColumnType("smalldatetime")
                 .HasColumnName("LDate");
@@ -788,7 +798,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.PeriodCodeNo)
                 .IsRequired()
                 .HasMaxLength(50);
-            entity.Property(e => e.Reference).HasMaxLength(50);
+            entity.Property(e => e.RecheckFromAdjustedPage).HasMaxLength(50);
             entity.Property(e => e.UserInfoEmployeeId)
                 .HasMaxLength(50)
                 .HasColumnName("UserInfoEmployeeID");
@@ -1448,6 +1458,12 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasColumnType("numeric(18, 0)")
                 .HasColumnName("TC");
             entity.Property(e => e.Address).HasMaxLength(500);
+            entity.Property(e => e.AdjustmentDate).HasColumnType("datetime");
+            entity.Property(e => e.AdjustmentNo).HasMaxLength(50);
+            entity.Property(e => e.AdjustmentType).HasMaxLength(50);
+            entity.Property(e => e.AdvanceAmount).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.ApprovedBy).HasMaxLength(50);
+            entity.Property(e => e.ApprovedDate).HasColumnType("datetime");
             entity.Property(e => e.ArrivalDate).HasColumnType("datetime");
             entity.Property(e => e.AssessableRate).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.AssessableValue).HasColumnType("decimal(18, 2)");
@@ -1468,6 +1484,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.Blno)
                 .HasMaxLength(100)
                 .HasColumnName("BLNo");
+            entity.Property(e => e.BranchCode).HasMaxLength(50);
             entity.Property(e => e.CompanyCode)
                 .IsRequired()
                 .HasMaxLength(50);
@@ -1515,6 +1532,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.Ipno)
                 .HasMaxLength(100)
                 .HasColumnName("IPNo");
+            entity.Property(e => e.IsApproved).HasMaxLength(50);
             entity.Property(e => e.IsCollectBill).HasMaxLength(1);
             entity.Property(e => e.IsEnclosures).HasMaxLength(50);
             entity.Property(e => e.Itc)

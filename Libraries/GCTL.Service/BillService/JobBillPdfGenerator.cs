@@ -150,7 +150,7 @@ namespace GCTL.Service.BillService
             col.Item().Height(51.35f).Row(row =>
             {
                 row.RelativeItem().PaddingLeft(10.4f)                       // Word x = 47.8
-                   .Text(model.CompanyName ?? "Formosa Logistics Limited")
+                   .Text(model.CompanyName ?? "Swift Logistic Services Ltd")
                    .FontFamily(Arial).FontSize(20.5f).Bold();
 
                 row.ConstantItem(129.2f).PaddingTop(5f)                     // Word x = 467.9, left aligned
@@ -497,11 +497,11 @@ namespace GCTL.Service.BillService
 
                 row.RelativeItem(4293f).Border(B).Layers(layers =>
                 {
-                    // Primary layer: defines the box size, holds "For Formosa Logistics Limited."
+                    // Primary layer: defines the box size, holds "For Swift Logistic Services Ltd."
                     layers.PrimaryLayer().ExtendVertical().PaddingLeft(3.85f).PaddingTop(2f).Text(t =>
                     {
                         t.Span("For ").FontFamily(Arial).FontSize(9.5f).Bold();
-                        t.Span("Formosa Logistics Limited.").FontFamily(Times).FontSize(9.5f).Bold();
+                        t.Span("Swift Logistic Services Ltd.").FontFamily(Times).FontSize(9.5f).Bold();
                     });
 
                     // Dashed line: 10% up from the bottom of the section
@@ -530,7 +530,7 @@ namespace GCTL.Service.BillService
                 //    sig.Item().PaddingLeft(3.85f).PaddingTop(2f).Text(t =>
                 //    {
                 //        t.Span("For ").FontFamily(Arial).FontSize(9.5f).Bold();
-                //        t.Span("Formosa Logistics Limited.").FontFamily(Times).FontSize(9.5f).Bold();
+                //        t.Span("Swift Logistic Services Ltd.").FontFamily(Times).FontSize(9.5f).Bold();
                 //    });
 
                 //    // Real solid line: 178.2 wide, 21.05 in, ~18.15 below the box top
@@ -545,7 +545,7 @@ namespace GCTL.Service.BillService
 
         // ---- 7. FOOTER: only the cheque line (Word x = 40.9 -> padding 3.5) ---------
         page.Footer().PaddingLeft(3.5f)
-            .Text("Cheques must be crossed and drawn in favour of Formosa Logistics Limited")
+            .Text("Cheques must be crossed and drawn in favour of Swift Logistic Services Ltd")
             .FontFamily(Times).FontSize(9f);
     }
 
@@ -565,7 +565,7 @@ namespace GCTL.Service.BillService
     //            col.Item().Height(51.35f).Row(row =>
     //            {
     //                row.RelativeItem().PaddingLeft(10.4f)
-    //                .Text(model.CompanyName ?? "Formosa Logistics Limited")
+    //                .Text(model.CompanyName ?? "Swift Logistic Services Ltd")
     //                   .FontFamily(Arial).FontSize(20.5f).Bold();
     //                row.ConstantItem(109.2f).PaddingTop(5f)
     //                //row.RelativeItem(3.2f).AlignRight().AlignBottom()
@@ -918,13 +918,13 @@ namespace GCTL.Service.BillService
     //                termsCol.Item().Text("Terms: Service required as per our Trading Conditions.").FontSize(7.5f);
     //                termsCol.Item().Text("The account will be correct unless queried within 7 days").FontSize(7.5f);
 
-    //                termsCol.Item().PaddingTop(16).Text("Cheques must be crossed and drawn in favour of Formosa Logistics Limited").FontSize(7.5f);
+    //                termsCol.Item().PaddingTop(16).Text("Cheques must be crossed and drawn in favour of Swift Logistic Services Ltd").FontSize(7.5f);
     //            });
 
     //            // Right: Signature Box
     //            footerRow.RelativeItem(3.6f).Border(BorderWidth).BorderColor(Colors.Black).Padding(4).Column(sigCol =>
     //            {
-    //                sigCol.Item().Text("For Formosa Logistics Limited.").FontSize(8f).Bold();
+    //                sigCol.Item().Text("For Swift Logistic Services Ltd.").FontSize(8f).Bold();
     //                sigCol.Item().MinHeight(30).Text("");
     //                sigCol.Item().AlignCenter().Text("....................................................................").FontSize(7.5f);
     //                sigCol.Item().AlignCenter().Text("Authorised Signatory").FontSize(8f);

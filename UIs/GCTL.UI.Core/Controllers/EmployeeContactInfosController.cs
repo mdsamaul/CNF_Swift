@@ -126,11 +126,13 @@ namespace GCTL.UI.Core.Controllers
         #region Table Loading (Custom DataTable)
 
         [HttpPost]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(string? employeeId)
         {
             try
             {
-                var list = await employeeContactInfoService.GetAllAsync();
+                var list = !string.IsNullOrWhiteSpace(employeeId)
+                    ? await employeeContactInfoService.GetByEmployeeAsync(employeeId)
+                    : await employeeContactInfoService.GetAllAsync();
                 return Json(new { data = list });
             }
             catch (Exception ex)

@@ -71,7 +71,7 @@ public partial class AccVoucherEntry
 
     public string RecheckNotes { get; set; }
 
-    public string isRecheckReview { get; set; }
+    public string IsRecheckReview { get; set; }
 
     public string RecheckFromAdjustedPage { get; set; }
 }

@@ -93,7 +93,7 @@ namespace GCTL.Service.PasswordReset
                     return (false, "No registered email address found for this account. Please contact your system administrator.");
                 }
 
-                string companyName = "Formosa ERP";
+                string companyName = "Swift ERP";
                 if (!string.IsNullOrEmpty(companyCode))
                 {
                     var comp = await _context.CoreCompanies

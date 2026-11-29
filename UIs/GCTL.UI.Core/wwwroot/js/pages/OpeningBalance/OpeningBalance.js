@@ -594,7 +594,7 @@
         if ($compOpt.length && $compOpt.val()) {
             setSelectValue('modalCompany', $compOpt.val(), $compOpt.text().trim());
         } else {
-            setSelectValue('modalCompany', '001', 'Formosa Logistics Limited');
+            setSelectValue('modalCompany', '001', 'Swift Logistic Services Ltd');
         }
 
         const $brOpt = $('#modalBranch').find('option:selected');
@@ -648,7 +648,7 @@
 
                 // Company: populate name and code
                 const compVal = data.companyCodeRaw || (data.main_CompanyCode ? String(data.main_CompanyCode).padStart(3, '0') : '001');
-                const compText = data.companyName || 'Formosa Logistics Limited';
+                const compText = data.companyName || 'Swift Logistic Services Ltd';
                 setSelectValue('modalCompany', compVal, compText);
 
                 // Branch: populate branch name instead of numeric code 1

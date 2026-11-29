@@ -1615,7 +1615,7 @@
                 success: function (res) {
                     if (res && res.success && res.data) {
                         const v = res.data;
-                        $('#printOrgName').text(v.companyName || 'FORMOSA LOGISTICS LIMITED');
+                        $('#printOrgName').text(v.companyName || 'Swift Logistic Services Ltd');
                         $('#printCompanySub').text(v.companyAddress || (v.branchName ? `${v.branchName}` : '21, Hazaribagh, Dhaka-1209 Phone: Email:'));
                         $('#printVoucherKind').text((VOUCHER_TYPES[v.voucherType_Code] || v.voucherTypeName || v.voucherType_Code).toUpperCase());
                         $('#printVoucherNo').text(v.voucherNo || '');

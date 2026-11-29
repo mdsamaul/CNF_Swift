@@ -458,7 +458,7 @@ namespace GCTL.Service.Finance.TrialBalance
             {
                 return new List<CommonSelectVM>
                 {
-                    new() { Id = 1, Code = "001", Name = "Formosa Logistics Limited" }
+                    new() { Id = 1, Code = "001", Name = "Swift Logistic Services Ltd" }
                 };
             }
         }

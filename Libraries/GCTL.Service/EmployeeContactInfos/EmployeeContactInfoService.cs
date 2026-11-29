@@ -158,6 +158,7 @@ namespace GCTL.Service.EmployeeContactInfos
 
                               select new EmployeeContactInfosSetupViewModel
                               {
+                                  AutoId = emp.AutoId,
                                   EmployeeId = emp.EmployeeId,
                                   EmployeeName = hrmEmp != null ? $"{hrmEmp.FirstName} {hrmEmp.LastName}" : "",
                                   DistrictName = HrmDef != null ? HrmDef.District : "",

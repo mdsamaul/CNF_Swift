@@ -1,4 +1,4 @@
-﻿SET ANSI_NULLS ON
+SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
@@ -21,15 +21,19 @@ BEGIN
         CASE 
             WHEN cust.CustomerID IS NOT NULL 
                 THEN CONCAT(cust.CustomerName, ' (', cust.CustomerID, ')')
+            WHEN vendor.VendorID IS NOT NULL
+                THEN CONCAT(vendor.Name, ' (', vendor.VendorID, ')')
+            WHEN salesSup.SupplierId IS NOT NULL
+                THEN CONCAT(salesSup.SupplierName, ' (', salesSup.SupplierId, ')')
+            WHEN sup.SupplierId IS NOT NULL
+                THEN CONCAT(sup.SupplierName, ' (', sup.SupplierId, ')')
             WHEN bank.AccountNO IS NOT NULL
                 THEN CONCAT(bank.AccountName, ' (', bank.AccountNO, ')')
             WHEN exphead.ExpenseHeadID IS NOT NULL
                 THEN CONCAT(exphead.ExpenseHead, ' (', exphead.ExpenseHeadID, ')')
-            WHEN sup.SupplierId IS NOT NULL
-                THEN CONCAT(sup.SupplierName, ' (', sup.SupplierId, ')')
             ELSE gl.GeneralLedgerName 
         END AS GeneralLedgerName,
-        ISNULL(NULLIF(gl.ShortName, ''), ISNULL(cust.ShortName, ISNULL(bki.ShortName, ISNULL(exphead.ShortName, ISNULL(sup.SupplierCode, ''))))) AS GeneralLedgerShortName,
+        ISNULL(NULLIF(gl.ShortName, ''), ISNULL(cust.ShortName, ISNULL(vendor.VendorCode, ISNULL(salesSup.SupplierCode, ISNULL(sup.SupplierCode, ISNULL(bki.ShortName, ISNULL(exphead.ShortName, ''))))))) AS GeneralLedgerShortName,
         CASE WHEN gl.IsActive IN ('1', 'Y') OR gl.IsActive IS NULL THEN '1' ELSE '0' END AS IsActive,
         
         ISNULL(ssl.SubsidiaryLedgerCodeNo, gl.SubsidiaryLedgerCodeNo) AS SubsidiaryLedgerCodeNo,
@@ -59,14 +63,18 @@ BEGIN
     FROM Acc_GeneralLedger gl
     LEFT JOIN dbo.Sales_Customer cust WITH (NOLOCK) 
         ON (gl.GeneralLedgerName = cust.CustomerID OR gl.GeneralLedgerName LIKE '%(' + cust.CustomerID + ')')
+    LEFT JOIN dbo.Core_VendorInformation vendor WITH (NOLOCK)
+        ON (gl.GeneralLedgerName = vendor.VendorID OR gl.GeneralLedgerName LIKE '%(' + vendor.VendorID + ')')
+    LEFT JOIN dbo.Sales_Def_Supplier salesSup WITH (NOLOCK)
+        ON (gl.GeneralLedgerName = salesSup.SupplierId OR gl.GeneralLedgerName LIKE '%(' + salesSup.SupplierId + ')')
+    LEFT JOIN dbo.RMG_Def_Supplier sup WITH (NOLOCK)
+        ON (gl.GeneralLedgerName = sup.SupplierId OR gl.GeneralLedgerName LIKE '%(' + sup.SupplierId + ')')
     LEFT JOIN dbo.Core_BankAccountInformation bank WITH (NOLOCK) 
         ON (gl.GeneralLedgerName = bank.AccountNO OR gl.GeneralLedgerName LIKE '%(' + bank.AccountNO + ')')
     LEFT JOIN dbo.SALES_Def_BankInfo bki WITH (NOLOCK) 
         ON bank.BankID = bki.BankID
     LEFT JOIN dbo.CF_Def_ExpenseHead exphead WITH (NOLOCK) 
         ON (gl.GeneralLedgerName = exphead.ExpenseHeadID OR gl.GeneralLedgerName LIKE '%(' + exphead.ExpenseHeadID + ')')
-    LEFT JOIN dbo.RMG_Def_Supplier sup WITH (NOLOCK)
-        ON (gl.GeneralLedgerName = sup.SupplierId OR gl.GeneralLedgerName LIKE '%(' + sup.SupplierId + ')')
     LEFT JOIN Acc_SubsidiaryLedger ssl WITH (NOLOCK) ON ssl.SubsidiaryLedgerCodeNo = gl.SubsidiaryLedgerCodeNo
     LEFT JOIN Acc_SubControlLedger sc WITH (NOLOCK) ON sc.SubControlLedgerCodeNo = gl.SubControlLedgerCodeNo
     LEFT JOIN Acc_ControlLedger c WITH (NOLOCK) ON c.ControlLedgerCodeNo = gl.ControlLedgerCodeNo
@@ -75,14 +83,23 @@ BEGIN
       AND (@Search IS NULL OR (
             gl.GeneralLedgerCodeNo LIKE @Search OR 
             gl.GeneralLedgerName LIKE @Search OR 
+            gl.ShortName LIKE @Search OR
             (cust.CustomerName IS NOT NULL AND cust.CustomerName LIKE @Search) OR
             (cust.CustomerID IS NOT NULL AND cust.CustomerID LIKE @Search) OR
-            (bank.AccountName IS NOT NULL AND bank.AccountName LIKE @Search) OR
-            (bank.AccountNO IS NOT NULL AND bank.AccountNO LIKE @Search) OR
-            (exphead.ExpenseHead IS NOT NULL AND exphead.ExpenseHead LIKE @Search) OR
-            (exphead.ExpenseHeadID IS NOT NULL AND exphead.ExpenseHeadID LIKE @Search) OR
+            (vendor.Name IS NOT NULL AND vendor.Name LIKE @Search) OR
+            (vendor.VendorID IS NOT NULL AND vendor.VendorID LIKE @Search) OR
+            (vendor.VendorCode IS NOT NULL AND vendor.VendorCode LIKE @Search) OR
+            (salesSup.SupplierName IS NOT NULL AND salesSup.SupplierName LIKE @Search) OR
+            (salesSup.SupplierId IS NOT NULL AND salesSup.SupplierId LIKE @Search) OR
+            (salesSup.SupplierCode IS NOT NULL AND salesSup.SupplierCode LIKE @Search) OR
             (sup.SupplierName IS NOT NULL AND sup.SupplierName LIKE @Search) OR
             (sup.SupplierId IS NOT NULL AND sup.SupplierId LIKE @Search) OR
+            (sup.SupplierCode IS NOT NULL AND sup.SupplierCode LIKE @Search) OR
+            (bank.AccountName IS NOT NULL AND bank.AccountName LIKE @Search) OR
+            (bank.AccountNO IS NOT NULL AND bank.AccountNO LIKE @Search) OR
+            (bki.BankName IS NOT NULL AND bki.BankName LIKE @Search) OR
+            (exphead.ExpenseHead IS NOT NULL AND exphead.ExpenseHead LIKE @Search) OR
+            (exphead.ExpenseHeadID IS NOT NULL AND exphead.ExpenseHeadID LIKE @Search) OR
             ssl.SubsidiaryLedgerCodeNo LIKE @Search OR 
             ssl.SubsidiaryLedgerName LIKE @Search OR 
             sc.SubControlLedgerCodeNo LIKE @Search OR 

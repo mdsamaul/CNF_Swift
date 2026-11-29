@@ -19,6 +19,6 @@ namespace GCTL.Core.ViewModels.Finance.CashFlow
         public List<CashFlowActivityGroupDto> Activities { get; set; } = new List<CashFlowActivityGroupDto>();
         public List<CommonSelectVM> Companies { get; set; } = new List<CommonSelectVM>();
         public List<CommonSelectVM> Branches { get; set; } = new List<CommonSelectVM>();
-        public string CompanyName { get; set; } = "Formosa Logistics Limited";
+        public string CompanyName { get; set; } = "Swift Logistic Services Ltd";
     }
 }

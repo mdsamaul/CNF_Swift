@@ -66,7 +66,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Account/AccessDenied";
         // App-specific cookie name: other apps on the same server (e.g. under another IIS folder)
         // can't overwrite or read this login cookie.
-        options.Cookie.Name = ".GCTL.Formosa.Auth";
+        options.Cookie.Name = ".GCTL.Swift.Auth";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
@@ -124,7 +124,7 @@ builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
-    options.Cookie.Name = ".GCTL.Formosa.Session";
+    options.Cookie.Name = ".GCTL.Swift.Session";
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
@@ -142,7 +142,7 @@ GCTL.UI.Core.Helpers.ServiceLocator.ServiceProvider = app.Services;
 
 // ---------------------------------------------------------------------
 // IIS Virtual Application / Subdirectory / PathBase Middleware
-// Automatically normalizes virtual directory paths (e.g., http://103.169.105.52/formosa26)
+// Automatically normalizes virtual directory paths (e.g., http://103.169.105.52/Swift26)
 // so that routing, Razor TagHelpers, Url.Content("~/"), static files,
 // cookies, and redirects work seamlessly both locally and when published under a sub-application.
 // ---------------------------------------------------------------------
@@ -185,10 +185,10 @@ app.Use((context, next) =>
         return next();
     }
 
-    // 3. Fallback for sub-application folder name "/formosa26"
-    if (path.StartsWithSegments("/formosa26", StringComparison.OrdinalIgnoreCase, out var remPath))
+    // 3. Fallback for sub-application folder name "/Swift26"
+    if (path.StartsWithSegments("/Swift26", StringComparison.OrdinalIgnoreCase, out var remPath))
     {
-        context.Request.PathBase = "/formosa26";
+        context.Request.PathBase = "/Swift26";
         context.Request.Path = remPath;
     }
 

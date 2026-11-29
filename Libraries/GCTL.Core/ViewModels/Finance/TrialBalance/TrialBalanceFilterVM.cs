@@ -33,6 +33,6 @@ namespace GCTL.Core.ViewModels.Finance.TrialBalance
         public List<TrialBalanceSpResultDto> RawItems { get; set; } = new List<TrialBalanceSpResultDto>();
         public List<CommonSelectVM> Companies { get; set; } = new List<CommonSelectVM>();
         public List<CommonSelectVM> Branches { get; set; } = new List<CommonSelectVM>();
-        public string CompanyName { get; set; } = "Formosa Logistics Limited";
+        public string CompanyName { get; set; } = "Swift Logistic Services Ltd";
     }
 }

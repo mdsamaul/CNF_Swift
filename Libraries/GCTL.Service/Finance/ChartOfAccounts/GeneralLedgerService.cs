@@ -1,4 +1,4 @@
-﻿using GCTL.Core.ViewModels;
+using GCTL.Core.ViewModels;
 using GCTL.Core.ViewModels.DeleteHistories;
 using GCTL.Core.ViewModels.Finance.ChartOfAccounts;
 using GCTL.Data.Models;
@@ -211,21 +211,45 @@ namespace GCTL.Service.Finance.ChartOfAccounts
                     }
                 }
 
-                // Supplier resolution for raw SUP IDs
-                var supRawIds = pagedEntities
-                    .Where(x => !string.IsNullOrEmpty(x.GeneralLedgerName) && x.GeneralLedgerName.StartsWith("SUP", StringComparison.OrdinalIgnoreCase) && !x.GeneralLedgerName.Contains("("))
+                // Supplier and Vendor resolution for raw IDs
+                var potentialVendorIds = pagedEntities
+                    .Where(x => !string.IsNullOrEmpty(x.GeneralLedgerName) && !x.GeneralLedgerName.Contains("(") && !x.GeneralLedgerName.StartsWith("CUS", StringComparison.OrdinalIgnoreCase))
                     .Select(x => x.GeneralLedgerName.Trim())
                     .Distinct()
                     .ToList();
 
                 Dictionary<string, (string Name, string? Short)> supMap = new(StringComparer.OrdinalIgnoreCase);
-                if (supRawIds.Count > 0)
+                if (potentialVendorIds.Count > 0)
                 {
-                    var sups = await context.RmgDefSuppliers.AsNoTracking()
-                        .Where(s => supRawIds.Contains(s.SupplierId))
+                    var vendors = await context.CoreVendorInformations.AsNoTracking()
+                        .Where(v => potentialVendorIds.Contains(v.VendorId))
+                        .Select(v => new { v.VendorId, v.Name, v.VendorCode })
+                        .ToListAsync();
+                    foreach (var v in vendors)
+                    {
+                        if (!string.IsNullOrEmpty(v.VendorId) && !supMap.ContainsKey(v.VendorId))
+                        {
+                            supMap[v.VendorId] = (v.Name ?? v.VendorId, v.VendorCode);
+                        }
+                    }
+
+                    var salesSups = await context.SalesDefSuppliers.AsNoTracking()
+                        .Where(s => potentialVendorIds.Contains(s.SupplierId))
                         .Select(s => new { s.SupplierId, s.SupplierName, s.SupplierCode })
                         .ToListAsync();
-                    foreach (var s in sups)
+                    foreach (var s in salesSups)
+                    {
+                        if (!string.IsNullOrEmpty(s.SupplierId) && !supMap.ContainsKey(s.SupplierId))
+                        {
+                            supMap[s.SupplierId] = (s.SupplierName ?? s.SupplierId, s.SupplierCode);
+                        }
+                    }
+
+                    var rmgSups = await context.RmgDefSuppliers.AsNoTracking()
+                        .Where(s => potentialVendorIds.Contains(s.SupplierId))
+                        .Select(s => new { s.SupplierId, s.SupplierName, s.SupplierCode })
+                        .ToListAsync();
+                    foreach (var s in rmgSups)
                     {
                         if (!string.IsNullOrEmpty(s.SupplierId) && !supMap.ContainsKey(s.SupplierId))
                         {
@@ -292,7 +316,7 @@ namespace GCTL.Service.Finance.ChartOfAccounts
                             shortName = cInfo.Short;
                         }
                     }
-                    else if (glName.StartsWith("SUP", StringComparison.OrdinalIgnoreCase) && !glName.Contains("(") && supMap.TryGetValue(glName, out var sInfo))
+                    else if (!glName.Contains("(") && supMap.TryGetValue(glName, out var sInfo))
                     {
                         glName = $"{sInfo.Name} ({glName})";
                         if (string.IsNullOrWhiteSpace(shortName))

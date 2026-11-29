@@ -1,4 +1,4 @@
-﻿@model GCTL.UI.Core.ViewModels.SalesDefBankBranchInfos.SalesDefBankBranchInfoPageViewModel
+@model GCTL.UI.Core.ViewModels.SalesDefBankBranchInfos.SalesDefBankBranchInfoPageViewModel
 
 @{
     Model.PageTitle = ViewBag.Title;
@@ -145,17 +145,16 @@
 <partial name="DeleteModal" />
 <partial name="QuickAddModal" />
 
-    <script src="~/js/app.input.validation.js" defer asp-append-version="true"></script>
-    <script src="~/js/pages/bankBranchInformations.js" defer asp-append-version="true"></script>
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script src="~/js/app.input.validation.js" asp-append-version="true"></script>
+    <script src="~/js/pages/bankBranchInformations.js" asp-append-version="true"></script>
     <script type="text/javascript">
-        (function waitForJQuery() {
-            if (window.jQuery && typeof $.bankBranchInformations === "function") {
-                var options = { baseUrl: '@Url.Action("", "BankBranchInformations")' };
-                options.load = () => { };
-                $.bankBranchInformations(options);
-            } else {
-                setTimeout(waitForJQuery, 30);
-            }
-        })();
+        var options = { baseUrl: '@Url.Action("", "BankBranchInformations")' };
+        options.load = () => { };
+        $.bankBranchInformations(options);
     </script>
+}
 

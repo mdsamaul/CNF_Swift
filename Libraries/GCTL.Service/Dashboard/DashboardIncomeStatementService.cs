@@ -78,7 +78,7 @@ namespace GCTL.Service.Dashboard
             filter ??= new DashboardFilterDTO();
 
             // Fetch company name
-            string compName = "Formosa Logistics Limited";
+            string compName = "Swift Logistic Services Ltd";
             try
             {
                 await using var conn = new SqlConnection(_connectionString);
@@ -124,7 +124,7 @@ namespace GCTL.Service.Dashboard
             var data = await GetIncomeStatementDataAsync(filter);
             filter ??= new DashboardFilterDTO();
 
-            string compName = "Formosa Logistics Limited";
+            string compName = "Swift Logistic Services Ltd";
             try
             {
                 await using var conn = new SqlConnection(_connectionString);

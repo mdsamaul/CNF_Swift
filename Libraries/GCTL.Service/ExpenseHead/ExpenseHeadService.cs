@@ -614,10 +614,10 @@ namespace GCTL.Service.ExpenseHead
             {
                 var candidatePaths = new string[]
                 {
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    @"D:\Project\School\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png"
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    @"D:\Project\School\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png"
                 };
 
                 foreach (var p in candidatePaths)
@@ -666,7 +666,7 @@ namespace GCTL.Service.ExpenseHead
 
                             result.Add(new ExpenseHeadReportVM
                             {
-                                Company = reader["CompanyName"]?.ToString() ?? "Formosa Logistics Limited",
+                                Company = reader["CompanyName"]?.ToString() ?? "Swift Logistic Services Ltd",
                                 Address = reader["Address1"]?.ToString() ?? "21, Hazaribagh, Dhaka-1209",
                                 ExpenseHeadID = reader["ExpenseHeadID"]?.ToString() ?? "",
                                 ExpenseHead = reader["ExpenseHead"]?.ToString() ?? "",
@@ -850,7 +850,7 @@ namespace GCTL.Service.ExpenseHead
 
                 int totalColumns = 9;
 
-                string company = data.FirstOrDefault()?.Company ?? "Formosa Logistics Limited";
+                string company = data.FirstOrDefault()?.Company ?? "Swift Logistic Services Ltd";
                 string address = data.FirstOrDefault()?.Address ?? "21, Hazaribagh, Dhaka-1209";
                 string reportTitle = "Expense Head Report";
 
@@ -962,7 +962,7 @@ namespace GCTL.Service.ExpenseHead
         {
             var data = await GetExpenseHeadReportAsync(expenseTypeId, serviceType, isReceiptable, status, search);
 
-            string company = data.FirstOrDefault()?.Company ?? "Formosa Logistics Limited";
+            string company = data.FirstOrDefault()?.Company ?? "Swift Logistic Services Ltd";
             string address = data.FirstOrDefault()?.Address ?? "21, Hazaribagh, Dhaka-1209";
             string reportTitle = "Expense Head Report";
 
@@ -1063,7 +1063,7 @@ namespace GCTL.Service.ExpenseHead
                             row.RelativeItem().AlignLeft().Text($"Printed: {DateTime.Now:dd/MM/yyyy hh:mm tt}")
                                 .FontSize(7.5f).FontColor("#555555");
 
-                            row.RelativeItem().AlignCenter().Text("Formosa Logistics Limited - C&F Management System")
+                            row.RelativeItem().AlignCenter().Text("Swift Logistic Services Ltd - C&F Management System")
                                 .FontSize(7.5f).FontColor("#555555");
 
                             row.RelativeItem().AlignRight().Text(txt =>

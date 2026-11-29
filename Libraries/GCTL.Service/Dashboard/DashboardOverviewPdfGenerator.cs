@@ -55,7 +55,7 @@ namespace GCTL.Service.Dashboard
 
                             r.RelativeItem().Column(c =>
                             {
-                                c.Item().AlignCenter().Text("Formosa Logistics Limited").FontSize(13.5f).Bold().FontColor("#0F172A");
+                                c.Item().AlignCenter().Text("Swift Logistic Services Ltd").FontSize(13.5f).Bold().FontColor("#0F172A");
                                 c.Item().AlignCenter().Text("21, Hazaribagh, Dhaka-1209").FontSize(8f).FontColor(Colors.Grey.Darken2);
                                 c.Item().AlignCenter().PaddingTop(1).Text("C&F Management System — Executive Overview Report").FontSize(10.5f).Bold().FontColor("#0B57D0");
                                 c.Item().AlignCenter().PaddingTop(1).Text($"Period: {dateRangeStr}").FontSize(8f).SemiBold();
@@ -539,11 +539,11 @@ namespace GCTL.Service.Dashboard
             {
                 var candidates = new List<string?>
                 {
-                    env?.WebRootPath != null ? Path.Combine(env.WebRootPath, "images", "fermosa-wX200.png") : null,
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "fermosa-wX200.png"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "UIs", "GCTL.UI.Core", "wwwroot", "images", "fermosa-wX200.png"),
-                    @"D:\Project\School\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\fermosa-wX200.png"
+                    env?.WebRootPath != null ? Path.Combine(env.WebRootPath, "images", "swift-wX200.png") : null,
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "swift-wX200.png"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "UIs", "GCTL.UI.Core", "wwwroot", "images", "swift-wX200.png"),
+                    @"D:\Project\School\GCTL.Framework\UIs\GCTL.UI.Core\wwwroot\images\swift-wX200.png"
                 };
 
                 foreach (var path in candidates)
