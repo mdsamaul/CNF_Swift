@@ -1,0 +1,60 @@
+﻿@inject GCTL.Core.Data.IRepository<GCTL.Data.Models.CoreAccessCode> accessCodeRepo
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor
+@using Microsoft.AspNetCore.Http
+
+@{
+    var sessionKey = GCTL.Core.ApplicationConstants.LoginSessionKey ?? "LoginSessionKey";
+    var sessionStr = httpContextAccessor.HttpContext?.Session?.GetString(sessionKey);
+    string userAccessCode = httpContextAccessor.HttpContext?.User?.FindFirst("AccessCode")?.Value?.Trim() ?? "";
+    if (string.IsNullOrEmpty(userAccessCode) && !string.IsNullOrEmpty(sessionStr))
+    {
+        try
+        {
+            var uInfo = System.Text.Json.JsonSerializer.Deserialize<GCTL.Core.ViewModels.Accounts.UserInfoViewModel>(sessionStr);
+            userAccessCode = uInfo?.AccessCode?.Trim() ?? "";
+        }
+        catch { }
+    }
+
+    bool canViewPersonalInfo = true;
+    bool canViewContactInfo = true;
+    bool canViewOfficialInfo = true;
+    if (!string.IsNullOrEmpty(userAccessCode))
+    {
+        var empPermitted = accessCodeRepo.All()
+            .Where(x => x.AccessCodeId == userAccessCode && x.ParentId == "069" && x.TitleCheck)
+            .Select(x => x.Title)
+            .ToList();
+        if (accessCodeRepo.All().Any(x => x.AccessCodeId == userAccessCode && x.ParentId == "069"))
+        {
+            canViewPersonalInfo = empPermitted.Contains("Personal Info");
+            canViewContactInfo = empPermitted.Contains("Contact Info");
+            canViewOfficialInfo = empPermitted.Contains("Official Info");
+        }
+    }
+}
+
+<!-- First tab set -->
+<div class="tabwrap mt-1" style="z-index: 100; width: 100%;">
+    <ul class="MenuTab">
+        @if (canViewPersonalInfo)
+        {
+            <li style="width: 11.8%;">
+                <a href="~/HrmEmployee2/Setup?PageID=41">Personal Info</a>
+            </li>
+        }
+        @if (canViewContactInfo)
+        {
+            <li class="selected" style="width: 11.8%;">
+                <a href="~/EmployeeContactInfos/Setup?PageID=41">Contact Info</a>
+            </li>
+        }
+        @if (canViewOfficialInfo)
+        {
+            <li style="width: 11.8%;">
+                <a href="~/OfficialInfo/Setup?PageID=41">Official Info</a>
+            </li>
+        }
+    </ul>
+</div>
+<link href="~/css/custom/tabbutton.css" rel="stylesheet" asp-append-version="true" />

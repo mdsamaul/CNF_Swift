@@ -1,0 +1,91 @@
+@model GCTL.UI.Core.ViewModels.TransportServiceLedgerSetup.TransportServiceLedgerSetupPageViewModel
+
+@{
+    Model.PageTitle = ViewBag.Title;
+    ViewBag.Title = "Transport Service Ledger Setup";
+    Model.Breadcrumb = "Transport Service Ledger Setup";
+}
+
+<style>
+    .dataTables_filter {
+        margin-right: 0px;
+    }
+</style>
+
+<!-- Content Header (Page header) -->
+<partial name="_PageHeader" model="Model" />
+
+<section class="content consistent-look">
+    <div class="container-fluid">
+        <div class="row">
+
+            <div class="col-md-6 pr-0">
+                <div class="card">
+                    <div class="card-header px-2">
+                        @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+                        {
+                            Title = "Transport Service Ledger Setup",
+                            SaveBtnClass = "js-TransportServiceLedgerSetup-save",
+                            DeleteBtnClass = "js-TransportServiceLedgerSetup-delete-confirm",
+                            ClearBtnClass = "js-TransportServiceLedgerSetup-clear"
+                        })
+                    </div>
+                    <div class="card-body px-2">
+
+                        <form asp-action="Setup" method="post" id="TransportServiceLedgerSetup-form" asp-controller="TransportServiceLedgerSetup">
+
+                            <div class="js-TransportServiceLedgerSetup-form-container">
+                                <partial name="_Setup" model="Model.Setup" />
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6" style="height:570px;overflow:auto;">
+                <div class="card">
+                    <div class="card-body p-2 pt-3">
+                        <div class="js-TransportServiceLedgerSetup-grid-container">
+
+                            @await Html.PartialAsync("_CustomGrid", new GridModel
+                            {
+                                GridId = "TransportServiceLedgerSetup-grid",
+                                AjaxUrl = "/TransportServiceLedgerSetup/GetTableData", 
+                                ServerSide = false,
+                                ShowCheckbox = true,
+                                CheckboxClass = "checkBox",
+                                CheckColumnData = "tslsid",
+                                DefaultSortColumn = "tslsid",
+                                Columns = new()
+                                {
+                                    new() { Data = "tslsid", IsEditLink = true, EditSelectorClass = "js-TransportServiceLedgerSetup-edit", Header = "ID", Width = "12%" },
+                                    new() { Data = "serviceTypeCnfName", Header = "Service Type(CNF)", Width = "44%" },
+                                    new() { Data = "serviceTypeTransportName", Header = "Service Type(Transport)", Width = "44%" }
+                                }
+                            })
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <partial name="_BottomNavigation" />
+    </div>
+</section>
+
+<partial name="DeleteModal" />
+
+<script src="~/js/app.input.validation.js" defer asp-append-version="true"></script>
+<script src="~/js/pages/transportServiceLedgerSetup.js" defer asp-append-version="true"></script>
+<script type="text/javascript">
+    (function waitForJQuery() {
+        if (window.jQuery && typeof $.transportServiceLedgerSetup === "function") {
+            var options = { baseUrl: '@Url.Action("", "TransportServiceLedgerSetup")' };
+            options.load = () => { };
+            $.transportServiceLedgerSetup(options);
+        } else {
+            setTimeout(waitForJQuery, 30);
+        }
+    })();
+</script>

@@ -1,0 +1,163 @@
+@model GCTL.Core.ViewModels.SalesDefBankBranchInfos.SalesDefBankBranchInfoSetupViewModel
+@using GCTL.UI.Core.ViewModels
+
+<div style="padding-top: 10px;">
+    <div class="row">
+        <div class="col-lg-6">
+            <span id="message"></span>
+        </div>
+        <div class="col-lg-6">
+        </div>
+    </div>
+
+    <div class="form-group row">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <input type="hidden" id="lastCode" />
+        <input type="hidden" asp-for="Tc" />
+        <input type="hidden" asp-for="AutoId" />
+        <input type="hidden" asp-for="Ldate" />
+        <input type="hidden" asp-for="ModifyDate" />
+
+        @* ---------- Branch ID (readonly) ---------- *@
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "BankBranchId",
+            LabelText = "Branch Id",
+            FieldType = FieldType.Text,
+            IsReadonly = true,
+            ReserveActionSlot = false,
+            ColumnClass = "col-lg-6",
+            CustomCssClass = "js-bankbranchinformation-code",
+            DefaultValue = Model?.BankBranchId
+        })
+
+        @* ---------- Bank Name (Select) ---------- *@
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "BankId",
+            LabelText = "Bank Name",
+            FieldType = FieldType.Select,
+            Placeholder = "-- Select Bank --",
+            SelectItems = ViewBag.BankDD as SelectList,
+            ReserveActionSlot = false,
+            IsRequired = true,
+            ColumnClass = "col-lg-6",
+            DefaultValue = Model?.BankId
+        })
+    </div>
+
+    <div class="form-group row">
+        @* ---------- Branch Name ---------- *@
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "BankBranchName",
+            LabelText = "Branch Name",
+            FieldType = FieldType.Text,
+            Placeholder = "Enter Branch Name",
+            IsRequired = true,
+            ColumnClass = "col-lg-6",
+            ReserveActionSlot = false,
+            CustomCssClass = "js-bankbranchinformation-check-availability",
+            DefaultValue = Model?.BankBranchName,
+            AutoFocus = true
+        })
+
+        @* ---------- Short Name ---------- *@
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "ShortName",
+            LabelText = "Short Name",
+            FieldType = FieldType.Text,
+            Placeholder = "Enter Short Name",
+            ColumnClass = "col-lg-6",
+            ReserveActionSlot = false,
+            DefaultValue = Model?.ShortName
+        })
+    </div>
+
+    <div class="form-group row">
+        @* ---------- Branch Address ---------- *@
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "Address",
+            LabelText = "Branch Address",
+            FieldType = FieldType.Text,
+            Placeholder = "Enter Branch Address",
+            ColumnClass = "col-lg-6",
+            ReserveActionSlot = false,
+            DefaultValue = Model?.Address
+        })
+
+        @* ---------- Swift Code ---------- *@
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "Swiftcode",
+            LabelText = "Swift Code",
+            FieldType = FieldType.Text,
+            Placeholder = "Enter Swift Code",
+            ColumnClass = "col-lg-6",
+            ReserveActionSlot = false,
+            DefaultValue = Model?.Swiftcode
+        })
+    </div>
+
+    <div class="form-group row">
+        @* ---------- Phone ---------- *@
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "Phone",
+            LabelText = "Phone",
+            FieldType = FieldType.Text,
+            Placeholder = "Enter Phone Number",
+            ColumnClass = "col-lg-6",
+            ReserveActionSlot = false,
+            DefaultValue = Model?.Phone
+        })
+    </div>
+
+    @if (Model != null && (Model.AutoId > 0 || Model.Tc > 0))
+    {
+        <hr />
+        <div class="form-group row" id="LdateModifyHide">
+
+            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+            {
+                InputId = "displayLDate",
+                LabelText = "Creation Date:",
+                FieldType = FieldType.ReadonlyDisplay,
+                ColumnClass = "col-lg-6",
+                ShowOnInit = Model.Ldate.HasValue,
+                DefaultValue = Model.Ldate?.ToString("dd/MM/yyyy")
+            })
+
+            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+            {
+                InputId = "displayModifyDate",
+                LabelText = "Last Update Date:",
+                FieldType = FieldType.ReadonlyDisplay,
+                ColumnClass = "col-lg-6",
+                ShowOnInit = Model.ModifyDate.HasValue,
+                DefaultValue = Model.ModifyDate?.ToString("dd/MM/yyyy")
+            })
+
+        </div>
+    }
+</div>
+
+<div class="row no-print" style="margin-top: 9px;">
+    <div class="col-12">
+        @await Html.PartialAsync("_Toolbars", new ToobarModel
+        {
+            Title = "",
+            ShowClear = false,
+            ShowDelete = false,
+            ShowPrint = false,
+            ShowFavorite = false,
+            IsPlain = true,
+            SaveBtnClass = "js-bankbranchinformation-save",
+            ReserveActionSlot = true,
+           Style="border-bottom:0px !important;"
+        })
+    </div>
+</div>

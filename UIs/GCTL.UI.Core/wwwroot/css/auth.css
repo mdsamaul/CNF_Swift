@@ -1,0 +1,25 @@
+﻿/* auth.css - Layout for login page with left side illustration */
+.auth-page-bg {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 0;
+}
+
+.auth-left {
+    flex: 1;
+    /* Image is optional: if login_left_image.png is missing in wwwroot/, the gradient below is shown instead */
+    background: url('../login_left_image.png') center/cover no-repeat,
+                linear-gradient(135deg, #0b4d37 0%, #0e5a4a 45%, #1f7a5c 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-right {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}

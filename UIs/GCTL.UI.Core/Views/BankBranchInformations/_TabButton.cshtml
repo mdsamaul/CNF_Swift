@@ -1,0 +1,65 @@
+﻿
+
+@inject GCTL.Core.Data.IRepository<GCTL.Data.Models.CoreAccessCode> accessCodeRepo
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor
+@using Microsoft.AspNetCore.Http
+
+@{
+    var sessionKey = GCTL.Core.ApplicationConstants.LoginSessionKey ?? "LoginSessionKey";
+    var sessionStr = httpContextAccessor.HttpContext?.Session?.GetString(sessionKey);
+    string userAccessCode = httpContextAccessor.HttpContext?.User?.FindFirst("AccessCode")?.Value?.Trim() ?? "";
+    if (string.IsNullOrEmpty(userAccessCode) && !string.IsNullOrEmpty(sessionStr))
+    {
+        try
+        {
+            var uInfo = System.Text.Json.JsonSerializer.Deserialize<GCTL.Core.ViewModels.Accounts.UserInfoViewModel>(sessionStr);
+            userAccessCode = uInfo?.AccessCode?.Trim() ?? "";
+        }
+        catch { }
+    }
+
+    bool canViewBank = true;
+    bool canViewBranch = true;
+    bool canViewAcInfo = true;
+    if (!string.IsNullOrEmpty(userAccessCode))
+    {
+        var bankPermitted = accessCodeRepo.All()
+            .Where(x => x.AccessCodeId == userAccessCode && x.ParentId == "046" && x.TitleCheck)
+            .Select(x => x.Title)
+            .ToList();
+        if (accessCodeRepo.All().Any(x => x.AccessCodeId == userAccessCode && x.ParentId == "046"))
+        {
+            canViewBank = bankPermitted.Contains("Bank");
+            canViewBranch = bankPermitted.Contains("Branch");
+            canViewAcInfo = bankPermitted.Contains("A/C Info");
+        }
+    }
+}
+
+<!-- First tab set -->
+<div class="tabwrap" style="z-index: 100; width: 100%;">
+    <ul class="MenuTab">
+        @if (canViewBank)
+        {
+            <li style="width: 16%;">
+                <a href="~/BankInformations/Index?PageID=41">Bank</a>
+            </li>
+        }
+        @if (canViewBranch)
+        {
+            <li class="selected" style="width: 16%;">
+                <a href="~/BankBranchInformations/Index?PageID=41">Branch</a>
+            </li>
+        }
+        @if (canViewAcInfo)
+        {
+            <li style="width: 16%;">
+                <a href="~/BankAccountInfo/Index?PageID=41">A/C Info</a>
+            </li>
+        }
+    </ul>
+</div>
+
+<link href="~/css/custom/tabbutton.css" rel="stylesheet" asp-append-version="true" />
+
+<!-- Second tab set -->

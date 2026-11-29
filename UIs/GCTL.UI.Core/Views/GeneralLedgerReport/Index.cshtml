@@ -1,0 +1,178 @@
+@{
+    ViewData["Title"] = "General Ledger";
+    var companies = ViewBag.Companies as List<GCTL.Core.ViewModels.CommonSelectVM> ?? new List<GCTL.Core.ViewModels.CommonSelectVM>();
+    var branches = ViewBag.Branches as List<GCTL.Core.ViewModels.CommonSelectVM> ?? new List<GCTL.Core.ViewModels.CommonSelectVM>();
+    var accountHeads = ViewBag.AccountHeads as List<GCTL.Core.ViewModels.CommonSelectVM> ?? new List<GCTL.Core.ViewModels.CommonSelectVM>();
+
+    var defaultFromDate = DateTime.Today.AddMonths(-3).ToString("yyyy-MM-dd");
+    var defaultToDate = DateTime.Today.ToString("yyyy-MM-dd");
+    var defaultCompanyName = companies.Count > 0 ? companies[0].Name : "Formosa Logistics Limited";
+}
+
+<link rel="stylesheet" href="~/css/pages/generalLedgerReport.css" asp-append-version="true" />
+
+<div class="gl-wrapper tb-wrapper mt-3">
+    <!-- Top Header Banner (Matching TrialBalance View style) -->
+    @* <header class="tb-header nox">
+        <div>
+            <h1>@Html.SmartLocalize("Finance & Accounts")</h1>
+        </div>
+    </header> *@
+
+    <!-- Finance Navigation Tabs Component (Chart of Accounts, General Ledger, Trial Balance, Income Statement, Balance Sheet, Cash Flow) -->
+    <partial name="_FinanceReportTabs" model='"GeneralLedger"' />
+
+    <!-- Filter Bar: 'Filter By:' text at front, all filters and reset button locked on one line -->
+    <div class="filters-container no-print" id="rf">
+        <div class="filter-by-indicator">
+            <span class="filter-by-text">
+                <i class="fas fa-filter"></i> @Html.SmartLocalize("Filter By:")
+            </span>
+        </div>
+        <div class="filter-fields-grid">
+            <div class="filter-item">
+                <label for="fCo">@Html.SmartLocalize("Company")</label>
+                <select id="fCo" class="form-select form-select-sm custom-select-single" data-placeholder="@Html.SmartLocalize("Select Company")">
+                    @foreach (var c in companies)
+                    {
+                        <option value="@c.Code">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="fBr">@Html.SmartLocalize("Branch")</label>
+                <select id="fBr" class="form-select form-select-sm custom-select-single" data-placeholder="@Html.SmartLocalize("Select Branch")">
+                    <option value="All">@Html.SmartLocalize("All Branches")</option>
+                    @foreach (var b in branches)
+                    {
+                        <option value="@b.Code">@b.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-item" style="flex: 2; min-width: 220px;">
+                <label for="fAcc">@Html.SmartLocalize("Account Head")</label>
+                <select id="fAcc" class="form-select form-select-sm custom-select-single" data-placeholder="@Html.SmartLocalize("All Account Heads")">
+                    <option value="All">@Html.SmartLocalize("All Account Heads")</option>
+                    @foreach (var grp in accountHeads.GroupBy(a => !string.IsNullOrWhiteSpace(a.GroupName?.Trim(" -".ToCharArray())) ? a.GroupName : "General"))
+                    {
+                        <optgroup label="@grp.Key">
+                            @foreach (var a in grp)
+                            {
+                                <option value="@a.Code">@a.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </div>
+            <div class="filter-item date-item">
+                <label for="fFrom">@Html.SmartLocalize("Date From")</label>
+                <div class="flatpickr-input-container">
+                    <input type="text" class="form-control form-control-sm flatpickr-input" id="fFrom" value="@defaultFromDate" placeholder="dd/mm/yyyy" />
+                    <i class="fas fa-calendar-alt flatpickr-icon"></i>
+                </div>
+            </div>
+            <div class="filter-item date-item">
+                <label for="fTo">@Html.SmartLocalize("To")</label>
+                <div class="flatpickr-input-container">
+                    <input type="text" class="form-control form-control-sm flatpickr-input" id="fTo" value="@defaultToDate" placeholder="dd/mm/yyyy" />
+                    <i class="fas fa-calendar-alt flatpickr-icon"></i>
+                </div>
+            </div>
+            <div class="filter-item" style="flex: 0 0 145px; min-width: 135px; max-width: 160px;">
+                <label for="filterQuickRange">@Html.SmartLocalize("Quick Range")</label>
+                <select id="filterQuickRange" class="form-select form-select-sm custom-select-single" data-placeholder="@Html.SmartLocalize("Quick Range")">
+                    <option value="3m" selected>@Html.SmartLocalize("Last 3 Months")</option>
+                    <option value="today">@Html.SmartLocalize("Today")</option>
+                    <option value="7d">@Html.SmartLocalize("Last 7 Days")</option>
+                    <option value="30d">@Html.SmartLocalize("Last 30 Days")</option>
+                    <option value="this_month">@Html.SmartLocalize("This Month")</option>
+                    <option value="last_month">@Html.SmartLocalize("Last Month")</option>
+                    <option value="6m">@Html.SmartLocalize("Last 6 Months")</option>
+                    <option value="1y">@Html.SmartLocalize("Last 1 Year")</option>
+                    <option value="custom">@Html.SmartLocalize("Custom")</option>
+                </select>
+            </div>
+            <div class="filter-item" style="flex: 0 0 auto; min-width: auto;">
+                <button type="button" class="btn-reset" id="btnResetFilters" title="@Html.SmartLocalize("Reset Filters")">
+                    <i class="fas fa-undo-alt me-1"></i>@Html.SmartLocalize("Reset")
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Summary KPI Cards (Matching TrialBalance cards-grid) -->
+    <div class="cards-grid" id="c-gl"></div>
+    <div class="pan panel-box d-flex justify-content-end align-items-center">
+        <span class="ex nox">
+            <select id="glExportAction" class="form-select form-select-sm w-auto fw-semibold" style="height: 35px;">
+                <option value="" selected disabled>@Html.SmartLocalize("Select Exp. Formate")</option>
+                <option value="p">Print/Preview</option>
+                <option value="pdf">PDF</option>
+                <option value="x">Excel</option>
+            </select>
+        </span>
+    </div>
+
+        <div id="o-gl">
+            <!-- Print Header (Visible only when printing) -->
+            <div class="phead">
+                <b id="pheadCo" class="fs-6">@defaultCompanyName</b>
+                <h2>@Html.SmartLocalize("General Ledger")</h2>
+                <div id="pheadSub" class="fs-9 text-muted"></div>
+            </div>
+
+            <!-- Subtitle & Breadcrumb Hierarchy Path -->
+            <div class="nox fw-semibold mb-1" id="glSub" style="color: var(--gl-ink);"></div>
+            <div class="nox mb-2" id="glPath" style="font-size: 12px; color: var(--gl-mut);"></div>
+
+            <!-- Table Grid matching Mockup table.g -->
+            <div style="overflow-x: auto;">
+                <table class="g report-table" id="glTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 9%;">@Html.SmartLocalize("Date")</th>
+                            <th style="width: 13%;">@Html.SmartLocalize("Voucher No")</th>
+                            <th style="width: 13%;">@Html.SmartLocalize("Inv-Cha.")</th>
+                            <th style="width: 23%;">@Html.SmartLocalize("Narration")</th>
+                            <th style="width: 16%;">@Html.SmartLocalize("Counter Head")</th>
+                            <th class="num" style="width: 9%;">@Html.SmartLocalize("Debit (৳)")</th>
+                            <th class="num" style="width: 9%;">@Html.SmartLocalize("Credit (৳)")</th>
+                            <th class="num" style="width: 10%;">@Html.SmartLocalize("Balance (৳)")</th>
+                        </tr>
+                    </thead>
+                    <tbody id="glTableBody">
+                        <!-- Populated dynamically by generalLedgerReport.js -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table Pagination Controls -->
+            <div class="gl-pagination-container nox mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2" id="glPaginationContainer" style="display: none;">
+                <div class="gl-page-info text-muted fs-9" id="glPageInfo"></div>
+                <div class="d-flex align-items-center gap-2">
+                    <label for="glPageSize" class="text-muted fs-9 mb-0">@Html.SmartLocalize("Rows:")</label>
+                    <select id="glPageSize" class="form-select form-select-sm w-auto" style="height: 30px; font-size: 12px; padding: 2px 24px 2px 8px;">
+                        <option value="50">50</option>
+                        <option value="100" selected>100</option>
+                        <option value="250">250</option>
+                        <option value="500">500</option>
+                        <option value="all">@Html.SmartLocalize("All")</option>
+                    </select>
+                    <div class="btn-group btn-group-sm" id="glPagerButtons">
+                        <button type="button" class="btn btn-outline-secondary" id="btnPageFirst" title="First Page"><i class="fas fa-angle-double-left"></i></button>
+                        <button type="button" class="btn btn-outline-secondary" id="btnPagePrev" title="Previous Page"><i class="fas fa-angle-left"></i></button>
+                        <span class="btn btn-outline-secondary disabled fw-semibold" id="glPageCurrent" style="min-width: 90px; text-align: center;">1 / 1</span>
+                        <button type="button" class="btn btn-outline-secondary" id="btnPageNext" title="Next Page"><i class="fas fa-angle-right"></i></button>
+                        <button type="button" class="btn btn-outline-secondary" id="btnPageLast" title="Last Page"><i class="fas fa-angle-double-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+@section Scripts {
+    <script src="~/js/pages/finance/generalLedgerReport.js" asp-append-version="true"></script>
+}

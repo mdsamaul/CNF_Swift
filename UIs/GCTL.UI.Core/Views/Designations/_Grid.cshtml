@@ -1,0 +1,40 @@
+
+<style>
+    table.dataTable.table-sm > tbody > tr > td,
+    table.dataTable.table-sm > thead > tr > th {
+        padding-top: 0.1rem;
+        padding-bottom: 0.1rem;
+    }
+</style>
+<div class="table-responsive-sm overflow-hidden">
+    <table id="designation-grid" class="table table-hover table- table-striped table-bordered align-middle table-sm table-common mb-0">
+        <thead>
+            <tr class="text-center align-middle">
+                <th class="text-center align-middle" style="width:44px;">
+                    Select
+                    <input type="checkbox" class="form-check-input" id="designation-check-all" />
+                </th>
+                <th>ID</th>
+                <th>Designation</th>
+                <th>Short Name</th>
+                <th>Designation (বাংলা)</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+@* @await Html.PartialAsync("_CustomGrid", new GridModel
+{
+    GridId = "designation-grid",
+    CheckAllId = "designation-check-all",
+    Columns = new List<GridColumn>
+    {
+        new() { Header = "ID" },
+        new() { Header = "Designation" },
+        new() { Header = "Short Name" },
+        new() { Header = "Designation", HeaderBangla = "(বাংলা)" }
+    },
+    Bordered = true,
+    Striped =true
+}) *@

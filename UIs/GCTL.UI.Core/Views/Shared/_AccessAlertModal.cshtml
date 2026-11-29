@@ -1,0 +1,299 @@
+<!-- Centered Action Permission Denied Modal (Top-Layer HTML5 Dialog + Bootstrap Card, 5-Second Auto-Hide) -->
+<dialog id="gcNoAccessActionDialog" class="gc-no-access-dialog p-0 border-0 bg-transparent" style="margin: auto; inset: 0; position: fixed; max-width: 460px; width: 92%; box-shadow: none; outline: none; z-index: 2147483647;">
+    <div class="modal-dialog modal-dialog-centered m-0" style="max-width: 100%;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden; background: #ffffff;">
+            <!-- Top Gradient Accent Strip -->
+            <div style="height: 6px; background: linear-gradient(90deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);"></div>
+
+            <div class="modal-header border-0 pb-0 pt-3 px-4 position-relative">
+                <span class="badge bg-danger-subtle text-danger fw-semibold px-2.5 py-1 rounded-pill" style="font-size: 11.5px; border: 1px solid #fecaca;">
+                    <i class="bi bi-shield-x me-1"></i> Access Restricted
+                </span>
+                <button type="button" class="btn-close shadow-none" id="gcNoAccessCloseBtn1" aria-label="Close" style="position: absolute; right: 18px; top: 16px;"></button>
+            </div>
+
+            <div class="modal-body text-center px-4 pt-2 pb-3">
+                <!-- Lock / Shield Icon with soft background glow -->
+                <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle shadow-sm"
+                     style="width: 76px; height: 76px; background-color: #fee2e2; color: #dc2626; border: 4px solid #fecaca;">
+                    <i class="bi bi-shield-lock-fill" style="font-size: 36px;"></i>
+                </div>
+
+                <h5 class="fw-bold text-dark mb-1" id="gcNoAccessDialogTitle">Access Denied</h5>
+
+                <!-- Page & Active Tab Context Box -->
+                <div class="p-2.5 mb-2.5 rounded-3 text-start small shadow-sm" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="d-flex justify-content-between align-items-center mb-1" id="gcDialogPageRow">
+                        <span class="text-secondary fw-semibold" style="font-size: 11px; text-transform: uppercase;">
+                            <i class="bi bi-window-sidebar me-1 text-primary"></i> Module / Page:
+                        </span>
+                        <span class="badge bg-primary-subtle text-primary fw-bold" id="gcDialogPageName" style="font-size: 11px;">Current Page</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-1" id="gcDialogTabRow" style="display: none;">
+                        <span class="text-secondary fw-semibold" style="font-size: 11px; text-transform: uppercase;">
+                            <i class="bi bi-segmented-nav me-1 text-info"></i> Active Tab:
+                        </span>
+                        <span class="badge bg-info-subtle text-dark fw-bold" id="gcDialogTabName" style="font-size: 11px;">Tab</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center" id="gcDialogActionRow">
+                        <span class="text-secondary fw-semibold" style="font-size: 11px; text-transform: uppercase;">
+                            <i class="bi bi-shield-exclamation me-1 text-danger"></i> Permission Status:
+                        </span>
+                        <span class="badge bg-danger-subtle text-danger fw-bold" id="gcDialogStatusBadge" style="font-size: 11px;">No Permission</span>
+                    </div>
+                </div>
+
+                <p class="text-secondary mb-3" id="gcNoAccessDialogMessage" style="font-size: 13.5px; line-height: 1.55;">
+                    You do not have permission to perform this action. Please contact your system administrator if you require access.
+                </p>
+
+                <!-- 10-Second Auto-Hide Timer & Animated Progress Bar -->
+                <div class="p-2.5 mb-2 rounded-3 text-start shadow-sm" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="d-flex justify-content-between align-items-center mb-1.5">
+                        <span class="text-muted fw-semibold d-flex align-items-center" style="font-size: 11.5px;">
+                            <span class="spinner-grow spinner-grow-sm text-danger me-1.5" role="status" style="width: 10px; height: 10px;"></span>
+                            Auto closing in:
+                        </span>
+                        <span class="badge bg-danger text-white px-2 py-0.5 rounded-pill fw-bold" style="font-size: 11.5px;">
+                            <span id="gcNoAccessDialogCountdown">10</span>s
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 6px; border-radius: 4px; background-color: #e2e8f0;">
+                        <div id="gcNoAccessDialogProgressBar" class="progress-bar bg-danger progress-bar-striped progress-bar-animated"
+                             role="progressbar" style="width: 100%; transition: width 0.15s linear;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer border-0 justify-content-center pt-0 pb-3 px-4">
+                <button type="button" class="btn btn-secondary px-4 py-1.5 fw-semibold" id="gcNoAccessCloseBtn2" style="border-radius: 8px; min-width: 120px; font-size: 13px;">
+                    <i class="bi bi-x-circle me-1"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+</dialog>
+
+<style>
+dialog.gc-no-access-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.65) !important;
+    backdrop-filter: blur(2px) !important;
+}
+dialog.gc-no-access-dialog {
+    margin: auto !important;
+    inset: 0 !important;
+    position: fixed !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    max-width: 460px;
+    width: 92%;
+    box-shadow: none !important;
+    outline: none !important;
+    z-index: 2147483647 !important;
+}
+</style>
+
+<script>
+    (function () {
+        var dialog = document.getElementById('gcNoAccessActionDialog');
+        var timerInterval = null;
+        var totalMs = 10000;
+        var remainingMs = 10000;
+
+        function getCurrentContextInfo() {
+            var activeTab = '';
+            var $activeTab = $('.nav-tabs .nav-link.active, .toolbar-tab.active, .nav-pills .nav-link.active, [role="tab"].active, .tab-pane.active').first();
+            if ($activeTab.length) {
+                activeTab = $activeTab.text().replace(/\s+/g, ' ').trim();
+            }
+
+            var pageName = '';
+            var $pageHeading = $('h4.text-body-emphasis, .breadcrumb-item.active, h1, h2, h3, h4').first();
+            if ($pageHeading.length) {
+                pageName = $pageHeading.text().replace(/\s+/g, ' ').trim();
+            }
+            if (!pageName || pageName.toLowerCase() === 'formosa' || pageName.length > 50) {
+                var docTitle = (document.title || '').replace(/-?\s*Formosa.*$/i, '').trim();
+                if (docTitle) pageName = docTitle;
+            }
+            if (!pageName) {
+                var segments = window.location.pathname.split('/').filter(Boolean);
+                pageName = segments.length ? segments[0] : 'Current Page';
+            }
+
+            return {
+                page: pageName,
+                tab: activeTab || null
+            };
+        }
+
+        window.showNoAccessModal = function (message, title, seconds) {
+            if (!dialog) {
+                if (typeof toastr !== 'undefined') {
+                    toastr.error(message || 'Access Denied: You do not have permission.');
+                }
+                return;
+            }
+
+            var sec = (typeof seconds === 'number' && seconds > 0) ? seconds : 10;
+            totalMs = sec * 1000;
+            remainingMs = totalMs;
+
+            var ctx = getCurrentContextInfo();
+            var pageEl = document.getElementById('gcDialogPageName');
+            var tabRow = document.getElementById('gcDialogTabRow');
+            var tabEl = document.getElementById('gcDialogTabName');
+            var titleEl = document.getElementById('gcNoAccessDialogTitle');
+            var msgEl = document.getElementById('gcNoAccessDialogMessage');
+            var countdownEl = document.getElementById('gcNoAccessDialogCountdown');
+            var barEl = document.getElementById('gcNoAccessDialogProgressBar');
+
+            if (pageEl) {
+                pageEl.textContent = ctx.page || 'Current Page';
+            }
+            if (tabRow && tabEl) {
+                if (ctx.tab && ctx.tab !== ctx.page) {
+                    tabEl.textContent = ctx.tab;
+                    tabRow.style.display = 'flex';
+                } else {
+                    tabRow.style.display = 'none';
+                }
+            }
+
+            if (titleEl) {
+                titleEl.textContent = title || 'Access Denied';
+            }
+            if (msgEl) {
+                msgEl.textContent = message || 'You do not have permission to perform this action. Please contact your system administrator.';
+            }
+            if (countdownEl) {
+                countdownEl.textContent = sec;
+            }
+            if (barEl) {
+                barEl.style.width = '100%';
+            }
+
+            // Show Top-Layer Dialog
+            try {
+                if (typeof dialog.showModal === 'function') {
+                    if (!dialog.open) {
+                        dialog.showModal();
+                    }
+                } else {
+                    dialog.setAttribute('open', '');
+                }
+            } catch (e) {
+                try { dialog.setAttribute('open', ''); } catch (err) { }
+            }
+
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            var tickMs = 100;
+            timerInterval = setInterval(function () {
+                remainingMs -= tickMs;
+                if (remainingMs <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    closeDialog();
+                } else {
+                    var currentSec = Math.ceil(remainingMs / 1000);
+                    if (countdownEl) countdownEl.textContent = currentSec;
+                    if (barEl) {
+                        var pct = Math.max(0, (remainingMs / totalMs) * 100);
+                        barEl.style.width = pct + '%';
+                    }
+                }
+            }, tickMs);
+
+            function closeDialog() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                if (dialog) {
+                    try {
+                        if (dialog.open && typeof dialog.close === 'function') {
+                            dialog.close();
+                        } else {
+                            dialog.removeAttribute('open');
+                        }
+                    } catch (e) {
+                        dialog.removeAttribute('open');
+                    }
+                }
+            }
+
+            var btn1 = document.getElementById('gcNoAccessCloseBtn1');
+            var btn2 = document.getElementById('gcNoAccessCloseBtn2');
+            if (btn1) btn1.onclick = closeDialog;
+            if (btn2) btn2.onclick = closeDialog;
+        };
+
+        // 1. Intercept toastr.error so ANY call with "no access" or "permission" instantly shows the modal
+        if (typeof toastr !== 'undefined') {
+            var rawToastrError = toastr.error;
+            toastr.error = function (message, title, options) {
+                var strMsg = (message || '') + '';
+                if (/no access|permission|not allowed|unauthorized|forbidden|denied/i.test(strMsg)) {
+                    window.showNoAccessModal(strMsg, 'Access Denied', 10);
+                }
+                return rawToastrError.apply(this, arguments);
+            };
+        }
+
+        // 2. Intercept jQuery AJAX globally
+        if (typeof window.jQuery !== 'undefined') {
+            $(document).ajaxComplete(function (event, xhr, settings) {
+                try {
+                    if (settings && settings.url && settings.url.indexOf('/Account/Heartbeat') !== -1) {
+                        return;
+                    }
+
+                    var isNoAccess = false;
+                    var deniedMsg = '';
+
+                    // HTTP 403 Forbidden
+                    if (xhr.status === 403) {
+                        isNoAccess = true;
+                        try {
+                            var json403 = JSON.parse(xhr.responseText);
+                            deniedMsg = json403.message || json403.Message || '';
+                        } catch (e) { }
+                    }
+                    // HTTP 200 with JSON payload indicating permission failure
+                    else if (xhr.responseJSON) {
+                        var res = xhr.responseJSON;
+                        var isFail = (res.isSuccess === false || res.success === false || res.status === false || res.noSavePermission || res.noUpdatePermission || res.noDeletePermission);
+                        var rawMsg = (res.message || res.Message || res.title || '') + '';
+                        if (isFail && /permission|access denied|no access|not allowed|unauthorized|forbidden/i.test(rawMsg)) {
+                            isNoAccess = true;
+                            deniedMsg = rawMsg;
+                        }
+                    } else if (xhr.responseText && xhr.responseText.trim().startsWith('{')) {
+                        try {
+                            var res = JSON.parse(xhr.responseText);
+                            var isFail = (res.isSuccess === false || res.success === false || res.status === false || res.noSavePermission || res.noUpdatePermission || res.noDeletePermission);
+                            var rawMsg = (res.message || res.Message || res.title || '') + '';
+                            if (isFail && /permission|access denied|no access|not allowed|unauthorized|forbidden/i.test(rawMsg)) {
+                                isNoAccess = true;
+                                deniedMsg = rawMsg;
+                            }
+                        } catch (e) { }
+                    }
+
+                    if (isNoAccess) {
+                        window.showNoAccessModal(
+                            deniedMsg || 'You do not have permission to perform this action.',
+                            'Access Denied',
+                            10
+                        );
+                    }
+                } catch (e) { }
+            });
+        }
+    })();
+</script>

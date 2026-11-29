@@ -1,0 +1,185 @@
+@model GCTL.Core.ViewModels.AddSalesCustomer.SalesDeliveryLocationViewModel
+@using GCTL.UI.Core.ViewModels
+
+<div class="card rounded shadow-sm">
+    <div class="card-body px-2">
+        <form id="deliveryForm">
+
+            @* ---------- Row 1: Customer Name & Delivery Code ---------- *@
+            <div class="row g-4 mb-1">
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "CustomerIdForDelivery",
+                    LabelText = "Customer Name",
+                    FieldType = FieldType.Select,
+                    Placeholder = "Select Customer",
+                    SelectItems = ViewBag.CustomerDD as SelectList,
+                    IsRequired = true,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    ReserveActionSlot = false,
+                    CustomCssClass = "js-CustomerIdForDelivery",
+                })
+
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DeliveryLocationCode",
+                    LabelText = "Delivery Code",
+                    FieldType = FieldType.Text,
+                    IsReadonly = true,
+                    IsRequired = true,
+                    ReserveActionSlot = false,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col"
+                })
+            </div>
+
+            @* ---------- Row 2: Delivery Address & Country ---------- *@
+            <div class="row g-4 mb-1">
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "LocationAddress",
+                    LabelText = "Delivery Address",
+                    FieldType = FieldType.Text,
+                    Placeholder = "Delivery Address",
+                    IsRequired = true,
+                    ReserveActionSlot = false,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    DefaultValue = Model.LocationAddress
+                })
+
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DeliveryCountryId",
+                    LabelText = "Country",
+                    FieldType = FieldType.Select,
+                    Placeholder = "Select Country",
+                    SelectItems = ViewBag.CountryDD as SelectList,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    ReserveActionSlot = false,
+                    ShowQuickAdd = false,
+                    DefaultValue = Model.CountryId
+                })
+            </div>
+
+            @* ---------- Row 3: State/Province & City ---------- *@
+            <div class="row g-4 mb-1">
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DeliveryStateOrProvince",
+                    LabelText = "State/Province",
+                    FieldType = FieldType.Text,
+                    Placeholder = "State/Province",
+                    ReserveActionSlot = false,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    DefaultValue = Model.StateOrProvince
+                })
+
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DeliveryCity",
+                    LabelText = "City",
+                    FieldType = FieldType.Text,
+                    Placeholder = "City",
+                    ReserveActionSlot = false,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    DefaultValue = Model.City
+                })
+            </div>
+
+            @* ---------- Row 4: Zip Code & Phone ---------- *@
+            <div class="row g-4 mb-1">
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DeliveryZipCode",
+                    LabelText = "Zip Code",
+                    FieldType = FieldType.Text,
+                    Placeholder = "Zip Code",
+                    ReserveActionSlot = false,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    DefaultValue = Model.ZipCode
+                })
+
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DeliveryPhone",
+                    LabelText = "Phone",
+                    FieldType = FieldType.Text,
+                    Placeholder = "Phone Number",
+                    ReserveActionSlot = false,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    DefaultValue = Model.Phone
+                })
+            </div>
+
+            @* ---------- Row 5: Email & Remarks ---------- *@
+            <div class="row g-4 mb-1">
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DeliveryEmail",
+                    LabelText = "Email",
+                    FieldType = FieldType.Text,
+                    Placeholder = "Email",
+                    ReserveActionSlot = false,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    DefaultValue = Model.Email
+                })
+
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DeliveryRemarks",
+                    LabelText = "Remarks",
+                    FieldType = FieldType.Text,
+                    Placeholder = "Remarks",
+                    ReserveActionSlot = false,
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    DefaultValue = Model.Remarks
+                })
+            </div>
+
+            @* ---------- Row 6: Contact Person ---------- *@
+            <div class="row g-4 mb-1">
+                @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                {
+                    InputId = "DLCpid",
+                    InputName = "ContactPerson",
+                    LabelText = "Contact Person",
+                    FieldType = FieldType.MultiSelect,
+                    Placeholder = "Select Contact Person",
+                    AjaxSourceUrl = "/SalesDeliveryLocation/GetContactPerson",
+                    ColumnClass = "col-xxl-6 col-xl-4 col-lg-4 col-md-6 col-12 sc-field-col",
+                    ReserveActionSlot = false,
+                    ShowQuickAdd = true,
+                    QuickAddUrl = Url.Action("Index", "ContactPersonInfo"),
+                    QuickAddTarget = "#ContactPerson",
+                    QuickAddReloadUrl = Url.Action("GetCountrys", "Cascading"),
+                    QuickAddTitle = "Contact Person Info",
+                    CustomAttributes = new Dictionary<string, string> { { "table-view", "true" } }
+                })
+            </div>
+
+            @* ---------- Bottom Actions & Save Toolbar ---------- *@
+            <div class="row g-4 no-print" style="margin-top: 9px;">
+                <div class="col-12">
+                    <div class="d-flex justify-content-end align-items-center w-100">
+                        @await Html.PartialAsync("_Toolbars", new ToobarModel
+                        {
+                            Title = "",
+                            ShowClear = false,
+                            ShowDelete = false,
+                            ShowPrint = false,
+                            ShowFavorite = false,
+                            IsPlain = true,
+                            SaveBtnId = "btnSaveDL-bottom",
+                            SaveBtnClass = "js-salesdl-save",
+                            ReserveActionSlot = false,
+                            Style = "border-bottom:0px !important; padding-left:0px",
+                            ShowExtraContentLaptopOnly = true,
+                            ShowExtraContent1 = true,
+                            ShowExtraContent2 = false
+                        })
+                    </div>
+                </div>
+            </div>
+
+        </form>
+    </div>
+</div>

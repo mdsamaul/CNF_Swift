@@ -1,0 +1,23 @@
+@model GCTL.Core.ViewModels.AccessCodes.AccessCodeSetupViewModel
+@Html.AntiForgeryToken()
+
+<div class="row g-2">
+    <input type="hidden" name="lastCode" />
+    <div class="col-lg-4">
+        <label asp-for="AccessCodeId" class="form-label small mb-1 fw-semibold">Access Code Id<span class="text-danger">*</span></label>
+        <input asp-for="AccessCodeId" class="form-control form-control-sm js-access-code" placeholder="e.g. 0002" />
+        <span asp-validation-for="AccessCodeId" class="text-danger small"></span>
+    </div>
+    <div class="col-lg-4">
+        <label asp-for="AccessCodeName" class="form-label small mb-1 fw-semibold">Access Code Name<span class="text-danger">*</span></label>
+        <input asp-for="AccessCodeName" class="form-control form-control-sm js-access-code-name" placeholder="e.g. Accounts Manager" />
+        <span asp-validation-for="AccessCodeName" class="text-danger small"></span>
+    </div>
+    <div class="col-lg-4">
+        <label class="form-label small mb-1 fw-semibold">Scope / Type</label>
+        <select asp-for="UserType" class="form-select form-select-sm js-access-scope">
+            <option value="Employee">Role (Employee)</option>
+            <option value="Customer">Customer</option>
+        </select>
+    </div>
+</div>

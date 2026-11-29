@@ -1,0 +1,58 @@
+@using GCTL.UI.Core.ViewModels
+
+<div class="card mb-3 border filter-card shadow-xs">
+    <div class="card-body py-2 px-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-auto">
+                <span class="badge bg-light text-primary border p-2 d-inline-flex align-items-center">
+                    <i class="fas fa-filter me-1"></i> Filter
+                </span>
+            </div>
+            <div class="col-12 col-md-5 col-lg-4">
+                <div class="dropdown-wrapper">
+                    <select id="userSelect" class="form-select form-select-sm custom-select-single" data-placeholder="Select User" style="width:100%;">
+                        <option value="">All Users</option>
+                        @if (ViewBag.Users is Microsoft.AspNetCore.Mvc.Rendering.SelectList users)
+                        {
+                            foreach (var user in users)
+                            {
+                                <option value="@user.Value">@user.Text</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-sm btn-outline-secondary js-user-log-clear" title="Reset filter">
+                    <i class="fas fa-times me-1"></i> Reset
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-0 border-0 shadow-none">
+    <div class="card-body p-0">
+        @await Html.PartialAsync("_CustomGrid", new GridModel
+        {
+            GridId = "userLogGrid",
+            AjaxUrl = "/UserLog/GetPaginatedData",
+            AjaxMethod = "POST",
+            ServerSide = true,
+            ShowCheckbox = false,
+            Compact = true,
+            DefaultSortColumn = "userLogId",
+            DefaultSortDirection = "desc",
+            Columns = new()
+            {
+                new() { Data = "userLogId", Header = "ID", RenderFn = "formatUserLogId", Width = "8%", Align = "center" },
+                new() { Data = "userName", Header = "User Name", RenderFn = "formatUserName", Width = "16%", Align = "center" },
+                new() { Data = "loginTime", Header = "Login Time", RenderFn = "formatLoginTime", Width = "19%", Align = "center" },
+                new() { Data = "logoutTime", Header = "Logout Time / Status", RenderFn = "formatLogoutStatus", Width = "19%", Align = "center" },
+                new() { Data = "ip", Header = "IP Address", RenderFn = "formatIp", Width = "13%", Align = "center" },
+                new() { Data = "mac", Header = "MAC Address", RenderFn = "formatMac", Width = "13%", Align = "center" },
+                new() { Data = "workStation", Header = "Work Station", RenderFn = "formatWorkStation", Width = "12%", Align = "center" }
+            }
+        })
+    </div>
+</div>

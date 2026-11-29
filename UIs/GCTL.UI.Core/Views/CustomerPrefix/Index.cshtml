@@ -1,0 +1,91 @@
+@model GCTL.UI.Core.ViewModels.CustomerPrefix.CustomerPrefixPageViewModel
+
+@{
+    Model.PageTitle = ViewBag.Title;
+    ViewBag.Title = "Customer Prefix";
+    Model.Breadcrumb = "Customer Prefix";
+}
+
+<style>
+    .dataTables_filter {
+        margin-right: 0px;
+    }
+</style>
+
+<!-- Content Header (Page header) -->
+<partial name="_PageHeader" model="Model" />
+
+<section class="content consistent-look">
+    <div class="container-fluid">
+        <div class="row">
+
+            <div class="col-md-6 pr-0">
+                <div class="card">
+                    <div class="card-header px-2">
+                        @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+                        {
+                            Title = "Customer Prefix",
+                            SaveBtnClass = "js-CustomerPrefix-save",
+                            DeleteBtnClass = "js-CustomerPrefix-delete-confirm",
+                            ClearBtnClass = "js-CustomerPrefix-clear"
+                        })
+                    </div>
+                    <div class="card-body px-2">
+
+                        <form asp-action="Setup" method="post" id="CustomerPrefix-form" asp-controller="CustomerPrefix">
+
+                            <div class="js-CustomerPrefix-form-container">
+                                <partial name="_Setup" model="Model.Setup" />
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6" style="height:570px;overflow:auto;">
+                <div class="card">
+                    <div class="card-body p-2 pt-3">
+                        <div class="js-CustomerPrefix-grid-container">
+
+                            @await Html.PartialAsync("_CustomGrid", new GridModel
+                            {
+                                GridId = "CustomerPrefix-grid",
+                                AjaxUrl = "/CustomerPrefix/GetTableData", 
+                                ServerSide = false,
+                                ShowCheckbox = true,
+                                CheckboxClass = "checkBox",
+                                CheckColumnData = "customerPrifixId",
+                                DefaultSortColumn = "customerPrifixId",
+                                Columns = new()
+                                {
+                                    new() { Data = "customerPrifixId", IsEditLink = true, EditSelectorClass = "js-CustomerPrefix-edit", Header = "ID", Width = "10%" },
+                                    new() { Data = "prifixName", Header = "Prifix Name", Width = "55%" },
+                                    new() { Data = "shortName", Header = "Short Name", Width = "32%" }
+                                }
+                            })
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <partial name="_BottomNavigation" />
+    </div>
+</section>
+
+<partial name="DeleteModal" />
+
+<script src="~/js/app.input.validation.js" defer asp-append-version="true"></script>
+<script src="~/js/pages/customerPrefix.js" defer asp-append-version="true"></script>
+<script type="text/javascript">
+    (function waitForJQuery() {
+        if (window.jQuery && typeof $.customerPrefix === "function") {
+            var options = { baseUrl: '@Url.Action("", "CustomerPrefix")' };
+            options.load = () => { };
+            $.customerPrefix(options);
+        } else {
+            setTimeout(waitForJQuery, 30);
+        }
+    })();
+</script>

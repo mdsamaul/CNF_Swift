@@ -1,0 +1,540 @@
+body, .content, .content.card, .content.bg-body-highlight {
+    background-color: var(--bg) !important;
+}
+
+.content {
+    min-height: 100vh;
+    padding: calc(var(--phoenix-navbar-top-height) - 0.5rem) 1.5rem 6.375rem 1.5rem !important;
+    position: relative;
+    padding-bottom: 6rem;
+}
+
+:root {
+    --ink: #18262b;
+    --mut: #5d6d68;
+    --bg: #e9eee9;
+    --pan: #fff;
+    --line: #d4dcd7;
+    --pri: #0e5a4a;
+    --pri2: #dcebe6;
+    --ok: #1b7a4b;
+    --warn: #b26a00;
+    --bad: #b3261e;
+    --hd: #f1f5f2;
+}
+
+.tb-wrapper {
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, "Noto Sans Bengali", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    margin-bottom: 30px;
+}
+
+.tb-wrapper h1, 
+.tb-wrapper h2, 
+.tb-wrapper h3, 
+.tb-wrapper .big {
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.tb-header {
+    background: var(--pri);
+    color: white;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-radius: 8px;
+    margin-bottom: 2px;
+}
+
+.tb-header h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.tb-header small {
+    opacity: .85;
+    color: #fff;
+}
+
+.tb-header a {
+    color: white;
+    cursor: pointer;
+    text-decoration: underline;
+    font-size: 12px;
+}
+
+/* Filter Box with 'Filter By:' text prominently at left */
+.filters-container {
+    background: var(--pan);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: flex-end;
+    overflow: visible;
+    position: relative;
+    z-index: 30;
+    flex-wrap: wrap;
+}
+
+.filter-by-indicator {
+    display: flex;
+    align-items: center;
+    padding-bottom: 8px;
+    padding-right: 14px;
+    margin-right: 2px;
+    flex-shrink: 0;
+}
+
+.filter-by-text {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pri);
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.filter-fields-grid {
+    display: flex;
+    flex-grow: 1;
+    gap: 10px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.filter-item {
+    flex: 1 1 140px;
+    min-width: 130px;
+    position: relative;
+}
+
+.filter-item.date-item {
+    flex: 0 0 115px !important;
+    min-width: 110px !important;
+    max-width: 125px !important;
+}
+
+.filter-item label {
+    display: block;
+    font-size: 12px;
+    color: var(--mut);
+    margin-bottom: 3px;
+    font-weight: 600;
+}
+
+.filter-item input, 
+.filter-item select {
+    width: 100%;
+    font: inherit;
+    font-size: 13px;
+    padding: 7px 9px;
+    border: 1px solid #b9c5be;
+    border-radius: 5px;
+    background: #fff;
+    color: var(--ink);
+    height: 35px;
+    box-sizing: border-box;
+}
+
+.filter-item input:focus, 
+.filter-item select:focus {
+    outline: 2px solid var(--pri);
+    outline-offset: 1px;
+}
+
+/* Custom Dropdown (custom-select-2) - Dashboard / JobBillEntryReport style */
+.filter-item .custom-dd-wrapper {
+    position: relative !important;
+    width: 100% !important;
+    background: transparent !important;
+    min-width: 0 !important;
+    outline: none !important;
+}
+
+.filter-item .custom-dd-panel {
+    min-width: max(100%, 190px) !important;
+    width: max-content !important;
+    max-width: min(340px, 90vw) !important;
+    box-shadow: 0 10px 28px rgba(10, 42, 94, 0.2) !important;
+    border-radius: 8px !important;
+    border: 1px solid #e2e8f0 !important;
+    z-index: 1055 !important;
+}
+
+.filter-item .custom-dd-option {
+    white-space: nowrap !important;
+    padding: 7px 12px !important;
+    font-size: clamp(11px, 0.65vw, 12.5px) !important;
+}
+
+.filter-item .custom-dd-box {
+    height: clamp(30px, 2vh, 34px) !important;
+    min-height: clamp(30px, 2vh, 34px) !important;
+    border: 1px solid #cfd8e6 !important;
+    border-radius: clamp(6px, 0.45vw, 8px) !important;
+    background: #fff !important;
+    padding: 0 clamp(4px, 0.4vw, 8px) !important;
+    display: flex !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+}
+
+.filter-item .custom-dd-box:focus-within,
+.filter-item .custom-dd-wrapper.open .custom-dd-box {
+    border-color: #0b57d0 !important;
+    box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.14) !important;
+    outline: none !important;
+}
+
+.filter-item .custom-dd-box input,
+.filter-item .custom-dd-input,
+.filter-item .custom-dd-input:focus,
+.filter-item .custom-dd-input:active,
+.filter-item .custom-dd-input:hover {
+    border: none !important;
+    border-width: 0 !important;
+    border-style: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    font-size: clamp(11px, 0.65vw, 12.5px) !important;
+    color: var(--ink) !important;
+    height: 100% !important;
+    padding: 0 clamp(2px, 0.25vw, 4px) !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.filter-item .custom-dd-arrow {
+    font-size: 12px !important;
+    color: #64748b !important;
+}
+
+.filter-item .custom-dd-clear-icon {
+    font-size: 16px !important;
+    color: #94a3b8 !important;
+}
+
+/* Flatpickr input container with single right-side calendar icon */
+.flatpickr-input-container {
+    position: relative !important;
+    width: 100% !important;
+}
+
+.flatpickr-input-container .flatpickr-icon {
+    position: absolute !important;
+    top: 50% !important;
+    left: auto !important;
+    right: 10px !important;
+    transform: translateY(-50%) !important;
+    pointer-events: none !important;
+    font-size: 13px !important;
+    color: var(--mut) !important;
+    z-index: 5 !important;
+}
+
+.flatpickr-input-container input.flatpickr-input,
+.flatpickr-input-container .form-control {
+    padding-left: 9px !important;
+    padding-right: 28px !important;
+    background-color: #fff !important;
+    background-image: none !important; /* Ensure exactly 1 icon (no duplicate background svg) */
+    cursor: pointer !important;
+    height: 35px !important;
+    font-size: 13px !important;
+    border: 1px solid #b9c5be !important;
+    border-radius: 5px !important;
+    box-sizing: border-box !important;
+}
+
+.flatpickr-input-container input.flatpickr-input:focus,
+.flatpickr-input-container .form-control:focus {
+    border-color: var(--pri) !important;
+    outline: 2px solid var(--pri) !important;
+    outline-offset: 1px !important;
+    box-shadow: none !important;
+}
+
+/* Reset button styling matching GeneralLedgerReport */
+.btn-reset {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--pri);
+    color: var(--pri);
+    background: white;
+    border-radius: 5px;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    height: 35px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.btn-reset:hover {
+    background: var(--pri2);
+    color: var(--pri);
+}
+
+/* Summary Statistics Cards */
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.card-box {
+    background: white;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--pri);
+    border-radius: 8px;
+    padding: 10px 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.card-box span {
+    font-size: 12px;
+    color: var(--mut);
+    font-weight: 600;
+}
+
+.card-box .big {
+    font-size: 21px;
+    margin-top: 2px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.card-box small {
+    color: var(--mut);
+    font-size: 11.5px;
+    display: block;
+    margin-top: 2px;
+}
+
+.card-box.ok {
+    border-left-color: var(--ok);
+}
+
+.card-box.bad {
+    border-left-color: var(--bad);
+}
+
+/* Main Table Panel */
+.panel-box {
+    background: var(--pan);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.panel-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.panel-bar h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.panel-actions .export-select {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--pri);
+    color: var(--pri);
+    background: #fff;
+    border-radius: 5px;
+    padding: 5px 12px;
+    cursor: pointer;
+    min-width: 175px;
+    height: 35px;
+    transition: all 0.2s;
+}
+
+.panel-actions .export-select:focus {
+    outline: 2px solid var(--pri);
+    outline-offset: 1px;
+}
+
+/* Accounting Report Table */
+.tb-table-responsive {
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0;
+    font-size: 13px;
+}
+
+.report-table th {
+    background: var(--hd);
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-bottom: 2px solid var(--pri);
+    color: var(--ink);
+    vertical-align: middle;
+}
+
+.report-table th.group {
+    text-align: center;
+    border-left: 1px solid var(--line);
+}
+
+.report-table th.group-header {
+    text-align: center;
+    border-left: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.report-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #e6ece8;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+}
+
+.report-table td.group-start {
+    border-left: 1px solid var(--line);
+}
+
+.report-table tbody tr:hover {
+    background: #f7faf8;
+}
+
+.report-table .num {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Level styling for hierarchical CoA roll-up */
+tr.l1 td {
+    font-weight: 700;
+    background: #e3ede8 !important;
+    color: var(--pri);
+}
+
+tr.l2 td {
+    font-weight: 700;
+    background: #eff4f1 !important;
+    color: var(--ink);
+}
+
+tr.l3 td {
+    font-weight: 600;
+    background: #fbfdfc !important;
+}
+
+tr.l4 td {
+    font-weight: 500;
+}
+
+tr.total td {
+    font-weight: 700;
+    background: var(--hd) !important;
+    border-top: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    font-size: 13.5px;
+}
+
+/* Print Header */
+.report-head-print {
+    display: none;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.report-head-print h2 {
+    margin: 2px 0;
+    color: var(--pri);
+}
+
+@media(max-width: 768px) {
+    .filters-container {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .filter-by-indicator {
+        padding-bottom: 6px;
+    }
+    .report-table {
+        font-size: 12px;
+    }
+    .report-table th, .report-table td {
+        padding: 5px 6px;
+    }
+}
+
+@media print {
+    body {
+        background: white;
+    }
+    .no-print, header, .filters-container, .tb-header, .panel-bar, .panel-actions {
+        display: none !important;
+    }
+    .tb-wrapper {
+        padding: 0;
+        max-width: none;
+        margin: 0;
+    }
+    .cards-grid {
+        display: none;
+    }
+    .panel-box {
+        border: 0;
+        padding: 0;
+    }
+    .report-head-print {
+        display: block;
+    }
+    .report-table th {
+        background: #eee !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    tr.l1 td, tr.l2 td, tr.total td {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

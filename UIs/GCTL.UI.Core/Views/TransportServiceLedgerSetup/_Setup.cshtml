@@ -1,0 +1,108 @@
+@model GCTL.Core.ViewModels.TransportServiceLedgerSetup.TransportServiceLedgerSetupViewModel
+@using GCTL.UI.Core.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+<div style="padding-top: 10px;">
+    <div class="row">
+        <div class="col-lg-6">
+            <span id="message"></span>
+        </div>
+        <div class="col-lg-6">
+        </div>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <input type="hidden" id="lastCode" />
+    <input type="hidden" asp-for="AutoId" />
+    <input type="hidden" asp-for="Ldate" />
+    <input type="hidden" asp-for="ModifyDate" />
+
+    @* ---------- Row 1: ID ---------- *@
+    <div class="form-group row">
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "Tslsid",
+            LabelText = "ID",
+            FieldType = FieldType.Text,
+            IsReadonly = true,
+            ReserveActionSlot = false,
+            ColumnClass = "col-lg-6",
+            CustomCssClass = "js-Tslsid-code",
+            DefaultValue = Model?.Tslsid
+        })
+    </div>
+
+    @* ---------- Row 2: Service Type(CNF) & Service Type(Transport) ---------- *@
+    <div class="form-group row">
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "ExpenseTypeIdCnf",
+            LabelText = "Service Type(CNF)",
+            FieldType = FieldType.Select,
+            Placeholder = "-- Select Service Type(CNF) --",
+            SelectItems = ViewBag.ServiceTypeCnfDD as SelectList,
+            IsRequired = true,
+            ReserveActionSlot = false,
+            ColumnClass = "col-lg-6",
+            DefaultValue = Model?.ExpenseTypeIdCnf
+        })
+
+        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+        {
+            InputId = "ExpenseTypeIdTransport",
+            LabelText = "Service Type(Transport)",
+            FieldType = FieldType.Select,
+            Placeholder = "-- Select Service Type(Transport) --",
+            SelectItems = ViewBag.ServiceTypeTransportDD as SelectList,
+            IsRequired = true,
+            ReserveActionSlot = false,
+            ColumnClass = "col-lg-6",
+            DefaultValue = Model?.ExpenseTypeIdTransport
+        })
+    </div>
+
+    @if (Model.AutoId > 0)
+    {
+        <hr />
+        <div class="form-group row" id="LdateModifyHide">
+            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+            {
+                InputId = "displayLDate",
+                LabelText = "Creation Date:",
+                FieldType = FieldType.ReadonlyDisplay,
+                ColumnClass = "col-lg-6",
+                ShowOnInit = Model.Ldate.HasValue,
+                DefaultValue = Model.Ldate?.ToString("dd/MM/yyyy")
+            })
+
+            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+            {
+                InputId = "displayModifyDate",
+                LabelText = "Last Update Date:",
+                FieldType = FieldType.ReadonlyDisplay,
+                ColumnClass = "col-lg-6",
+                ShowOnInit = Model.ModifyDate.HasValue,
+                DefaultValue = Model.ModifyDate?.ToString("dd/MM/yyyy")
+            })
+        </div>
+    }
+
+</div>
+
+<div class="row no-print" style="margin-top: 9px;">
+    <div class="col-12">
+        @await Html.PartialAsync("_Toolbars", new ToobarModel
+        {
+            Title = "",
+            ShowClear = false,
+            ShowDelete = false,
+            ShowPrint = false,
+            ShowFavorite = false,
+            IsPlain = true,
+            SaveBtnClass = "js-TransportServiceLedgerSetup-save",
+            ReserveActionSlot = true,
+            Style = "border-bottom:0px !important;"
+        })
+    </div>
+</div>

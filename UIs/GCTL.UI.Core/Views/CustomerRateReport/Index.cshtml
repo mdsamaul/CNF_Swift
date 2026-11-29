@@ -1,0 +1,463 @@
+@model GCTL.UI.Core.ViewModels.GridModel
+
+@{
+    ViewData["Title"] = "Customer Rate Report";
+    ViewData["ShowPageTitle"] = true;
+    Layout = "_Layout";
+}
+
+<style>
+    :root {
+        --primary: #0056b3;
+        --secondary: #003366;
+        --bg-frost: #f4f7f9;
+        --white: #ffffff;
+        --border: #e0e6ed;
+        --text-main: #334155;
+    }
+
+    .customer-rate-report-dashboard {
+        color: var(--text-main);
+        font-family: 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .dashboard-container {
+        padding: 6px 0 25px 0;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    /* Stats Grid (4 Cards) */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 10px 14px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        border-bottom: 3px solid var(--primary);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        user-select: none;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+    }
+
+    .stat-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 12px;
+        font-size: 1.1rem;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .stat-icon svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        flex-shrink: 0;
+    }
+
+    .stat-info h3 {
+        font-size: 0.72rem;
+        color: #64748b;
+        text-transform: capitalize;
+        margin: 0 0 2px 0;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+    }
+
+    .stat-info p {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--secondary);
+        margin: 0;
+        line-height: 1.1;
+    }
+
+    /* Filter Section */
+    .filter-section {
+        background: white;
+        padding: 8px 14px;
+        border-radius: 10px;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        border: 1px solid var(--border);
+        flex-wrap: wrap;
+    }
+
+    .filter-label {
+        font-weight: 700;
+        color: var(--secondary);
+        font-size: 0.82rem;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+    }
+
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 1 1 300px;
+        max-width: 450px;
+        min-width: 0 !important;
+    }
+
+    .filter-group label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        white-space: nowrap;
+        color: #475569;
+        margin: 0;
+        flex-shrink: 0;
+    }
+
+    .filter-group select.form-select {
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 4px 22px 4px 7px !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 6px !important;
+        font-size: 0.78rem !important;
+        outline: none;
+        background-color: #ffffff;
+        color: var(--text-main) !important;
+        height: 29px !important;
+        min-height: 29px !important;
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    .btn-preview-rep {
+        background-color: #0288d1;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 4px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        height: 29px;
+    }
+
+    .btn-preview-rep:hover {
+        background-color: #026aa7;
+        color: #ffffff;
+    }
+
+    .btn-export-rep {
+        background-color: #d32f2f;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 4px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        height: 29px;
+    }
+
+    .btn-export-rep:hover {
+        background-color: #b71c1c;
+        color: #ffffff;
+    }
+
+    .job-grid-card {
+        background: white;
+        border-radius: 10px;
+        padding: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        border: 1px solid var(--border);
+        overflow-x: auto;
+    }
+
+    #customerRateReportTable {
+        width: 100% !important;
+        font-size: clamp(11px, 0.35vw + 8px, 13.5px) !important;
+        table-layout: auto !important;
+    }
+
+    #customerRateReportTable th,
+    #customerRateReportTable td {
+        vertical-align: middle !important;
+        padding: clamp(4px, 0.35vw, 7px) clamp(5px, 0.5vw, 9px) !important;
+    }
+
+    .job-no-cell {
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    /* Customer ID, Phone, Fax, Email: nowrap */
+    #customerRateReportTable th:nth-child(3), #customerRateReportTable td:nth-child(3),
+    #customerRateReportTable th:nth-child(6), #customerRateReportTable td:nth-child(6),
+    #customerRateReportTable th:nth-child(7), #customerRateReportTable td:nth-child(7),
+    #customerRateReportTable th:nth-child(8), #customerRateReportTable td:nth-child(8) {
+        white-space: nowrap !important;
+        word-break: keep-all !important;
+    }
+
+    /* Name, Address, Contact Person: wrap */
+    #customerRateReportTable th:nth-child(4), #customerRateReportTable td:nth-child(4) {
+        min-width: 150px;
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+
+    #customerRateReportTable th:nth-child(5), #customerRateReportTable td:nth-child(5) {
+        min-width: 180px;
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+
+    #customerRateReportTable th:nth-child(10), #customerRateReportTable td:nth-child(10) {
+        min-width: 200px;
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+
+    #customerRateReportTable img.js-customer-photo-preview {
+        width: clamp(28px, 2.4vw, 36px) !important;
+        height: clamp(28px, 2.4vw, 36px) !important;
+        object-fit: cover;
+    }
+
+    .customer-rate-subrow {
+        background-color: #f8fafc;
+        border-radius: 6px;
+    }
+
+    .customer-rate-subrow table thead th {
+        background-color: #edf2f7 !important;
+        font-weight: 600;
+        font-size: 11px !important;
+    }
+
+    .customer-rate-subrow table tbody td {
+        font-size: 11px !important;
+        padding: 4px 8px !important;
+    }
+
+    .col-subrow {
+        text-align: center;
+        vertical-align: middle;
+        cursor: pointer;
+    }
+
+    @@media (max-width: 1200px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+        .filter-section {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .filter-group {
+            max-width: 100%;
+        }
+        .filter-actions {
+            margin-left: 0;
+            justify-content: flex-end;
+        }
+    }
+</style>
+
+<div class="customer-rate-report-dashboard">
+    <div class="dashboard-container">
+
+        <!-- Top 4 KPI Cards -->
+        <div class="stats-grid">
+            <!-- 1. Total CHC Items -->
+            <div class="stat-card" style="border-color: #0056b3;">
+                <div class="stat-icon" style="background: #0056b3;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="8" y1="6" x2="21" y2="6"></line>
+                        <line x1="8" y1="12" x2="21" y2="12"></line>
+                        <line x1="8" y1="18" x2="21" y2="18"></line>
+                        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>Total CHC Items</h3>
+                    <p id="statTotalChcItems">0</p>
+                </div>
+            </div>
+
+            <!-- 2. Total Handling Charges (BDT) -->
+            <div class="stat-card" style="border-color: #2e7d32;">
+                <div class="stat-icon" style="background: #2e7d32;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="1" x2="12" y2="23"></line>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>Handling Charges (BDT)</h3>
+                    <p id="statTotalHandlingAmount">0.00</p>
+                </div>
+            </div>
+
+            <!-- 3. Min. Agency Comm. (BDT) -->
+            <div class="stat-card" style="border-color: #ed6c02;">
+                <div class="stat-icon" style="background: #ed6c02;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                        <line x1="12" y1="18" x2="12" y2="20"></line>
+                        <line x1="12" y1="4" x2="12" y2="6"></line>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>Min. Agency Comm.</h3>
+                    <p id="statMinAgencyCommission">0.00</p>
+                </div>
+            </div>
+
+            <!-- 4. On Invoice Value (%) -->
+            <div class="stat-card" style="border-color: #9c27b0;">
+                <div class="stat-icon" style="background: #9c27b0;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="9" r="2"></circle>
+                        <circle cx="15" cy="15" r="2"></circle>
+                        <line x1="16" y1="8" x2="8" y2="16"></line>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>On Invoice Value</h3>
+                    <p id="statOnInvoiceValue">0.00%</p>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-section">
+            <span class="filter-label"><i class="fas fa-filter"></i> Filter By:</span>
+
+            <!-- Multi-Select Customer -->
+            <div class="filter-group">
+                <select id="filterCustomerId" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="-- Customer --">
+                    @if (ViewBag.Customers != null)
+                    {
+                        foreach (SelectListItem item in (SelectList)ViewBag.Customers)
+                        {
+                            <option value="@item.Value">@item.Text</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <!-- Export Format & Actions Dropdown -->
+            <div class="filter-group filter-group-export" style="max-width: 170px; margin-left: auto;">
+                <select id="filterExportFormat" class="form-select form-select-sm custom-select-single" data-placeholder="Select Exp. Format">
+                    <option value="">Select Exp. Format</option>
+                    <option value="Preview">Preview</option>
+                    <option value="PDF">PDF</option>
+                    <option value="Excel">Excel</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- CustomGrid Table Container -->
+        <div class="job-grid-card">
+            @await Html.PartialAsync("_CustomGrid", Model)
+        </div>
+
+    </div>
+
+    <!-- Live PDF Preview Modal -->
+    <div class="modal fade" id="customerRatePreviewModal" tabindex="-1" aria-labelledby="customerRatePreviewModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: 95vw; height: 94vh; margin: 2vh auto;">
+            <div class="modal-content" style="height: 94vh; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;">
+                <div class="modal-header py-2 px-3 bg-light border-bottom">
+                    <div class="d-flex align-items-center">
+                        <span id="customerRateModalHeaderSpinner" class="spinner-border spinner-border-sm text-primary me-2" role="status" style="display: none;"></span>
+                        <h6 class="modal-title fw-bold text-primary mb-0" id="customerRatePreviewModalLabel">
+                            <i class="fas fa-file-invoice text-primary me-2"></i>Customer Rate Report Preview
+                        </h6>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a id="btnCustomerRateModalOpenNewTab" href="#" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2" title="Open in new tab">
+                            <i class="fas fa-external-link-alt me-1"></i>New Tab
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" id="btnCustomerRateModalDownloadPdf" title="Download PDF">
+                            <i class="fas fa-download me-1"></i>PDF
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success py-1 px-2" id="btnCustomerRateModalDownloadExcel" title="Download Excel">
+                            <i class="fas fa-file-excel me-1"></i>Excel
+                        </button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-0 position-relative" style="flex: 1 1 auto; background: #525659;">
+                    <iframe id="customerRateModalPdfFrame" src="" style="width: 100%; height: 100%; border: none; display: block;" title="PDF Preview"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Photo Preview Modal -->
+<div class="modal fade" id="customerPhotoModal" tabindex="-1" aria-labelledby="customerPhotoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+        <div class="modal-content shadow-lg border-0 rounded-3 overflow-hidden">
+            <div class="modal-header py-2 px-3 bg-light border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-image text-primary"></i>
+                    <h6 class="modal-title mb-0 fw-semibold" id="customerPhotoModalLabel">Customer Photo</h6>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 text-center bg-white">
+                <img id="customerPhotoModalImg" src="" alt="Customer Photo" class="img-fluid rounded shadow-sm" style="max-height: 480px; width: auto; object-fit: contain;" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/pages/customerRateReport.js" asp-append-version="true"></script>
+}

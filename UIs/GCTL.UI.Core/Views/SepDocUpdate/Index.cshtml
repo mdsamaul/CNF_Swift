@@ -1,0 +1,1433 @@
+﻿@model GCTL.UI.Core.ViewModels.SepDocUpdate.ShipmentUpdateSetupViewModel
+@{
+    ViewBag.Title = "Documentation / Job Entry";
+}
+
+<form id="antiForgeryForm" style="display:none;">
+    @Html.AntiForgeryToken()
+</form>
+
+<style>
+:root{
+  --bg:#f1f4f9; --card:#ffffff; --ink:#1f2a3c; --muted:#6b7a90; --line:#e2e8f0;
+  --brand:#14407a; --brand2:#1d5fb4; --accent:#0e9f8e; --warn:#e8930c; --danger:#d64545; --ok:#2f9e5b;
+  --soft:#eef3fb; --shadow:0 1px 2px rgba(16,32,64,.06),0 6px 18px rgba(16,32,64,.06);
+  --radius:12px; --input:#fff; --ro:#f3f5f9;
+}
+[data-theme=dark]{
+  --bg:#0f1624; --card:#172033; --ink:#e6ecf5; --muted:#92a1b8; --line:#26324a;
+  --brand:#5b9bf0; --brand2:#79adf5; --accent:#2cc4b2; --soft:#1b2842; --input:#101a2c; --ro:#131d31;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+}
+
+.sep-doc-wrap{width:100%;max-width:100%;margin:0;padding:2px 0 25px 0;color:var(--ink);font-family:inherit;}
+.sep-doc-wrap *{box-sizing:border-box}
+.sep-doc-wrap button,.sep-doc-wrap input,.sep-doc-wrap select,.sep-doc-wrap textarea{font:inherit;color:inherit}
+.sep-doc-wrap a,.sep-doc-wrap button,.tab,.drop,.btn,.iconb,.exp,.pager button,.dd-menu button,.jn,.stp,.kpi,.mode-filter,.legend-item,.bar-row,.filters select,.filters input,.filters .fld{cursor:pointer}
+.hidden{display:none!important}
+
+.crumbs{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+.pagebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pagebar h1{font-size:20px;margin:0;font-weight:700;color:var(--ink)}
+.pagebar .sp{flex:1}
+
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:9px;cursor:pointer;font-weight:600;font-size:13px;transition:.15s;text-decoration:none}
+.btn:hover{border-color:var(--brand2);color:var(--brand2)}
+.btn.primary{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.btn.primary:hover{background:var(--brand);color:#fff}
+/* ==========================================================================
+   Crystal Clear Buttons with Glass Shine Line Hover Effect
+   ========================================================================== */
+#newJobBtn,
+#favBtn,
+#dSave,
+#dDelete,
+#dClear {
+    position: relative !important;
+    overflow: hidden !important;
+    isolation: isolate !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.25px !important;
+    user-select: none !important;
+    text-decoration: none !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    -webkit-font-smoothing: antialiased !important;
+}
+
+/* Glass Shine Light Line (Sweeps across on mouse hover) */
+#newJobBtn::after,
+#favBtn::after,
+#dSave::after,
+#dDelete::after,
+#dClear::after {
+    content: '' !important;
+    position: absolute !important;
+    top: -50% !important;
+    left: -130% !important;
+    width: 50% !important;
+    height: 200% !important;
+    background: linear-gradient(
+        60deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.15) 25%,
+        rgba(255, 255, 255, 0.75) 50%,
+        rgba(255, 255, 255, 0.15) 75%,
+        rgba(255, 255, 255, 0) 100%
+    ) !important;
+    transform: rotate(25deg) !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+    z-index: 1 !important;
+    transition: none !important;
+}
+
+#newJobBtn:hover::after,
+#favBtn:hover::after,
+#dSave:hover::after,
+#dDelete:hover::after,
+#dClear:hover::after {
+    left: 170% !important;
+    opacity: 1 !important;
+    transition: left 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease !important;
+}
+
+/* Text and Icons stay strictly above the glass line for 100% sharpness */
+#newJobBtn > *,
+#favBtn > *,
+#dSave > *,
+#dDelete > *,
+#dClear > * {
+    position: relative !important;
+    z-index: 2 !important;
+}
+
+/* 1. + New Job Button (Matches Top Bar Gradient) */
+#newJobBtn {
+    background: linear-gradient(135deg, #09203f 0%, #0d2f5d 40%, #15457f 80%, #1d5fb4 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.6) !important;
+    color: #ffffff !important;
+    padding: 7px 16px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(13, 47, 93, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+#newJobBtn:hover {
+    background: linear-gradient(135deg, #0d2f5d 0%, #15457f 50%, #1d5fb4 100%) !important;
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    border-top-color: #ffffff !important;
+    box-shadow: 0 4px 16px rgba(13, 47, 93, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+    transform: translateY(-1px) scale(1.02);
+    color: #ffffff !important;
+}
+#newJobBtn:active {
+    transform: translateY(0) scale(0.98);
+}
+#newJobBtn kbd {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 11px !important;
+    border: 1px solid rgba(255, 255, 255, 0.5) !important;
+    border-radius: 4px !important;
+    padding: 2px 7px !important;
+    margin-left: 6px !important;
+    display: inline-block !important;
+    line-height: 1.2 !important;
+    text-shadow: none !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* 2. Favorite Button */
+#favBtn {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+    border: 1px solid #94a3b8 !important;
+    border-top: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    padding: 7px 15px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), inset 0 1px 0 #ffffff !important;
+}
+#favBtn:hover {
+    background: #ffffff !important;
+    border-color: #1d5fb4 !important;
+    color: #1d5fb4 !important;
+    box-shadow: 0 4px 14px rgba(29, 95, 180, 0.2), inset 0 1px 0 #ffffff !important;
+    transform: translateY(-1px) scale(1.02);
+}
+#favBtn:active {
+    transform: translateY(0) scale(0.98);
+}
+
+/* 3. Save Document Button (Matches Top Bar Gradient) */
+#dSave {
+    background: linear-gradient(135deg, #09203f 0%, #0d2f5d 40%, #15457f 80%, #1d5fb4 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.6) !important;
+    color: #ffffff !important;
+    padding: 6px 16px !important;
+    border-radius: 8px !important;
+    gap: 6px !important;
+    box-shadow: 0 2px 8px rgba(13, 47, 93, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+#dSave i {
+    color: #ffffff !important;
+    font-size: 13px !important;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)) !important;
+}
+#dSave:hover {
+    background: linear-gradient(135deg, #0d2f5d 0%, #15457f 50%, #1d5fb4 100%) !important;
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    border-top-color: #ffffff !important;
+    box-shadow: 0 4px 16px rgba(13, 47, 93, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+    transform: translateY(-1px) scale(1.02);
+    color: #ffffff !important;
+}
+#dSave:active {
+    transform: translateY(0) scale(0.98);
+}
+
+/* 4. Delete Button (Vibrant Crimson Red) */
+#dDelete {
+    background: linear-gradient(135deg, #991b1b 0%, #b91c1c 45%, #dc2626 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.6) !important;
+    color: #ffffff !important;
+    padding: 6px 15px !important;
+    border-radius: 8px !important;
+    gap: 6px !important;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+#dDelete i {
+    color: #ffffff !important;
+    font-size: 13px !important;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)) !important;
+}
+#dDelete:hover {
+    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #ef4444 100%) !important;
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    border-top-color: #ffffff !important;
+    box-shadow: 0 4px 16px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+    transform: translateY(-1px) scale(1.02);
+    color: #ffffff !important;
+}
+#dDelete:active {
+    transform: translateY(0) scale(0.98);
+}
+
+/* 5. Clear Button (Ultra-Crisp Light & High Contrast) */
+#dClear {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+    border: 1px solid #94a3b8 !important;
+    border-top: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    padding: 6px 15px !important;
+    border-radius: 8px !important;
+    gap: 6px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), inset 0 1px 0 #ffffff !important;
+}
+#dClear i {
+    color: #0f172a !important;
+    font-size: 13px !important;
+}
+#dClear:hover {
+    background: #ffffff !important;
+    border-color: #475569 !important;
+    color: #000000 !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12), inset 0 1px 0 #ffffff !important;
+    transform: translateY(-1px) scale(1.02);
+}
+#dClear:active {
+    transform: translateY(0) scale(0.98);
+}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.danger{color:var(--danger);border-color:#f0c4c4}
+.btn.danger:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:7px}
+.btn.ghost{background:transparent}
+
+/* Top Navbar Theme Override - Sleek Gradient & Crisp Logo */
+.sidebar-header {
+    background: linear-gradient(135deg, #071f3d 0%, #0d2f5d 50%, #15457f 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+    height: var(--topnav-height, 56px) !important;
+}
+.sidebar-header .sidebar-logo {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-decoration: none !important;
+    width: 100% !important;
+    gap: 3px !important;
+}
+.sidebar-header .sidebar-logo-img {
+    background: #ffffff !important;
+    padding: 3px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+    max-height: 28px !important;
+    width: auto !important;
+    object-fit: contain !important;
+    transition: all 0.25s ease !important;
+}
+.sidebar-header .sidebar-logo:hover .sidebar-logo-img {
+    transform: scale(1.03) !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35) !important;
+}
+.sidebar-header .sidebar-brand-text {
+    color: #ffffff !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.2px !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    line-height: 1.1 !important;
+}
+.app-topnav {
+    background: linear-gradient(90deg, #0d2f5d 0%, #144078 35%, #1b539a 70%, #1d5fb4 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 10px rgba(7, 31, 61, 0.25) !important;
+    color: #ffffff !important;
+}
+.sidebar-toggle-btn {
+    color: #ffffff !important;
+}
+.sidebar-toggle-btn:hover {
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    color: #ffffff !important;
+}
+.topnav-search input {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    color: #ffffff !important;
+}
+.topnav-search input:focus {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+    border-color: #ffffff !important;
+}
+.topnav-search input::placeholder {
+    color: rgba(255, 255, 255, 0.8) !important;
+}
+.topnav-search i {
+    color: rgba(255, 255, 255, 0.8) !important;
+}
+.topnav-date-pill {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    font-weight: 600 !important;
+}
+.user-nav-welcome {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+}
+.topnav-nav-divider {
+    color: rgba(255, 255, 255, 0.4) !important;
+}
+.topnav-nav-link {
+    color: #ffffff !important;
+    font-weight: 500 !important;
+}
+.topnav-nav-link i {
+    color: #bfdbfe !important;
+}
+.topnav-nav-link:hover {
+    color: #dbeafe !important;
+}
+.btn-topnav-logout {
+    background: rgba(255, 255, 255, 0.15) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+}
+.btn-topnav-logout:hover {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-bottom:14px}
+.tab{padding:10px 20px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);position:relative;top:2px;border-top-left-radius:10px;border-top-right-radius:10px;}
+.tab.active{background:var(--card);color:var(--brand2);border-color:var(--line);border-bottom:2px solid var(--card)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700}
+.card-h .sp{flex:1}
+.card-b{padding:14px}
+
+/* ---------- Dashboard ---------- */
+.kpis{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-bottom:12px;align-items:stretch}
+.kpi{padding:10px 10px 9px;display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden;min-height:95px;justify-content:center;border-radius:14px;box-shadow:0 2px 6px rgba(16,32,64,.04);background:#f8f9fb}
+.kpi:before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--c,var(--brand2))}
+.kpi .top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:3px}
+.kpi .ic{width:32px;height:32px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:15px;background:color-mix(in srgb,var(--c,var(--brand2)) 15%,transparent);color:#2a3a4a}
+.kpi .v{font-size:22px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:#111827}
+.kpi .l{font-size:11px;text-transform:none;letter-spacing:.2px;font-weight:700;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .s{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panels{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:12px;margin-bottom:12px}
+.panels .card{display:flex;flex-direction:column;min-height:220px}
+.panels .card .card-b{flex:1;overflow:visible;max-height:none;padding:12px 14px}
+#pModes,#pArrivals{height:220px;max-height:220px;overflow-y:auto;overflow-x:hidden;padding-right:6px;scrollbar-width:none;-ms-overflow-style:none}
+#pModes::-webkit-scrollbar,#pArrivals::-webkit-scrollbar{width:0;height:0;background:transparent}
+#pModes:hover,#pArrivals:hover{scrollbar-width:thin;-ms-overflow-style:auto}
+#pModes:hover::-webkit-scrollbar,#pArrivals:hover::-webkit-scrollbar{width:6px;height:6px}
+#pModes:hover::-webkit-scrollbar-thumb,#pArrivals:hover::-webkit-scrollbar-thumb{background:rgba(148,163,184,.7);border-radius:999px}
+#pModes:hover::-webkit-scrollbar-track,#pArrivals:hover::-webkit-scrollbar-track{background:transparent}
+.arrival-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arrival-search{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.arrival-search input{width:0;max-width:0;padding:0;border:0;opacity:0;pointer-events:none;transition:width .28s ease,max-width .28s ease,padding .28s ease,opacity .2s ease}
+.arrival-header.search-open .arrival-search input{width:160px;max-width:160px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--input);opacity:1;pointer-events:auto}
+.arrival-search input:focus{border-color:var(--brand2);outline:0;box-shadow:0 0 0 2px rgba(29,95,180,.15)}
+.arrival-search-toggle{width:28px;height:28px;flex:none;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;display:grid;place-items:center;transition:.15s}
+.arrival-search-toggle:hover{border-color:var(--brand2);color:var(--brand2)}
+.bar-row{display:grid;grid-template-columns:115px 1fr auto;align-items:center;gap:8px;margin:7px 0;font-size:12.5px;cursor:pointer}
+.bar-row b{font-size:12px;text-align:right;color:var(--ink);white-space:nowrap;min-width:32px;display:inline-block}
+.bar{height:10px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand2),var(--accent))}
+.bar-wrap{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;background:var(--brand2);transition:width .4s ease}
+.donut-wrap{display:flex;align-items:center;justify-content:flex-start;gap:18px;min-height:170px;padding-left:14px}
+.donut{width:130px;height:130px;border-radius:50%;position:relative;flex:none;box-shadow:inset 0 0 0 1px rgba(17,24,39,.03);cursor:pointer}
+.donut:after{content:attr(data-total);position:absolute;inset:22px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800;font-size:22px;color:#111827}
+.legend{display:flex;flex-direction:column;justify-content:center;gap:6px}
+.legend div,.legend-item{display:flex;align-items:center;gap:7px;font-size:12.5px;margin:0;cursor:pointer}
+.legend b{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.legend-color{width:10px;height:10px;border-radius:3px;flex:none}
+.arr{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12.5px;min-height:52px}
+.arr:last-child{border:0}
+.arr .d{background:var(--soft);color:var(--brand2);font-weight:700;border-radius:8px;padding:3px 8px;min-width:54px;text-align:center}
+.arr .t{flex:1;min-width:0}
+.arr .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arr .hint{color:var(--muted);font-size:11.5px}
+.empty{color:var(--muted);text-align:center;padding:18px}
+
+/* ---------- Filters ---------- */
+.filters{display:grid;grid-template-columns:repeat(8,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:12px 14px}
+.fld{display:flex;flex-direction:column;gap:4px;position:relative;min-width:0}
+.fld label{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:capitalize;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld .req{color:var(--danger);font-weight:700}
+.req::after{content:none!important;display:none!important}
+.filters .custom-dd-wrapper{width:100% !important;min-width:0 !important;position:relative}
+.filters .custom-dd-box{min-height:31px !important;height:31px !important;border:1px solid var(--line) !important;border-radius:8px !important;background:var(--input) !important;padding:0 6px !important;box-sizing:border-box}
+.filters .custom-dd-input{border:none !important;outline:none !important;box-shadow:none !important;background:transparent !important;padding:0 2px !important;font-size:12.5px !important;height:27px !important}
+.filters .custom-dd-panel{left:0 !important;right:auto !important;min-width:100% !important;width:max-content !important;max-width:420px !important;white-space:nowrap !important;box-shadow:0 6px 20px rgba(0,0,0,.15) !important;border-radius:8px !important;z-index:9999 !important}
+.filters .custom-dd-option{white-space:nowrap !important;word-break:keep-all !important;flex-wrap:nowrap !important;padding:6px 10px !important;font-size:12.5px !important}
+.filters .custom-dd-opt-text{white-space:nowrap !important;word-break:keep-all !important;overflow:hidden !important;text-overflow:ellipsis !important}
+.filters input.form-control-sm,.filters input.custom-datepicker{height:31px !important;min-height:31px !important;border:1px solid var(--line) !important;border-radius:8px !important;background:var(--input) !important;font-size:12.5px !important;padding:4px 8px !important;box-sizing:border-box}
+.filters input.custom-datepicker,
+.filters input.flatpickr-alt-input,
+.filters input.caiCon,
+.filters input[type="date"] {
+    background-image: url('@Url.Content("~/images/icons/calender.svg")') !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 16px 16px !important;
+    padding-right: 28px !important;
+}
+.filters input:focus,.filters select:focus,.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--brand2);outline:0;box-shadow:0 0 0 3px rgba(29,95,180,.15)}
+.factions{display:flex;gap:6px;align-items:center}
+.factions .btn{height:31px !important;min-height:31px !important;padding:4px 10px !important;border-radius:8px !important;font-size:12px !important}
+.dd-wrap{position:relative}
+.dd-menu{position:absolute;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.15);min-width:140px;z-index:20;overflow:hidden;display:flex;flex-direction:column}
+.dd-menu button{background:0 0;border:0;text-align:left;padding:8px 12px;font-size:12.5px;cursor:pointer}
+.dd-menu button:hover{background:var(--soft);color:var(--brand2)}
+.fld.err input,.fld.err select,.fld.err textarea{border-color:var(--danger);box-shadow:0 0 0 2px rgba(214,69,69,.2)}
+
+/* ---------- Grid ---------- */
+.grid-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.grid{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed;margin:0}
+table.grid thead{display:table-header-group !important}
+table.grid tbody{display:table-row-group !important}
+table.grid tr{display:table-row !important}
+table.grid th, table.grid th *{text-transform:capitalize !important}
+table.grid th{background:var(--soft) !important;color:var(--muted) !important;font-weight:700;font-size:11px;text-transform:capitalize !important;letter-spacing:.3px;padding:8px 6px;text-align:center !important;border-bottom:1px solid var(--line) !important;user-select:none;white-space:nowrap;display:table-cell !important;vertical-align:middle !important}
+table.grid th a, table.grid th span{color:var(--muted) !important}
+table.grid td{padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:middle;display:table-cell !important;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+table.grid .c-mode,
+table.grid .c-docs,
+table.grid .c-status,
+table.grid .c-actions,
+#grid td:nth-child(3),
+#grid td:nth-child(6),
+#grid td:nth-child(7),
+#grid td:nth-child(8){text-align:center !important;vertical-align:middle !important}
+table.grid tr.job-row:hover td{background:color-mix(in srgb,var(--soft) 50%,transparent)}
+table.grid tr.job-row.sel td{background:var(--soft)}
+.jn{font-weight:700;color:var(--brand2);cursor:pointer;text-decoration:none;white-space:nowrap}
+.jn:hover{text-decoration:underline}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700;background:var(--soft);color:var(--brand2);white-space:nowrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap}
+.prog{height:5px;background:var(--line);border-radius:4px;margin:3px auto 0 auto;overflow:hidden}
+.prog i{display:block;height:100%}
+.exp{border:0;background:var(--soft);border-radius:6px;width:22px;height:22px;cursor:pointer;color:var(--brand2);font-weight:800;margin-right:4px;vertical-align:middle}
+.detail td{background:var(--soft);padding:10px 14px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 16px}
+.dgrid div{font-size:12.5px}.dgrid span{display:block;color:var(--muted);font-size:11px;text-transform:capitalize}
+.acts{display:flex;gap:4px;align-items:center;justify-content:center;margin:0 auto;flex-wrap:nowrap !important;white-space:nowrap !important}
+.iconb{border:1px solid #cbd5e1;background:#fff;border-radius:6px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#334155;font-size:11.5px;transition:all .15s;flex-shrink:0}
+.iconb:hover{border-color:var(--brand2);background:var(--soft);color:var(--brand2)}
+.iconb.d{color:#dc2626}
+.iconb.d:hover{border-color:var(--danger);background:#fdeeee;color:#b91c1c}
+.custom-dd-count-badge{display:inline-flex !important;align-items:center !important;justify-content:center !important;background:#1d4ed8 !important;color:#ffffff !important;border-radius:4px !important;padding:2px 7px !important;font-size:11.5px !important;font-weight:700 !important;letter-spacing:.2px !important;white-space:nowrap !important;flex-shrink:0 !important;line-height:1.3 !important}
+.custom-dd-tags{flex-wrap:nowrap !important;min-width:0 !important;align-items:center !important}
+.gfoot{display:flex;align-items:center;gap:12px;padding:10px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.gfoot .sp{flex:1}
+.pager{display:flex;gap:4px}
+.pager button{min-width:30px;height:30px;border:1px solid var(--line);background:var(--card);border-radius:7px;cursor:pointer}
+.pager button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.pager button:disabled{opacity:.4;cursor:default}
+.gfoot select{width:auto;padding:4px 8px}
+
+/* ---------- Modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(10,20,40,.55);backdrop-filter:blur(2px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:3vh 14px;overflow:auto}
+.modal-card{width:min(1120px,100%);background:var(--card);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:visible!important;animation:pop .18s ease;display:flex;flex-direction:column;max-height:94vh}
+@@keyframes pop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.m-h{display:flex;align-items:center;gap:12px;padding:12px 20px;background:linear-gradient(90deg,#0d2f5c,#1d5fb4);color:#fff;flex-shrink:0;border-top-left-radius:14px;border-top-right-radius:14px}
+.m-h h2{margin:0;font-size:17px;color:#fff;font-weight:700}
+.m-h .chip{background:#fff2;border-radius:20px;padding:3px 12px;font-weight:700;font-size:12.5px;color:#fff}
+.m-h .x{margin-left:auto;background:#fff2;border:0;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;display:grid;place-items:center;transition:.15s}
+.m-h .x:hover{background:#fff4}
+.steps{display:flex;gap:8px;padding:12px 20px 10px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:var(--card);flex-shrink:0}
+.stp{display:flex;align-items:center;gap:8px;padding:7px 16px;border:1px solid var(--line);background:var(--card);border-radius:30px;cursor:pointer;font-weight:600;font-size:12.5px;color:var(--muted);transition:.15s;user-select:none}
+.stp b{width:22px;height:22px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:11.5px;color:var(--ink);font-weight:700}
+.stp:hover{border-color:var(--brand2);color:var(--brand2)}
+.stp.on{border-color:var(--brand2);color:var(--brand2);background:var(--soft);box-shadow:0 2px 6px rgba(29,95,180,.1)}
+.stp.on b{background:var(--brand2);color:#fff}
+.stp.bad{border-color:var(--danger);color:var(--danger)}
+.stp.bad b{background:var(--danger);color:#fff}
+.m-b{padding:16px 20px;min-height:280px;overflow:visible!important;flex:1}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 14px}
+.fgrid .chk{display:flex;align-items:center;gap:8px;padding-top:24px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.fgrid .chk input{width:16px;height:16px;cursor:pointer}
+.m-f{display:flex;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);background:var(--soft);flex-wrap:wrap;flex-shrink:0;border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+.m-f .sp{flex:1}
+.m-f .hint{font-size:12px;color:#334155!important;font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.m-f kbd{background:#ffffff!important;color:#0f172a!important;border:1px solid #94a3b8!important;border-bottom:2px solid #475569!important;border-radius:5px!important;padding:2px 7px!important;font-size:11px!important;font-family:inherit!important;font-weight:700!important;box-shadow:0 1px 3px rgba(0,0,0,0.1)!important;display:inline-block!important}
+
+/* Modal Form Controls (Single Select & Datepicker) */
+.modal-card .fld{display:flex;flex-direction:column;gap:4px;position:relative;min-width:0}
+.modal-card .fld label{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:capitalize;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal-card .fld .req{color:var(--danger);font-weight:700}
+.modal-card .fld .req::after{content:none!important;display:none!important}
+.modal-card input[type="text"],
+.modal-card input[type="number"],
+.modal-card textarea{
+    height:33px;min-height:33px;border:1px solid var(--line);border-radius:8px;background:var(--input);
+    font-size:12.5px;padding:5px 9px;box-sizing:border-box;width:100%;color:var(--ink);outline:0;transition:.15s;
+}
+.modal-card textarea{height:auto;min-height:58px;resize:vertical}
+.modal-card input:focus,.modal-card textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(29,95,180,.15)}
+.modal-card input[readonly],.modal-card textarea[readonly]{background:var(--ro);color:var(--muted);cursor:default}
+.modal-card .fld.err input,.modal-card .fld.err .custom-dd-box,.modal-card .fld.err textarea{border-color:var(--danger)!important;box-shadow:0 0 0 2px rgba(214,69,69,.2)!important}
+
+.modal-card .custom-dd-wrapper{width:100%!important;min-width:0!important;position:relative}
+.modal-card .custom-dd-box{min-height:33px!important;height:33px!important;border:1px solid var(--line)!important;border-radius:8px!important;background:var(--input)!important;padding:0 8px!important;box-sizing:border-box}
+.modal-card .custom-dd-input{border:none!important;outline:none!important;box-shadow:none!important;background:transparent!important;padding:0 2px!important;font-size:12.5px!important;height:29px!important;color:var(--ink)!important}
+.modal-card .custom-dd-panel{left:0!important;right:auto!important;min-width:100%!important;width:max-content!important;max-width:540px!important;white-space:nowrap!important;box-shadow:0 10px 30px rgba(0,0,0,.22)!important;border-radius:8px!important;z-index:9999999!important}
+.modal-card .custom-dd-wrapper.dd-dropup .custom-dd-panel{top:auto!important;bottom:calc(100% + 4px)!important;box-shadow:0 -10px 30px rgba(0,0,0,.22)!important}
+.modal-card .custom-dd-option{white-space:nowrap!important;word-break:keep-all!important;flex-wrap:nowrap!important;padding:6px 12px!important;font-size:12.5px!important}
+.modal-card .custom-dd-opt-text{white-space:nowrap!important;word-break:keep-all!important;overflow:hidden!important;text-overflow:ellipsis!important}
+
+.modal-card input.custom-datepicker,
+.modal-card input.flatpickr-alt-input,
+.modal-card input.caiCon {
+    background-image: url('@Url.Content("~/images/icons/calender.svg")') !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 16px 16px !important;
+    padding-right: 28px !important;
+    height: 33px !important;
+    min-height: 33px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 8px !important;
+    background-color: var(--input) !important;
+    font-size: 12.5px !important;
+}
+.flatpickr-calendar {
+    z-index: 9999999 !important;
+}
+
+/* ---------- Readonly Field Styling ---------- */
+.ro-input {
+  background: var(--ro) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  height: 35px !important;
+  font-size: 12.5px !important;
+  color: var(--ink) !important;
+  font-weight: 500 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  outline: none !important;
+  cursor: default !important;
+  transition: border-color .15s ease;
+}
+.ro-input:focus {
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+.ro-input::placeholder {
+  color: var(--muted) !important;
+  opacity: 0.6 !important;
+}
+
+/* ---------- Document upload ---------- */
+.infogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px}
+.infogrid .custom-dd-wrapper{width:100%!important;min-width:0!important;position:relative!important}
+.infogrid .custom-dd-box{min-height:35px!important;height:35px!important;border:1px solid var(--line)!important;border-radius:8px!important;background:var(--input)!important;padding:0 8px!important;box-sizing:border-box!important}
+.infogrid .custom-dd-input{border:none!important;outline:none!important;box-shadow:none!important;background:transparent!important;padding:0 2px!important;font-size:12.5px!important;height:31px!important;color:var(--ink)!important}
+.infogrid .custom-dd-panel{left:0!important;right:auto!important;min-width:100%!important;width:max-content!important;max-width:480px!important;white-space:nowrap!important;box-shadow:0 10px 30px rgba(0,0,0,.2)!important;border-radius:8px!important;z-index:99999!important}
+.infogrid .custom-dd-option{white-space:nowrap!important;word-break:keep-all!important;flex-wrap:nowrap!important;padding:7px 12px!important;font-size:12.5px!important}
+.infogrid .custom-dd-opt-text{white-space:nowrap!important;word-break:keep-all!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.upgrid{display:grid;grid-template-columns:1.15fr 1fr 1.25fr;gap:18px;align-items:start}
+
+.doc-dropzone {
+  position: relative;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 20px 14px;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all .25s ease;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.doc-dropzone:hover {
+  border-color: #1d5fb4;
+  background: #f0f6ff;
+}
+.doc-dropzone.over {
+  border-color: #0d2f5d;
+  background: #e2eeff;
+  transform: scale(1.01);
+}
+
+.doc-drop-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.doc-drop-icon {
+  font-size: 32px;
+  color: #1d5fb4;
+  margin-bottom: 6px;
+  transition: transform .2s ease;
+}
+.doc-dropzone:hover .doc-drop-icon {
+  transform: translateY(-2px);
+}
+.doc-drop-title {
+  font-size: 13px;
+  color: #1e293b;
+  margin-bottom: 2px;
+}
+.doc-drop-title b {
+  color: #1d5fb4;
+}
+.doc-drop-sub {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+/* Selected File State */
+.doc-drop-selected {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+.doc-file-icon {
+  font-size: 32px;
+  color: #059669;
+}
+.doc-file-info {
+  max-width: 90%;
+  text-align: center;
+}
+.doc-file-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  word-break: break-all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+  margin: 0 auto;
+}
+.doc-file-status {
+  font-size: 11px;
+  color: #059669;
+  font-weight: 600;
+}
+
+/* When .has-file is added */
+.doc-dropzone.has-file {
+  border: 2px solid #10b981;
+  background: #f0fdf4;
+}
+.doc-dropzone.has-file .doc-drop-empty {
+  display: none;
+}
+.doc-dropzone.has-file .doc-drop-selected {
+  display: flex;
+}
+
+/* Infield Glass Overlay on Hover */
+.drop-infield-glass {
+  position: absolute;
+  inset: 0;
+  background: rgba(13, 47, 93, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s cubic-bezier(.4, 0, .2, 1);
+  z-index: 10;
+  border-radius: 10px;
+}
+.doc-dropzone.has-file:hover .drop-infield-glass {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Glass Buttons */
+.glass-pill-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.glass-btn {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: #ffffff !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 30px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: all .2s ease;
+  user-select: none;
+  text-decoration: none;
+}
+.glass-btn:hover {
+  background: rgba(255, 255, 255, 0.4);
+  border-color: #ffffff;
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  color: #ffffff !important;
+}
+.glass-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+.glass-view-btn {
+  background: rgba(16, 185, 129, 0.45);
+  border-color: rgba(110, 231, 183, 0.8);
+}
+.glass-view-btn:hover {
+  background: rgba(16, 185, 129, 0.7);
+  border-color: #ffffff;
+}
+
+/* ---------- Toast ---------- */
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:999999}
+.toast-msg{background:#1f2a3c;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);border-left:4px solid var(--accent);animation:pop .2s}
+.toast-msg.bad{border-color:var(--danger)}
+
+/* ---------- Responsive ---------- */
+@@media (max-width:1299px){
+  .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .filters{grid-template-columns:repeat(4,1fr)}
+  .filters .factions{grid-column:1/-1}
+}
+@@media (max-width:992px){
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .c-port{display:none}
+  .panels{grid-template-columns:1fr 1fr}.panels>:last-child{grid-column:1/-1}
+}
+@@media (max-width:768px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .c-val,.c-docs{display:none}
+  .fgrid{grid-template-columns:repeat(2,1fr)}
+  .infogrid,.upgrid{grid-template-columns:1fr 1fr}
+  .upgrid>:last-child{grid-column:1/-1}
+}
+@@media (max-width:576px){
+  .kpis{grid-template-columns:1fr}
+  .filters{grid-template-columns:1fr 1fr}
+  .panels,.infogrid,.upgrid,.fgrid{grid-template-columns:1fr}
+}
+@@media print{.tabs,.pagebar,.filters,.overlay{display:none}}
+</style>
+
+<div class="sep-doc-wrap">
+  @* <div class="crumbs">Home / C&amp;F Management System / C&amp;F Operation / <b>Documentation/Job Entry</b></div> *@
+
+  <div class="pagebar">
+    <h1 id="pageTitle">Documentation/Job Entry</h1>
+    <span class="sp"></span>
+    <button class="btn primary" id="newJobBtn" type="button">＋ New Job <kbd>Alt+N</kbd></button>
+    <button class="btn" id="favBtn" type="button">★ Favorite</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="jobs" type="button">📋 Documentation/Job Entry</button>
+    <button class="tab" data-tab="docs" type="button">📎 Document Upload Info</button>
+  </div>
+
+  <!-- ===================== TAB 1 : JOBS ===================== -->
+  <section id="tab-jobs">
+
+    <!-- Dashboard -->
+    <div class="kpis" id="kpis"></div>
+    <div class="panels">
+      <div class="card"><div class="card-h">📦 Jobs by Shipment Mode</div><div class="card-b" id="pModes"></div></div>
+      <div class="card"><div class="card-h">📊 Status Overview</div><div class="card-b" id="pStatus"></div></div>
+      <div class="card">
+        <div class="card-h arrival-header" id="arrivalHeader">
+          <span>🛫 Upcoming Arrivals (next 7 days)</span>
+          <div class="arrival-search">
+            <input type="search" id="arrivalSearch" placeholder="Search..." aria-label="Search upcoming arrivals">
+            <button class="arrival-search-toggle" id="arrivalSearchToggle" type="button" aria-label="Open arrival search">🔍</button>
+          </div>
+        </div>
+        <div class="card-b" id="pArrivals"></div>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card" style="margin-bottom:12px">
+      <div class="filters">
+        <div class="fld">
+          <label for="fFrom">Date From</label>
+          <input type="text" id="fFrom" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off" />
+        </div>
+        <div class="fld">
+          <label for="fTo">Date To</label>
+          <input type="text" id="fTo" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off" />
+        </div>
+        <div class="fld quick-range">
+          <label for="fQuickRange">Quick Range</label>
+          <select id="fQuickRange" class="form-select form-select-sm custom-select-single" data-placeholder="Quick Range">
+            <option value="last90" selected>Last 3 months</option>
+            <option value="custom">Custom</option>
+            <option value="thisMonth">This month</option>
+            <option value="last7">Last 7 days</option>
+            <option value="last30">Last 30 days</option>
+            <option value="fytd">Fiscal year to date</option>
+            <option value="lastYear">Last year</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label for="fBranch">Branch</label>
+          <select id="fBranch" class="form-select form-select-sm custom-select-single" data-placeholder="All Branches" asp-items="ViewBag.Branches as SelectList">
+            <option value="">All Branches</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label for="fMode">Shipment Mode</label>
+          <select id="fMode" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Modes" asp-items="ViewBag.ShipmentMode as SelectList"></select>
+        </div>
+        <div class="fld">
+          <label for="fPortType">Port Type</label>
+          <select id="fPortType" class="form-select form-select-sm custom-select-single" data-placeholder="All Port Types" asp-items="ViewBag.PortTypes as SelectList">
+            <option value="">All Port Types</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label for="fCustomer">Customer</label>
+          <select id="fCustomer" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Customers" asp-items="ViewBag.CustomerName as SelectList"></select>
+        </div>
+        <div class="fld">
+          <label for="fStatus">Job Status</label>
+          <select id="fStatus" class="form-select form-select-sm custom-select-single" data-placeholder="All Statuses" asp-items="ViewBag.JobStatuses as SelectList">
+            <option value="">All Statuses</option>
+          </select>
+        </div>
+        <div class="factions">
+          <button class="btn" id="fReset" type="button">↺ Reset</button>
+          <div class="dd-wrap">
+            <button class="btn" id="exportBtn" type="button">Export ▾</button>
+            <div class="dd-menu hidden" id="exportMenu">
+              <button data-exp="print" type="button">🖨 Print / Preview</button>
+              <button data-exp="pdf" type="button">📄 Export PDF</button>
+              <button data-exp="excel" type="button">📊 Export Excel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grid -->
+    <div class="card">
+      <div class="grid-toolbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px">
+          <label for="pageSize" style="font-size:12.5px;color:var(--muted);margin:0">Show</label>
+          <select id="pageSize" class="form-select form-select-sm" style="width:auto;min-width:65px;height:31px;padding:2px 24px 2px 8px;font-size:12.5px;border-radius:6px;border:1px solid var(--line);background:var(--input)">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="1000">All</option>
+          </select>
+          <span style="font-size:12.5px;color:var(--muted)">entries</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <label for="gridSearchInput" style="font-size:12.5px;color:var(--muted);margin:0">Search:</label>
+          <input type="search" id="gridSearchInput" class="form-control form-control-sm" placeholder="Search..." style="max-width:240px;height:31px;font-size:12.5px;border-radius:6px;border:1px solid var(--line);background:var(--input);padding:4px 8px" />
+        </div>
+      </div>
+      <div class="grid-wrap">
+        <table class="grid" id="grid" style="table-layout:fixed;width:100%;min-width:0;">
+          <colgroup>
+            <col style="width:18.5%">
+            <col style="width:21.5%">
+            <col style="width:9.5%">
+            <col class="c-port" style="width:9.5%">
+            <col class="c-val" style="width:10.5%">
+            <col class="c-docs" style="width:5%">
+            <col style="width:13%">
+            <col style="width:12.5%">
+          </colgroup>
+          <thead><tr>
+            <th style="width:18.5%;text-align:center;vertical-align:middle;" data-sort="JobNo">Job No ⇅</th>
+            <th style="width:21.5%;text-align:center;vertical-align:middle;" data-sort="CustomerName">Customer ⇅</th>
+            <th style="width:9.5%;text-align:center;vertical-align:middle;" class="c-mode" data-sort="ShipmentMode">Mode ⇅</th>
+            <th style="width:9.5%;text-align:center;vertical-align:middle;" class="c-port" data-sort="PortName">Port ⇅</th>
+            <th style="width:10.5%;text-align:center;vertical-align:middle;" class="c-val" data-sort="TotalBdtValue">Value (BDT) ⇅</th>
+            <th style="width:5%;text-align:center;vertical-align:middle;" class="c-docs ns">Docs</th>
+            <th style="width:13%;text-align:center;vertical-align:middle;" class="c-status" data-sort="JobStatus">Status ⇅</th>
+            <th style="width:12.5%;text-align:center;vertical-align:middle;" class="c-actions ns">Actions</th>
+          </tr></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+      <div class="gfoot" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap">
+        <span id="gInfo" style="font-size:12.5px;color:var(--muted)">Showing 0 to 0 of 0 entries</span>
+        <div class="pager" id="pager"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2 : DOCUMENT UPLOAD ===================== -->
+  <section id="tab-docs" class="hidden">
+    <!-- Card 1: Main Information -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h" style="padding:12px 18px;display:flex;align-items:center;gap:10px">
+        <i class="fa-solid fa-file-invoice" style="color:var(--brand2);font-size:15px"></i>
+        <span style="font-size:14px;font-weight:700">Main Information</span>
+        <span class="sp"></span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="btn sm" id="dSave" type="button">
+            <i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i> Save Document
+          </button>
+          <button class="btn sm" id="dDelete" type="button">
+            <i class="fa-solid fa-trash-can" style="margin-right:5px"></i> Delete
+          </button>
+          <button class="btn sm" id="dClear" type="button">
+            <i class="fa-solid fa-rotate-left" style="margin-right:5px"></i> Clear
+          </button>
+        </div>
+      </div>
+      <div class="card-b" style="padding:16px 20px">
+        <div class="infogrid">
+          <div class="fld">
+            <label for="dJob" style="font-weight:700;color:var(--muted);font-size:11.5px;text-transform:capitalize;letter-spacing:.3px">
+              Job No <span class="req">*</span>
+            </label>
+            <select id="dJob" class="form-select form-select-sm custom-select-single" data-placeholder="Select Job No..." asp-items="ViewBag.JobNos as SelectList">
+              <option value="">Select Job No...</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label for="dMode" style="font-weight:700;color:var(--muted);font-size:11.5px;text-transform:capitalize;letter-spacing:.3px">Shipment Mode</label>
+            <input id="dMode" type="text" class="ro-input" readonly placeholder="—">
+          </div>
+          <div class="fld">
+            <label for="dBoe" style="font-weight:700;color:var(--muted);font-size:11.5px;text-transform:capitalize;letter-spacing:.3px">Bill of Entry No</label>
+            <input id="dBoe" type="text" class="ro-input" readonly placeholder="—">
+          </div>
+          <div class="fld">
+            <label for="dDate" style="font-weight:700;color:var(--muted);font-size:11.5px;text-transform:capitalize;letter-spacing:.3px">Job Date</label>
+            <input id="dDate" type="text" class="ro-input" readonly placeholder="—">
+          </div>
+          <div class="fld">
+            <label for="dCust" style="font-weight:700;color:var(--muted);font-size:11.5px;text-transform:capitalize;letter-spacing:.3px">Customer</label>
+            <input id="dCust" type="text" class="ro-input" readonly placeholder="—">
+          </div>
+          <div class="fld">
+            <label for="dAddr" style="font-weight:700;color:var(--muted);font-size:11.5px;text-transform:capitalize;letter-spacing:.3px">Customer Address</label>
+            <input id="dAddr" type="text" class="ro-input" readonly placeholder="—">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Uploaded Documents Table -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h" style="padding:12px 18px;display:flex;align-items:center;gap:10px">
+        <i class="fa-solid fa-folder-open" style="color:var(--brand2);font-size:15px"></i>
+        <span style="font-size:14px;font-weight:700">Uploaded Documents</span>
+        <span class="custom-dd-count-badge" id="dCount" style="margin-left:4px;font-size:11px">0</span>
+      </div>
+      <div class="grid-wrap" style="width:100%;overflow-x:auto">
+        <table class="grid" id="dGrid" style="min-width:760px;width:100%">
+          <colgroup>
+            <col style="width:5%;min-width:40px">
+            <col style="width:6%;min-width:45px">
+            <col style="width:28%;min-width:200px">
+            <col style="width:33%;min-width:220px">
+            <col style="width:28%;min-width:200px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="ns" style="text-align:center"><input type="checkbox" id="dAll" class="form-check-input" style="cursor:pointer"></th>
+              <th class="ns" style="text-align:center">#</th>
+              <th class="ns">Document Name</th>
+              <th class="ns">Description</th>
+              <th class="ns">Uploaded File</th>
+            </tr>
+          </thead>
+          <tbody id="dBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Card 3: Document Upload with Infield Glass Hover View Effect -->
+    <div class="card">
+      <div class="card-h" style="padding:12px 18px;display:flex;align-items:center;gap:10px">
+        <i class="fa-solid fa-cloud-arrow-up" style="color:var(--brand2);font-size:15px"></i>
+        <span style="font-size:14px;font-weight:700">Document Upload &amp; Details</span>
+      </div>
+      <div class="card-b" style="padding:16px 20px">
+        <div class="upgrid">
+          <!-- Infield Dropzone with Glass Hover -->
+          <div class="fld">
+            <label style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:capitalize;letter-spacing:.3px;display:flex;align-items:center;justify-content:space-between">
+              <span>Upload File <span class="req">*</span></span>
+              <span class="hint" style="font-size:11px;font-weight:500;text-transform:none">Max 15 MB</span>
+            </label>
+            <div class="doc-dropzone" id="drop">
+              <!-- Empty State -->
+              <div class="doc-drop-empty">
+                <div class="doc-drop-icon">
+                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <div class="doc-drop-title">
+                  <b>Choose file</b> or drag &amp; drop
+                </div>
+                <div class="doc-drop-sub">PDF, PNG, JPG, DOCX (up to 15MB)</div>
+              </div>
+
+              <!-- Selected State -->
+              <div class="doc-drop-selected">
+                <div class="doc-file-icon">
+                  <i class="fa-solid fa-file-circle-check"></i>
+                </div>
+                <div class="doc-file-info">
+                  <div class="doc-file-name" id="fname">No file chosen</div>
+                  <div class="doc-file-status" id="dFileStatus">Ready to save · Hover to preview</div>
+                </div>
+              </div>
+
+              <!-- Infield Glass Effect Overlay (Reveals on hover when file is selected) -->
+              <div class="drop-infield-glass" id="dropGlassOverlay">
+                <div class="glass-pill-actions">
+                  <button type="button" class="glass-btn glass-view-btn" id="dInfieldViewBtn" title="View file preview">
+                    <i class="fa-solid fa-eye"></i> View File
+                  </button>
+                  <button type="button" class="glass-btn" id="dInfieldChangeBtn" title="Choose another file">
+                    <i class="fa-solid fa-arrow-rotate-right"></i> Change
+                  </button>
+                </div>
+              </div>
+            </div>
+            <input type="file" id="dFile" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" />
+          </div>
+
+          <!-- Document Name -->
+          <div class="fld">
+            <label for="dName" style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:capitalize;letter-spacing:.3px">Document Name <span class="req">*</span></label>
+            <input type="text" id="dName" placeholder="e.g. Bill of Entry, Commercial Invoice" style="height:36px;border-radius:8px;border:1px solid var(--line);background:var(--input);padding:6px 12px;font-size:12.5px;width:100%;color:var(--ink);box-sizing:border-box">
+            <span class="hint" style="font-size:11.5px;color:var(--muted);margin-top:4px">Descriptive title for this document</span>
+          </div>
+
+          <!-- Description -->
+          <div class="fld">
+            <label for="dDesc" style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:capitalize;letter-spacing:.3px">Description / Remarks</label>
+            <textarea id="dDesc" rows="4" placeholder="Enter document description, reference numbers or notes..." style="border-radius:8px;border:1px solid var(--line);background:var(--input);padding:8px 12px;font-size:12.5px;width:100%;color:var(--ink);box-sizing:border-box;resize:vertical;min-height:85px"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="gfoot" style="display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border-top:1px solid var(--line);background:var(--soft);font-size:12px;color:var(--muted)">
+        <span id="dEntry"><i class="fa-regular fa-clock" style="margin-right:4px"></i> Entry Date: —</span>
+        <span class="sp"></span>
+        <span id="dMod"><i class="fa-solid fa-pen-nib" style="margin-right:4px"></i> Last Modify Date: —</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== JOB MODAL ===================== -->
+<div class="overlay hidden" id="jobOverlay">
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <div class="m-h"><h2 id="mTitle">New Job Entry</h2><span class="chip" id="mJobNo">—</span>
+      <button class="x" id="mClose" title="Close (Esc)" type="button">✕</button></div>
+    <div class="steps" id="steps">
+      <div class="stp on" data-s="0"><b>1</b> Shipment Info</div>
+      <div class="stp" data-s="1"><b>2</b> Port &amp; Import Docs</div>
+      <div class="stp" data-s="2"><b>3</b> Invoice &amp; Cargo</div>
+      <div class="stp" data-s="3"><b>4</b> Logistics &amp; Remarks</div>
+    </div>
+    <div class="m-b" id="mBody">
+      <!-- Step 0: Shipment Info -->
+      <div class="step" data-step="0">
+        <div class="fgrid">
+          <div class="fld" data-f="mode">
+            <label for="f_mode">Shipment Mode <span class="req">*</span></label>
+            <select id="f_mode" class="form-select form-select-sm custom-select-single" data-placeholder="Select Shipment Mode" asp-items="ViewBag.ShipmentMode as SelectList">
+              <option value="">Select Shipment Mode</option>
+            </select>
+          </div>
+          <div class="fld" data-f="custom">
+            <div class="chk"><input type="checkbox" id="f_custom"> <label for="f_custom">Is Custom Job No</label></div>
+          </div>
+          <div class="fld" data-f="jobNo">
+            <label for="f_jobNo">Job No</label>
+            <input type="text" id="f_jobNo" readonly>
+          </div>
+          <div class="fld" data-f="jobDate">
+            <label for="f_jobDate">Job Date <span class="req">*</span></label>
+            <input type="text" id="f_jobDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="branch">
+            <label for="f_branch">Branch <span class="req">*</span></label>
+            <select id="f_branch" class="form-select form-select-sm custom-select-single" data-placeholder="Select Branch" asp-items="ViewBag.Branches as SelectList">
+              <option value="">Select Branch</option>
+            </select>
+          </div>
+          <div class="fld" data-f="customer" style="grid-column:span 2">
+            <label for="f_customer">Customer Name <span class="req">*</span></label>
+            <select id="f_customer" class="form-select form-select-sm custom-select-single" data-placeholder="Select Customer" asp-items="ViewBag.CustomerName as SelectList">
+              <option value="">Select Customer</option>
+            </select>
+          </div>
+          <div class="fld" data-f="status">
+            <label for="f_status">Job Status</label>
+            <select id="f_status" class="form-select form-select-sm custom-select-single" data-placeholder="Select Status" asp-items="ViewBag.JobStatuses as SelectList">
+              <option value="">Select Status</option>
+            </select>
+          </div>
+          <div class="fld" data-f="address" style="grid-column:span 2">
+            <label for="f_address">Customer Address</label>
+            <textarea id="f_address" rows="2" readonly></textarea>
+          </div>
+          <div class="fld" data-f="delivery" style="grid-column:span 2">
+            <label for="f_delivery">Customer Delivery Address <span class="req">*</span></label>
+            <select id="f_delivery" class="form-select form-select-sm custom-select-single" data-placeholder="Select Delivery Address" asp-items="ViewBag.CustomerDeliveryAddress as SelectList">
+              <option value="">Select Delivery Address</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1: Port & Import Docs -->
+      <div class="step hidden" data-step="1">
+        <div class="fgrid">
+          <div class="fld" data-f="portName">
+            <label for="f_portName">Port Name <span class="req">*</span></label>
+            <select id="f_portName" class="form-select form-select-sm custom-select-single" data-placeholder="Select Port Name" asp-items="ViewBag.PortName as SelectList">
+              <option value="">Select Port Name</option>
+            </select>
+          </div>
+          <div class="fld" data-f="portType">
+            <label for="f_portType">Port Type</label>
+            <select id="f_portType" class="form-select form-select-sm custom-select-single" data-placeholder="Select Port Type" asp-items="ViewBag.PortTypes as SelectList">
+              <option value="">Select Port Type</option>
+            </select>
+          </div>
+          <div class="fld" data-f="docRecv">
+            <label for="f_docRecv">Doc's Received Date</label>
+            <input type="text" id="f_docRecv" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="rotNo">
+            <label for="f_rotNo">Rot No</label>
+            <input type="text" id="f_rotNo">
+          </div>
+          <div class="fld" data-f="lcNo">
+            <label for="f_lcNo">LC No</label>
+            <input type="text" id="f_lcNo">
+          </div>
+          <div class="fld" data-f="lcDate">
+            <label for="f_lcDate">LC Date</label>
+            <input type="text" id="f_lcDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="lcValue">
+            <label for="f_lcValue">LC Value</label>
+            <input type="number" step="any" id="f_lcValue">
+          </div>
+          <div class="fld" data-f="lcCur">
+            <label for="f_lcCur">LC Currency</label>
+            <select id="f_lcCur" class="form-select form-select-sm custom-select-single" data-placeholder="Select Currency" asp-items="ViewBag.Currency as SelectList">
+              <option value="">Select Currency</option>
+            </select>
+          </div>
+          <div class="fld" data-f="bbNo">
+            <label for="f_bbNo">BB No</label>
+            <input type="text" id="f_bbNo">
+          </div>
+          <div class="fld" data-f="bbDate">
+            <label for="f_bbDate">BB Date</label>
+            <input type="text" id="f_bbDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="ipNo">
+            <label for="f_ipNo">IP / IRC No</label>
+            <input type="text" id="f_ipNo">
+          </div>
+          <div class="fld" data-f="ipDate">
+            <label for="f_ipDate">IP Date</label>
+            <input type="text" id="f_ipDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="importer" style="grid-column:span 2">
+            <label for="f_importer">Importer Name</label>
+            <input type="text" id="f_importer">
+          </div>
+          <div class="fld" data-f="rotDate">
+            <label for="f_rotDate">Rot Date</label>
+            <input type="text" id="f_rotDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Invoice & Cargo -->
+      <div class="step hidden" data-step="2">
+        <div class="fgrid">
+          <div class="fld" data-f="invNo">
+            <label for="f_invNo">Invoice No</label>
+            <input type="text" id="f_invNo">
+          </div>
+          <div class="fld" data-f="invDate">
+            <label for="f_invDate">Invoice Date</label>
+            <input type="text" id="f_invDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="invValue">
+            <label for="f_invValue">Invoice Value</label>
+            <input type="number" step="any" id="f_invValue">
+          </div>
+          <div class="fld" data-f="invCur">
+            <label for="f_invCur">Currency</label>
+            <select id="f_invCur" class="form-select form-select-sm custom-select-single" data-placeholder="Select Currency" asp-items="ViewBag.Currency as SelectList">
+              <option value="">Select Currency</option>
+            </select>
+          </div>
+          <div class="fld" data-f="rate">
+            <label for="f_rate">Exchange Rate (BDT)</label>
+            <input type="number" step="any" id="f_rate">
+          </div>
+          <div class="fld" data-f="bdt">
+            <label for="f_bdt">Value in BDT</label>
+            <input type="number" step="any" id="f_bdt" readonly>
+          </div>
+          <div class="fld" data-f="blNo">
+            <label for="f_blNo">B/L No</label>
+            <input type="text" id="f_blNo">
+          </div>
+          <div class="fld" data-f="blDate">
+            <label for="f_blDate">B/L Date</label>
+            <input type="text" id="f_blDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="containerNo">
+            <label for="f_containerNo">Container No</label>
+            <input type="text" id="f_containerNo">
+          </div>
+          <div class="fld" data-f="containerSize">
+            <label for="f_containerSize">Container Size</label>
+            <select id="f_containerSize" class="form-select form-select-sm custom-select-single" data-placeholder="Select Container Size" asp-items="ViewBag.ContainerSizes as SelectList">
+              <option value="">Select Container Size</option>
+            </select>
+          </div>
+          <div class="fld" data-f="material" style="grid-column:span 2">
+            <label for="f_material">Material Description</label>
+            <textarea id="f_material" rows="2"></textarea>
+          </div>
+          <div class="fld" data-f="qty">
+            <label for="f_qty">Quantity</label>
+            <input type="number" step="any" id="f_qty">
+          </div>
+          <div class="fld" data-f="qtyUnit">
+            <label for="f_qtyUnit">Unit</label>
+            <select id="f_qtyUnit" class="form-select form-select-sm custom-select-single" data-placeholder="Select Unit" asp-items="ViewBag.QuantityUnit as SelectList">
+              <option value="">Select Unit</option>
+            </select>
+          </div>
+          <div class="fld" data-f="weight">
+            <label for="f_weight">Weight</label>
+            <input type="number" step="any" id="f_weight">
+          </div>
+          <div class="fld" data-f="weightUnit">
+            <label for="f_weightUnit">Weight Unit</label>
+            <select id="f_weightUnit" class="form-select form-select-sm custom-select-single" data-placeholder="Select Weight Unit" asp-items="ViewBag.WeightUnits as SelectList">
+              <option value="">Select Weight Unit</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Logistics & Remarks -->
+      <div class="step hidden" data-step="3">
+        <div class="fgrid">
+          <div class="fld" data-f="fwdr" style="grid-column:span 2">
+            <label for="f_fwdr">FWDR (Shipping Agent)</label>
+            <input type="text" id="f_fwdr">
+          </div>
+          <div class="fld" data-f="eta">
+            <label for="f_eta">ETA / CTG Port</label>
+            <input type="text" id="f_eta" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="dueDate">
+            <label for="f_dueDate">Required Delivery Date</label>
+            <input type="text" id="f_dueDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="vessel">
+            <label for="f_vessel">Vessel / Rotation No</label>
+            <input type="text" id="f_vessel">
+          </div>
+          <div class="fld" data-f="loadPlace">
+            <label for="f_loadPlace">Place of Loading</label>
+            <select id="f_loadPlace" class="form-select form-select-sm custom-select-single" data-placeholder="Select Place of Loading" asp-items="ViewBag.PlaceOfLoading as SelectList">
+              <option value="">Select Place of Loading</option>
+            </select>
+          </div>
+          <div class="fld" data-f="etd">
+            <label for="f_etd">ETD Date</label>
+            <input type="text" id="f_etd" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="docBank">
+            <label for="f_docBank">Docs Bank Sign Date</label>
+            <input type="text" id="f_docBank" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="rrNo">
+            <label for="f_rrNo">R/R No.</label>
+            <input type="text" id="f_rrNo">
+          </div>
+          <div class="fld" data-f="actualDelivery">
+            <label for="f_actualDelivery">Actual Delivery Date</label>
+            <input type="text" id="f_actualDelivery" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="shed">
+            <label for="f_shed">Shed / Yard</label>
+            <select id="f_shed" class="form-select form-select-sm custom-select-single" data-placeholder="Select Shed / Yard" asp-items="ViewBag.ShedYard as SelectList">
+              <option value="">Select Shed / Yard</option>
+            </select>
+          </div>
+          <div class="fld" data-f="hawb">
+            <label for="f_hawb">HAWB / MAWB</label>
+            <input type="text" id="f_hawb">
+          </div>
+          <div class="fld" data-f="assessNo">
+            <label for="f_assessNo">Assessment No</label>
+            <input type="text" id="f_assessNo">
+          </div>
+          <div class="fld" data-f="riNo">
+            <label for="f_riNo">R/I No / Client &amp; Station SL No</label>
+            <input type="text" id="f_riNo">
+          </div>
+          <div class="fld" data-f="freight">
+            <label for="f_freight">Freight Charge</label>
+            <select id="f_freight" class="form-select form-select-sm custom-select-single" data-placeholder="Select Freight Charge" asp-items="ViewBag.FreightCharge as SelectList">
+              <option value="">Select Freight Charge</option>
+            </select>
+          </div>
+          <div class="fld" data-f="term">
+            <label for="f_term">Term</label>
+            <input type="text" id="f_term">
+          </div>
+          <div class="fld" data-f="receiptable">
+            <label for="f_receiptable">Is Receiptable Expense</label>
+            <select id="f_receiptable" class="form-select form-select-sm custom-select-single" data-placeholder="Select Receiptable">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div class="fld" data-f="remarks" style="grid-column:span 2">
+            <label for="f_remarks">Remarks</label>
+            <textarea id="f_remarks" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      <input type="hidden" id="f_tc" value="0" />
+    </div>
+    <div class="m-f">
+      <span class="hint"><kbd>Enter</kbd> next field · <kbd>Ctrl+S</kbd> save · <kbd>Esc</kbd> close</span>
+      <span class="sp"></span>
+      <button class="btn" id="mClear" type="button">↺ Clear</button>
+      <button class="btn" id="mPrev" type="button">← Back</button>
+      <button class="btn" id="mNext" type="button">Next →</button>
+      <button class="btn ok" id="mSaveNew" type="button">Save &amp; New</button>
+      <button class="btn primary" id="mSave" type="button">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DOCUMENT PREVIEW MODAL ===================== -->
+<div class="modal fade" id="docPreviewModal" tabindex="-1" aria-labelledby="docPreviewModalLabel" aria-hidden="true" style="z-index: 999999 !important;">
+    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width: 900px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px; overflow: hidden; background:var(--card);">
+            <div class="modal-header py-2 px-3 border-bottom" style="background:var(--soft);">
+                <h6 class="modal-title fw-bold" id="docPreviewModalLabel" style="color:var(--ink);">
+                    <i class="fas fa-file-alt text-primary me-2"></i>Document Preview
+                </h6>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-2 text-center" id="docPreviewContainer" style="min-height: 450px; max-height: 80vh; overflow: auto; background: var(--bg);">
+                <!-- Dynamic Content -->
+            </div>
+            <div class="modal-footer py-2 px-3 border-top d-flex justify-content-between" style="background:var(--soft);">
+                <span id="docPreviewFileInfo" class="hint"></span>
+                <div>
+                    <a href="#" id="docPreviewDownloadBtn" download class="btn sm primary me-2">
+                        <i class="fas fa-download me-1"></i> Download
+                    </a>
+                    <button type="button" class="btn sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toasts"></div>
+
+<partial name="DeleteModal" />
+
+@section Scripts {
+    <script src="~/js/pages/sepdocumentation.js" asp-append-version="true"></script>
+}

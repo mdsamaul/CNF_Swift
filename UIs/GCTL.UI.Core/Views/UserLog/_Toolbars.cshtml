@@ -1,0 +1,21 @@
+@using GCTL.UI.Core.ViewModels
+@model ToobarModel
+
+<div class="row align-items-center">
+    <div class="col-md-6 col-sm-12">
+        <h6 class="page-title mb-0 d-flex align-items-center gap-2">
+            <i class="fas fa-history text-primary"></i>
+            <span>@Model.Title</span>
+        </h6>
+    </div>
+    <div class="col-md-6 col-sm-12 mt-2 mt-md-0">
+        <div class="btn-toolbar d-flex justify-content-md-end justify-content-start gap-1">
+            <button type="button" class="btn btn-sm btn-outline-primary js-user-log-reload" title="Refresh Log Data">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary js-user-log-clear" title="Clear Filters">
+                <i class="fas fa-eraser me-1"></i> Clear
+            </button>
+        </div>
+    </div>
+</div>

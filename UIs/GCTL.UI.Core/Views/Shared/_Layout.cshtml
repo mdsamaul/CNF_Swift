@@ -1,0 +1,506 @@
+@using GCTL.Core.Configurations
+@inject ApplicationSettings applicationSettings
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Formosa</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css">
+    <link href="~/lib/select2/css/select2.min.css" rel="stylesheet" />
+    <link href="~/lib/toastr/css/toastr.min.css" rel="stylesheet" />
+    <link href="~/lib/custom-inline-timepicker/custom-inline-timepicker.css" rel="stylesheet" />
+
+
+    <!-- Flatpickr base CSS first -->
+    @* <link href="~/js/layout/flatpickr/flatpickr.min.css" rel="stylesheet" /> *@
+    <!-- Custom datepicker CSS AFTER flatpickr, so overrides apply -->
+    <link href="~/lib/custom-datepicker/custom-datepicker.css" rel="stylesheet" />
+
+    <link href="~/css/layout.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/toolbars.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/dynamic-grid.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/custom/custom-datatable.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/lib/custom-select-2/custom-select-2.css" rel="stylesheet" />
+    <link href="~/lib/custom-table-dropdown/custom-table-dropdown.css" rel="stylesheet" />
+</head>
+<body>
+    <div id="app-wrapper">
+        <aside class="app-sidebar" id="app-sidebar">
+            <div class="sidebar-header">
+                <a class="sidebar-logo" asp-controller="Dashboard" asp-action="Index">
+                    <img src="~/images/fermosa-wX200.png" alt="Formosa Logo" class="sidebar-logo-img" />
+                    <span class="sidebar-brand-text">Formosa Logistics Limited</span>
+                </a>
+            </div>
+
+            @await Component.InvokeAsync("Menu")
+        </aside>
+
+        <div class="app-content-wrapper">
+            @{
+                var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
+                var isDashboard = string.Equals(currentCtrl, "Dashboard", StringComparison.OrdinalIgnoreCase);
+            }
+            <header class="app-topnav">
+                <div class="topnav-left">
+                    <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle Sidebar" title="Toggle Menu">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <div class="topnav-search">
+                        <input type="text" placeholder="Search..." />
+                        <i class="bi bi-search"></i>
+                    </div>
+                </div>
+
+                <div class="topnav-center">
+                    @if (!isDashboard)
+                    {
+                        <div class="topnav-date-pill" id="topnav-clock-pill">
+                            <span id="topnav-clock">Sun, Sep 6, 2026, 09:35:52 AM</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="topnav-right">
+                    @{
+                        var loginUserName = (ViewBag.LoginUser ?? User.Identity?.Name ?? "User").ToString();
+                        var loginUserInitial = !string.IsNullOrWhiteSpace(loginUserName) ? loginUserName.Trim().Substring(0, 1).ToUpper() : "U";
+                        var rawPhoto = ViewBag.LoginUserPhoto as string;
+                        var hasUserPhoto = !string.IsNullOrWhiteSpace(rawPhoto) && rawPhoto != "/images/user-avatar.svg";
+                    }
+                    <div class="user-profile-nav">
+                        @if (hasUserPhoto)
+                        {
+                            <img src="@rawPhoto" alt="User Photo" class="user-nav-avatar" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" />
+                            <span class="user-nav-avatar-initial" style="display:none;">@loginUserInitial</span>
+                        }
+                        else
+                        {
+                            <span class="user-nav-avatar-initial">@loginUserInitial</span>
+                        }
+                        <span class="user-nav-welcome">Welcome @loginUserName</span>
+                    </div>
+
+                    <span class="topnav-nav-divider">|</span>
+
+                    <a asp-controller="EditUser" asp-action="Index" class="topnav-nav-link" title="Change Password">
+                        <i class="bi bi-key-fill"></i>
+                        <span>Change Password</span>
+                    </a>
+
+                    <span class="topnav-nav-divider">|</span>
+
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0 p-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-topnav-logout" title="Logout">
+                            <i class="bi bi-power"></i>
+                            <span>Logout</span>
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="app-main-content">
+                @if(ViewData["HideBreadcrumb"] as bool? != true){
+                    @await Component.InvokeAsync("Breadcrumb")
+                }
+                @RenderBody()
+            </main>
+            <div id="gcModalStack"></div>
+
+            <!-- Change Password Modal -->
+            <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content shadow border-0">
+                        <div class="modal-header bg-primary text-white">
+                            <h5 class="modal-title d-flex align-items-center gap-2" id="changePasswordModalLabel">
+                                <i class="bi bi-key-fill"></i> Change Password
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-4">
+                            <form id="changePasswordForm">
+                                <div class="mb-3">
+                                    <label for="currentPassword" class="form-label fw-semibold">Current Password</label>
+                                    <input type="password" class="form-control" id="currentPassword" required placeholder="Enter current password" />
+                                </div>
+                                <div class="mb-3">
+                                    <label for="newPassword" class="form-label fw-semibold">New Password</label>
+                                    <input type="password" class="form-control" id="newPassword" required placeholder="Enter new password" />
+                                </div>
+                                <div class="mb-3">
+                                    <label for="confirmPassword" class="form-label fw-semibold">Confirm New Password</label>
+                                    <input type="password" class="form-control" id="confirmPassword" required placeholder="Confirm new password" />
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer bg-light">
+                            <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-primary btn-sm px-3" id="btnSavePassword">Save Password</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery first -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <!-- Global Application Base URL & AJAX Interceptor for IIS Virtual Applications -->
+    <script>
+        window.appBaseUrl = '@Url.Content("~/")'; // Resolves to "/formosa26/" in IIS or "/" on localhost
+
+        (function () {
+            var razorBase = (window.appBaseUrl || '/').replace(/\/$/, ''); // e.g. "/formosa26" or ""
+            var base = razorBase;
+
+            // Auto-detect IIS virtual folder fallback if razorBase was root '/'
+            if (!base && window.location.pathname) {
+                var pathSegments = window.location.pathname.split('/').filter(Boolean);
+                if (pathSegments.length > 0 && window.location.pathname.toLowerCase().indexOf('/formosa26') === 0) {
+                    base = '/' + pathSegments[0];
+                    window.appBaseUrl = base + '/';
+                }
+            }
+
+            window.resolveUrl = function (url) {
+                if (!url || typeof url !== 'string') return url;
+                // Ignore hash, javascript:, mailto:, data:, blob:, external, or protocol-relative URLs
+                if (url.startsWith('#') || url.startsWith('//') || url.startsWith('http://') || url.startsWith('https://') ||
+                    url.startsWith('javascript:') || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('mailto:')) {
+                    return url;
+                }
+                // Only rewrite root-relative URLs that start with '/'
+                if (!url.startsWith('/')) return url;
+                // If published under a sub-directory and not already prefixed (case-insensitive check)
+                var urlLower = url.toLowerCase();
+                var baseLower = base ? base.toLowerCase() : '';
+                if (base && !urlLower.startsWith(baseLower + '/') && urlLower !== baseLower) {
+                    return base + url;
+                }
+                return url;
+            };
+
+            // Global aliases and helpers for file downloads and redirects
+            window.toUrl = window.resolveUrl;
+            window.downloadUrl = function (url) {
+                window.location.href = window.resolveUrl(url);
+            };
+
+            if (base) {
+                // 1. Intercept all jQuery AJAX requests ($.ajax, $.get, $.post, DataTables, etc.)
+                if (window.jQuery) {
+                    $.ajaxPrefilter(function (options) {
+                        if (options.url && typeof options.url === 'string') {
+                            options.url = window.resolveUrl(options.url);
+                        }
+                    });
+                }
+
+                // 2. Intercept native fetch requests
+                if (window.fetch) {
+                    var rawFetch = window.fetch;
+                    window.fetch = function (input, init) {
+                        if (typeof input === 'string') {
+                            input = window.resolveUrl(input);
+                        } else if (input && typeof input.url === 'string') {
+                            var resolved = window.resolveUrl(input.url);
+                            if (resolved !== input.url) {
+                                input = new Request(resolved, input);
+                            }
+                        }
+                        return rawFetch.call(this, input, init);
+                    };
+                }
+
+                // 3. Intercept native XMLHttpRequest (XHR)
+                if (window.XMLHttpRequest) {
+                    var rawXhrOpen = XMLHttpRequest.prototype.open;
+                    XMLHttpRequest.prototype.open = function (method, url) {
+                        var args = Array.prototype.slice.call(arguments);
+                        if (typeof url === 'string') {
+                            args[1] = window.resolveUrl(url);
+                        }
+                        return rawXhrOpen.apply(this, args);
+                    };
+                }
+
+                // 4. Intercept window.open (for report previews / new tab)
+                if (window.open) {
+                    var rawOpen = window.open;
+                    window.open = function (url, target, features) {
+                        if (typeof url === 'string') {
+                            url = window.resolveUrl(url);
+                        }
+                        return rawOpen.call(this, url, target, features);
+                    };
+                }
+
+                // 5. Intercept dynamic link clicks that start with root slash
+                document.addEventListener('click', function (e) {
+                    var a = e.target && e.target.closest ? e.target.closest('a') : null;
+                    if (a && a.getAttribute) {
+                        var href = a.getAttribute('href');
+                        if (href && typeof href === 'string') {
+                            var resolved = window.resolveUrl(href);
+                            if (resolved !== href) {
+                                a.setAttribute('href', resolved);
+                            }
+                        }
+                    }
+                }, true);
+
+                // 5b. Intercept programmatic anchor click: document.createElement('a'); a.click();
+                try {
+                    var anchorProto = window.HTMLAnchorElement && window.HTMLAnchorElement.prototype;
+                    if (anchorProto && !anchorProto._gctlPatched) {
+                        anchorProto._gctlPatched = true;
+                        var origAnchorClick = anchorProto.click;
+                        anchorProto.click = function () {
+                            var href = this.getAttribute('href');
+                            if (href && typeof href === 'string') {
+                                var resolved = window.resolveUrl(href);
+                                if (resolved !== href) {
+                                    this.setAttribute('href', resolved);
+                                }
+                            }
+                            return origAnchorClick.apply(this, arguments);
+                        };
+                    }
+                } catch (e) {
+                    console.warn('Anchor click interceptor registration failed', e);
+                }
+
+                // 6. Intercept form submits that start with root slash
+                document.addEventListener('submit', function (e) {
+                    var form = e.target;
+                    if (form && form.getAttribute) {
+                        var action = form.getAttribute('action');
+                        if (action && typeof action === 'string') {
+                            var resolved = window.resolveUrl(action);
+                            if (resolved !== action) {
+                                form.setAttribute('action', resolved);
+                            }
+                        }
+                    }
+                }, true);
+                            form.setAttribute('action', window.resolveUrl(action));
+                        }
+                    }
+                }, true);
+
+                // 7. Intercept jQuery $.fn.attr for 'src' and 'href' (for all iframe modal previews, dynamic links, etc.)
+                if (window.jQuery && $.fn && $.fn.attr) {
+                    var rawJqueryAttr = $.fn.attr;
+                    $.fn.attr = function (name, value) {
+                        if (arguments.length > 1) {
+                            if (typeof name === 'string') {
+                                var nl = name.toLowerCase();
+                                if ((nl === 'src' || nl === 'href') && typeof value === 'string') {
+                                    value = window.resolveUrl(value);
+                                }
+                            }
+                            return rawJqueryAttr.call(this, name, value);
+                        } else if (typeof name === 'object' && name !== null) {
+                            for (var k in name) {
+                                if (Object.prototype.hasOwnProperty.call(name, k)) {
+                                    var kl = k.toLowerCase();
+                                    if ((kl === 'src' || kl === 'href') && typeof name[k] === 'string') {
+                                        name[k] = window.resolveUrl(name[k]);
+                                    }
+                                }
+                            }
+                            return rawJqueryAttr.call(this, name);
+                        }
+                        return rawJqueryAttr.apply(this, arguments);
+                    };
+                }
+
+                // 8. Intercept jQuery $.fn.prop for 'src' and 'href'
+                if (window.jQuery && $.fn && $.fn.prop) {
+                    var rawJqueryProp = $.fn.prop;
+                    $.fn.prop = function (name, value) {
+                        if (arguments.length > 1) {
+                            if (typeof name === 'string') {
+                                var nl = name.toLowerCase();
+                                if ((nl === 'src' || nl === 'href') && typeof value === 'string') {
+                                    value = window.resolveUrl(value);
+                                }
+                            }
+                            return rawJqueryProp.call(this, name, value);
+                        }
+                        return rawJqueryProp.apply(this, arguments);
+                    };
+                }
+
+                // 9. Intercept native HTMLIFrameElement.prototype.src setter (for native iframe.src = '/...')
+                try {
+                    var iframeProto = window.HTMLIFrameElement && window.HTMLIFrameElement.prototype;
+                    if (iframeProto) {
+                        var iframeSrcDesc = Object.getOwnPropertyDescriptor(iframeProto, 'src');
+                        if (iframeSrcDesc && iframeSrcDesc.set && iframeSrcDesc.get) {
+                            Object.defineProperty(iframeProto, 'src', {
+                                get: function () {
+                                    return iframeSrcDesc.get.call(this);
+                                },
+                                set: function (val) {
+                                    var resolved = (typeof val === 'string') ? window.resolveUrl(val) : val;
+                                    iframeSrcDesc.set.call(this, resolved);
+                                },
+                                configurable: true,
+                                enumerable: true
+                            });
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Iframe src interceptor registration failed', e);
+                }
+
+                // 10. Intercept native Element.prototype.setAttribute for 'src' and 'href'
+                try {
+                    var rawSetAttribute = Element.prototype.setAttribute;
+                    Element.prototype.setAttribute = function (name, value) {
+                        if (typeof name === 'string') {
+                            var nl = name.toLowerCase();
+                            if ((nl === 'src' || nl === 'href') && typeof value === 'string') {
+                                value = window.resolveUrl(value);
+                            }
+                        }
+                        return rawSetAttribute.call(this, name, value);
+                    };
+                } catch (e) {
+                    console.warn('Element.setAttribute interceptor registration failed', e);
+                }
+
+                // 11. Auto-resolve static <iframe> elements rendered by HTML with root-relative src
+                document.addEventListener('DOMContentLoaded', function () {
+                    try {
+                        var iframes = document.querySelectorAll('iframe[src^="/"]');
+                        for (var i = 0; i < iframes.length; i++) {
+                            var currentSrc = iframes[i].getAttribute('src');
+                            if (currentSrc) {
+                                var resolved = window.resolveUrl(currentSrc);
+                                if (resolved !== currentSrc) {
+                                    iframes[i].setAttribute('src', resolved);
+                                }
+                            }
+                        }
+                    } catch (e) { }
+                });
+            }
+        })();
+    </script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Flatpickr core JS -->
+    <script src="~/js/layout/flatpickr/flatpickr.min.js"></script>
+
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/js/layout/flatpickerauto.js" asp-append-version="true"></script>
+    <script src="~/lib/datatables/js/jquery.dataTables.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js"></script>
+
+    <script src="~/lib/select2/js/select2.min.js"></script>
+    <script src="~/lib/toastr/js/toastr.min.js"></script>
+
+    <script src="~/js/pages/app.input.validation.js" asp-append-version="true"></script>
+
+    <script src="~/js/theme-toggle.js" asp-append-version="true"></script>
+    <script src="~/lib/custom-select-2/custom-select-2.js" asp-append-version="true"></script>
+    <script src="~/js/layout/select2/js/custom-select-2.js" asp-append-version="true"></script>
+    <script src="~/lib/custom-inline-timepicker/custom-inline-timepicker.js"></script>
+    <script src="~/lib/custom-table-dropdown/custom-table-dropdown.js"></script>
+    <script src="~/js/pages/getholidayslist.js" asp-append-version="true"></script>
+    <script src="~/js/modal/gc-modal.js" asp-append-version="true"></script>
+    <script src="~/js/modal/gc-delete.js" asp-append-version="true"></script>
+    <script src="~/js/datatable/custom-datatable.js" asp-append-version="true"></script>
+    <script src="~/ajax/gc-ajax.js"></script>
+    <script>
+        window.config = {
+        config: {
+        phoenixIsRTL: false,
+        phoenixNavbarTopStyle: "default",
+        phoenixNavbarVerticalStyle: "default"
+        }
+        };
+    </script>
+
+    <!-- custom-datepicker.js depends on flatpickr being loaded, so it goes AFTER -->
+    <script src="~/lib/custom-datepicker/custom-datepicker.js" asp-append-version="true"></script>
+    @* <script src="~/js/layout/ChoiceManager.js" asp-append-version="true"></script> *@
+
+    <script src="~/js/layout/layout.js" asp-append-version="true"></script>
+    <script src="~/js/layout/enter-navigation.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    <script>
+        $(function () {
+        customHolidayService.init({
+        year: new Date().getFullYear()
+        });
+        });
+    </script>
+
+    @if (TempData["PermissionDeniedMessage"] != null)
+    {
+        <script>
+            $(function () {
+            toastr.error('@TempData["PermissionDeniedMessage"]');
+            });
+        </script>
+    }
+    <partial name="_DeleteModal" />
+    <partial name="_AccessAlertModal" />
+@* <script src="~/js/tabs/gc-tabs.js" asp-append-version="true"></script> *@
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script>
+            (function () {
+                var IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes of inactivity
+                var lastActivityTime = Date.now();
+                var hadRecentActivity = true;
+
+                function recordUserActivity() {
+                    lastActivityTime = Date.now();
+                    hadRecentActivity = true;
+                }
+
+                // Track physical human interaction (typing, clicking, moving mouse, scrolling)
+                ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(function (evt) {
+                    window.addEventListener(evt, recordUserActivity, { passive: true });
+                });
+
+                // Heartbeat check every 2 minutes
+                setInterval(function () {
+                    var now = Date.now();
+                    var idleDuration = now - lastActivityTime;
+
+                    if (idleDuration >= IDLE_TIMEOUT_MS) {
+                        // User walked away from PC: Heartbeat stops, redirect immediately to login
+                        window.location.href = window.resolveUrl('/Account/Login?reason=idle');
+                        return;
+                    }
+
+                    // Only send heartbeat if user actually had activity in the last 2 minutes and tab is visible
+                    if (hadRecentActivity && document.visibilityState === 'visible') {
+                        hadRecentActivity = false; // reset for next 2-minute cycle
+                        fetch('/Account/Heartbeat', {
+                            method: 'POST',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        }).catch(function () { });
+                    }
+                }, 120000); // 2 minutes
+            })();
+        </script>
+    }
+</body>
+</html>

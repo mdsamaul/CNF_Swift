@@ -1,0 +1,94 @@
+@model GCTL.UI.Core.ViewModels.CustomerHandlingCharge.CustomerHandlingChargePageViewModel
+
+@{
+    Model.PageTitle = ViewBag.Title;
+    ViewBag.Title = "Customer Handiling Charge Head";
+    Model.Breadcrumb = "Customer Handiling Charge Head";
+}
+
+<style>
+    .dataTables_filter {
+        margin-right: 0px;
+    }
+</style>
+
+<!-- Content Header (Page header) -->
+<partial name="_PageHeader" model="Model" />
+
+<section class="content consistent-look">
+    <div class="container-fluid">
+        <div class="row">
+
+            <div class="col-md-6 pr-0">
+                <div class="card">
+                    <div class="card-header px-2">
+                        @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+                        {
+                            Title = "Customer Handiling Charge Head",
+                            SaveBtnClass = "js-CustomerHandlingCharge-save",
+                            DeleteBtnClass = "js-CustomerHandlingCharge-delete-confirm",
+                            ClearBtnClass = "js-CustomerHandlingCharge-clear"
+                        })
+                    </div>
+                    <div class="card-body px-2">
+
+                        <form asp-action="Setup" method="post" id="CustomerHandlingCharge-form" asp-controller="CustomerHandlingCharge">
+
+                            <div class="js-CustomerHandlingCharge-form-container">
+                                <partial name="_Setup" model="Model.Setup" />
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6" style="height:570px;overflow:auto;">
+                <div class="card">
+                    <div class="card-body p-2 pt-3">
+                        <div class="js-CustomerHandlingCharge-grid-container">
+
+                            @await Html.PartialAsync("_CustomGrid", new GridModel
+                            {
+                                GridId = "CustomerHandlingCharge-grid",
+                                AjaxUrl = "/CustomerHandlingCharge/GetTableData", 
+                                ServerSide = false,
+                                ShowCheckbox = true,
+                                CheckboxClass = "checkBox",
+                                CheckColumnData = "chcid",
+                                DefaultSortColumn = "chcid",
+                                Columns = new()
+                                {
+                                    new() { Data = "chcid", IsEditLink = true, EditSelectorClass = "js-CustomerHandlingCharge-edit", Header = "ID", Width = "12%" },
+                                    new() { Data = "chchead", Header = "Head Name", Width = "30%" },
+                                    new() { Data = "chcheadDescription", Header = "Description", Width = "22%" },
+                                    new() { Data = "isReceiptable", Header = "Is Receiptable", Width = "12%" },
+                                    new() { Data = "serialNo", Header = "Serial No", Width = "12%" },
+                                    new() { Data = "isActiveText", Header = "Is Active", Width = "12%" }
+                                }
+                            })
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <partial name="_BottomNavigation" />
+    </div>
+</section>
+
+<partial name="DeleteModal" />
+
+<script src="~/js/app.input.validation.js" defer asp-append-version="true"></script>
+<script src="~/js/pages/customerHandlingCharge.js" defer asp-append-version="true"></script>
+<script type="text/javascript">
+    (function waitForJQuery() {
+        if (window.jQuery && typeof $.customerHandlingCharge === "function") {
+            var options = { baseUrl: '@Url.Action("", "CustomerHandlingCharge")' };
+            options.load = () => { };
+            $.customerHandlingCharge(options);
+        } else {
+            setTimeout(waitForJQuery, 30);
+        }
+    })();
+</script>

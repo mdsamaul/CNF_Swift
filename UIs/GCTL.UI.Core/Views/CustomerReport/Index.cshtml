@@ -1,0 +1,647 @@
+@model GCTL.UI.Core.ViewModels.GridModel
+
+@{
+    ViewData["Title"] = "Customer Report Dashboard";
+    ViewData["ShowPageTitle"] = true;
+    Layout = "_Layout";
+}
+
+<style>
+
+    /* Customer dropdown: wider so names don't break */
+    .filter-section .filter-group.filter-group-compact {
+        flex: 1 1 260px !important; /* grow, min base 260px */
+        min-width: 220px !important;
+        max-width: 380px !important;
+        width: auto !important;
+    }
+
+    /* Customer Type dropdown can stay smaller */
+    .filter-section .filter-group.filter-group-type {
+        flex: 0 1 200px !important;
+        min-width: 170px !important;
+        max-width: 220px !important;
+    }
+
+    .filter-section .filter-group.filter-group-compact .custom-dd-wrapper {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    /* Dropdown list: wider than the input, single-line names, scroll if long */
+    .custom-dd-wrapper .custom-dd-menu,
+    .custom-dd-wrapper .custom-dd-list {
+        min-width: 360px !important;
+        max-height: 320px;
+        overflow-y: auto;
+    }
+
+        .custom-dd-wrapper .custom-dd-menu label,
+        .custom-dd-wrapper .custom-dd-list label,
+        .custom-dd-wrapper .custom-dd-item {
+            white-space: normal; /* wrap only if really long */
+            word-break: normal !important;
+            overflow-wrap: break-word;
+            line-height: 1.3;
+        }
+
+    /* Compact dropdowns */
+   /*  .filter-section .filter-group.filter-group-compact {
+        flex: 0.2 1 0% !important; /* grow at 40% of normal rate; lower = narrower */
+        min-width: 0 !important; /* remove the 120px floor from .filter-group */
+        width: auto !important;
+    } */
+
+        /* Make sure the custom widget inside just fills the (now smaller) parent */
+        .filter-section .filter-group.filter-group-compact .custom-dd-wrapper {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+    /* Push Export to the far right so leftover space goes there */
+    /* .filter-section .filter-right {
+        margin-left: auto;
+    } */
+    .filter-section .filter-action {
+        margin-left: auto;
+    }
+
+    .filter-group.filter-group-export {
+        flex: 0 0 200px;
+        min-width: 150px;
+        max-width: 190px;
+        /* margin-left: auto; */
+    }
+
+    :root {
+        --primary: #0056b3;
+        --secondary: #003366;
+        --bg-frost: #f4f7f9;
+        --white: #ffffff;
+        --pending: #ff9800;
+        --delivered: #4caf50;
+        --transit: #9c27b0;
+        --border: #e0e6ed;
+        --text-main: #334155;
+    }
+
+    .job-status-dashboard {
+        color: var(--text-main);
+        font-family: 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Main Container */
+    .dashboard-container {
+        padding: 0px 0 25px 0;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    /* Status Cards */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+        margin-bottom: 16px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 14px 18px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        border-bottom: 4px solid var(--primary);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        cursor: pointer;
+        user-select: none;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+        }
+
+        .stat-card.active-card {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 18px rgba(0, 51, 102, 0.18) !important;
+            border-top: 2px solid rgba(0, 86, 179, 0.2);
+        }
+
+    .stat-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+        font-size: 1.25rem;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .stat-info h3 {
+        font-size: 0.8rem;
+        color: #64748b;
+        text-transform: capitalize;
+        margin: 0 0 4px 0;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+    .stat-info p {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: var(--secondary);
+        margin: 0;
+        line-height: 1;
+    }
+
+    /* Filter Section - One Line Design */
+    .filter-section {
+        background: white;
+        padding: 12px 18px;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        border: 1px solid var(--border);
+        flex-wrap: wrap;
+    }
+
+    .filter-label {
+        font-weight: 700;
+        color: var(--secondary);
+        font-size: 0.86rem;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+        min-width: 120px;
+    }
+
+        .filter-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            color: #475569;
+            margin: 0;
+        }
+
+        .filter-group input.form-control,
+        .filter-group select.form-select {
+            width: 100%;
+            padding: 5px 9px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.82rem;
+            outline: none;
+            background-color: #ffffff;
+            color: var(--text-main);
+            height: 33px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        /* Ensure custom-dd-wrapper fits the one-line design */
+        .filter-group .custom-dd-wrapper {
+            width: 100% !important;
+        }
+
+        .filter-group .custom-dd-input {
+            min-height: 33px !important;
+            height: 33px !important;
+            padding: 3px 8px !important;
+            font-size: 0.82rem !important;
+            /* border: 1px solid var(--border) !important; */
+            border-radius: 6px !important;
+        }
+
+    .filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-search {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 6px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.82rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 33px;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+
+        .btn-search:hover {
+            background: #004494;
+            box-shadow: 0 4px 10px rgba(0, 86, 179, 0.3);
+        }
+
+    .btn-export-rep {
+        background: var(--delivered);
+        color: white;
+        border: none;
+        padding: 6px 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.82rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 33px;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+
+        .btn-export-rep:hover {
+            background: #3d8b40;
+            box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+        }
+
+    /* Grid Wrapper Card */
+    .job-grid-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        border: 1px solid var(--border);
+        padding: 10px 12px;
+        overflow-x: auto;
+    }
+
+    #customerReportTable th.col-select-cell,
+    #customerReportTable td.col-select-cell {
+        width: 35px !important;
+        min-width: 35px !important;
+        max-width: 35px !important;
+        padding: 4px 2px !important;
+        text-align: center !important;
+    }
+
+    .tabs-header {
+        background: #f8fafc;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 16px 0 16px;
+    }
+
+    .job-mode-tabs .nav-link {
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #475569;
+        border-radius: 8px 8px 0 0;
+        padding: 8px 18px;
+        margin-right: 6px;
+        background: transparent;
+        border: 1px solid transparent;
+        border-bottom: none;
+        transition: all 0.2s;
+    }
+
+        .job-mode-tabs .nav-link:hover {
+            color: var(--primary);
+            background: rgba(0, 86, 179, 0.05);
+        }
+
+        .job-mode-tabs .nav-link.active {
+            color: var(--primary) !important;
+            background: white !important;
+            border-color: var(--border) var(--border) white !important;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.03);
+        }
+
+    /* Badges in tables */
+    .status-badge {
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-size: 0.73rem;
+        font-weight: 600;
+        display: inline-block;
+        white-space: nowrap;
+    }
+
+        .status-badge.pending {
+            background: #fff7ed;
+            color: #c2410c;
+            border: 1px solid #fed7aa;
+        }
+
+        .status-badge.delivered {
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .status-badge.transit {
+            background: #faf5ff;
+            color: #7e22ce;
+            border: 1px solid #e9d5ff;
+        }
+
+    .job-no-cell {
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    @@media (max-width: 1200px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .filter-section {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .filter-group {
+            width: 100%;
+        }
+    }
+
+    select.custom-select-multi,
+    select.custom-select-single {
+        display: none !important;
+    }
+
+    /* ---------- Wrapper: small screen e horizontal scroll ---------- */
+    #customerReportTable_wrapper,
+    .dataTables_wrapper {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* ---------- Table base ---------- */
+    #customerReportTable {
+        table-layout: auto !important; /* content onujayi width */
+        width: 100% !important;
+        min-width: 1100px; /* er niche gele scroll hobe, squish hobe na */
+        font-size: clamp(11px, 0.35vw + 8px, 15px); /* screen er sathe font boro/choto */
+    }
+
+        #customerReportTable th,
+        #customerReportTable td {
+            vertical-align: middle;
+            padding: clamp(4px, 0.35vw, 10px) clamp(5px, 0.5vw, 12px) !important;
+            width: auto !important; /* DataTables er inline width override */
+        }
+
+            /* ---------- Ek line e thakbe: Customer ID (2), Phone (5), Email (7) ---------- */
+            #customerReportTable th:nth-child(2), #customerReportTable td:nth-child(2),
+            #customerReportTable th:nth-child(5), #customerReportTable td:nth-child(5),
+            #customerReportTable th:nth-child(7), #customerReportTable td:nth-child(7) {
+                white-space: nowrap !important;
+                word-break: keep-all !important;
+                overflow-wrap: normal !important;
+            }
+
+            /* ---------- Wrap hobe: Name (3), Address (4), Contact Person (9) ---------- */
+            #customerReportTable th:nth-child(3), #customerReportTable td:nth-child(3) {
+                min-width: 150px;
+                white-space: normal;
+                overflow-wrap: break-word;
+                word-break: normal;
+            }
+
+            #customerReportTable th:nth-child(4), #customerReportTable td:nth-child(4) {
+                min-width: 200px;
+                white-space: normal;
+                overflow-wrap: break-word;
+                word-break: normal;
+            }
+
+            #customerReportTable th:nth-child(9), #customerReportTable td:nth-child(9) {
+                min-width: 260px;
+                white-space: normal;
+                overflow-wrap: break-word;
+                word-break: normal;
+            }
+
+            /* Fax, Photo choto thakbe */
+            #customerReportTable th:nth-child(6), #customerReportTable td:nth-child(6) {
+                min-width: 50px;
+            }
+
+            #customerReportTable th:nth-child(8), #customerReportTable td:nth-child(8) {
+                width: 1% !important;
+                white-space: nowrap;
+            }
+
+        /* ---------- Photo screen er sathe boro/choto ---------- */
+        #customerReportTable img.js-customer-photo-preview {
+            width: clamp(28px, 2.4vw, 56px) !important;
+            height: clamp(28px, 2.4vw, 56px) !important;
+            object-fit: cover;
+        }
+
+    /* ---------- Boro screen: scroll lagbe na, font max ---------- */
+    @@media (min-width: 1600px) {
+        #customerReportTable {
+            min-width: 0;
+            font-size: 15px;
+        }
+    }
+
+    /* ---------- Choto screen ---------- */
+    @@media (max-width: 992px) {
+        #customerReportTable {
+            min-width: 1000px;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        #customerReportTable {
+            min-width: 900px; /* shob column thakbe, shudhu side e scroll korte hobe */
+        }
+    }
+
+        /* ---------- Photo screen er sathe boro/choto ---------- */
+        #customerReportTable img.js-customer-photo-preview {
+            width: clamp(28px, 2.6vw, 56px) !important;
+            height: clamp(28px, 2.6vw, 56px) !important;
+        }
+
+    @@media (min-width: 1600px) {
+        #customerReportTable {
+            min-width: 0;
+            font-size: 15px;
+        }
+    }
+
+    @@media (max-width: 992px) {
+        #customerReportTable {
+            min-width: 900px;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        #customerReportTable {
+            min-width: 720px;
+        }
+
+            #customerReportTable th:nth-child(7), #customerReportTable td:nth-child(7),
+            #customerReportTable th:nth-child(6), #customerReportTable td:nth-child(6) {
+                display: none;
+            }
+    }
+
+</style>
+
+<div class="customer-report-dashboard">
+    <div class="dashboard-container">
+
+        <!-- Stats Grid (4 Cards) -->
+        <div class="stats-grid">
+            <div class="stat-card active-card" data-status-filter="" title="Click to view all customer">
+                <div class="stat-icon" style="background: var(--primary);">
+                    <i class="fa fa-user-edit"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>Total Customer</h3>
+                    <p id="statTotalcustomer">0</p>
+                </div>
+            </div>
+            <div class="stat-card" style="border-color: var(--pending);" data-status-filter="In House" title="Click to filter In House">
+                <div class="stat-icon" style="background: var(--pending);">
+                    <i class="fa fa-home"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>In House</h3>
+                    <p id="statinHouse">0</p>
+                </div>
+            </div>
+            <div class="stat-card" style="border-color: var(--transit);" data-status-filter="General" title="Click to filter In General">
+                <div class="stat-icon" style="background: var(--transit);">
+                    <i class="fa fa-cogs"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>General</h3>
+                    <p id="statgeneral">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bar (One Line Design) -->
+        <div class="filter-section">
+            <span class="filter-label"><i class="fas fa-filter"></i> Filter By:</span>
+
+            <div class="filter-group  filter-group-compact">
+                <select id="filterCustomerType"
+                        class="form-select form-select-sm custom-select-multi"
+                        multiple="multiple"
+                        data-placeholder="-- Select Customer Type --">
+                    <option value="1">In House</option>
+                    <option value="0">General</option>                   
+                </select>
+            </div>
+         
+            <!-- Customer (Multi-Select with checkboxes) -->
+            <div class="filter-group  filter-group-compact">
+                <select id="filterCustomer" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="-- Select Customer --">
+                    @if (ViewBag.Customers != null)
+                    {
+                        foreach (SelectListItem item in (SelectList)ViewBag.Customers)
+                        {
+                            <option value="@item.Value">@item.Text</option>
+                        }
+                    }
+                </select>
+            </div>
+           
+            <!-- Export Format (Single Select with Placeholder) -->
+            <div class="filter-group filter-group-export">
+                <select id="filterExportFormat" class="form-select form-select-sm custom-select-single" data-placeholder="--Select Exp. Format--">
+                    <option value="">Select Exp. Format</option>
+                    <option value="Preview">Preview</option>
+                    <option value="PDF">PDF</option>
+                    <option value="Excel">Excel</option>
+                    <option value="CSV">CSV</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- CustomGrid Table Container -->
+        <div class="job-grid-card">
+            @await Html.PartialAsync("_CustomGrid", Model)
+        </div>
+
+    </div>
+
+    <!-- Live PDF Preview Modal -->
+    <div class="modal fade" id="customerReportPreviewModal" tabindex="-1" aria-labelledby="customerReportPreviewModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: 95vw; height: 94vh; margin: 2vh auto;">
+            <div class="modal-content" style="height: 94vh; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;">
+                <div class="modal-header py-2 px-3 bg-light border-bottom">
+                    <div class="d-flex align-items-center">
+                        <span id="customerModalHeaderSpinner" class="spinner-border spinner-border-sm text-primary me-2" role="status" style="display: none;"></span>
+                        <h6 class="modal-title fw-bold text-primary mb-0" id="customerReportPreviewModalLabel">
+                            <i class="fas fa-file-invoice text-primary me-2"></i>Customer Report Preview
+                        </h6>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a id="btnCustomerModalOpenNewTab" href="#" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2" title="Open in new tab">
+                            <i class="fas fa-external-link-alt me-1"></i>New Tab
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" id="btnCustomerModalDownloadPdf" title="Download PDF">
+                            <i class="fas fa-download me-1"></i>PDF
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success py-1 px-2" id="btnCustomerModalDownloadExcel" title="Download Excel">
+                            <i class="fas fa-file-excel me-1"></i>Excel
+                        </button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-0 position-relative" style="flex: 1 1 auto; background: #525659;">
+                    <iframe id="customerModalPdfFrame" src="" style="width: 100%; height: 100%; border: none; display: block;" title="PDF Preview"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Photo Preview Modal -->
+<div class="modal fade" id="customerPhotoModal" tabindex="-1" aria-labelledby="customerPhotoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+        <div class="modal-content shadow-lg border-0 rounded-3 overflow-hidden">
+            <div class="modal-header py-2 px-3 bg-light border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-image text-primary"></i>
+                    <h6 class="modal-title mb-0 fw-semibold" id="customerPhotoModalLabel">Customer Photo</h6>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 text-center bg-white">
+                <img id="customerPhotoModalImg" src="" alt="Customer Photo" class="img-fluid rounded shadow-sm" style="max-height: 480px; width: auto; object-fit: contain;" />
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="~/css/customer-report.css" asp-append-version="true" />
+
+@section Scripts {
+    <script src="~/js/pages/customerReport.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,372 @@
+﻿<style>
+    /* Fieldset and Table Header Styling */
+    fieldset {
+        border: 1px solid #dee2e6 !important;
+    }
+
+    .page-link:focus {
+        box-shadow: none;
+    }
+
+    #Job-tbody td {
+        color: #000 !important;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    /* Radio Button Styling */
+    .job-radio {
+        width: 15px;
+        height: 15px;
+        cursor: pointer; /* hover এ pointer */
+        accent-color: #0d6efd; /* modern browsers এ check color (Bootstrap primary blue) */
+        margin: 0 auto; /* center align */
+    }
+
+        /* Optional: hover effect */
+        .job-radio:hover {
+            transform: scale(1.2);
+        }
+
+        /* Optional: checked effect */
+        .job-radio:checked {
+            border: 2px solid #0d6efd;
+            box-shadow: 0 0 3px #0d6efd;
+        }
+
+</style>
+<style>
+    /* Fieldset and Table Header Styling */
+    fieldset {
+        border: 1px solid #dee2e6 !important;
+    }
+
+    .page-link:focus {
+        box-shadow: none;
+    }
+
+    #Job-tbody td {
+        color: #000 !important;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    /* Radio Button Styling */
+    .job-radio {
+        width: 15px;
+        height: 15px;
+        cursor: pointer; /* hover এ pointer */
+        accent-color: #0d6efd; /* modern browsers এ check color (Bootstrap primary blue) */
+        margin: 0 auto; /* center align */
+    }
+
+        /* Optional: hover effect */
+        .job-radio:hover {
+            transform: scale(1.2);
+        }
+
+        /* Optional: checked effect */
+        .job-radio:checked {
+            border: 2px solid #0d6efd;
+            box-shadow: 0 0 3px #0d6efd;
+        }
+
+    div.dt-layout-end,
+    div.dt-layout-full,
+    div.dt-layout-start {
+        padding: 0;
+    }
+
+    /* Modern Responsive Filter Bar */
+    .ofr-filter-bar {
+        background: #ffffff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+        position: relative;
+        z-index: 100;
+        overflow: visible !important;
+    }
+
+    .ofr-filter-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e3a8a;
+        margin-bottom: 6px;
+        white-space: nowrap;
+        flex: 0 0 auto;
+        padding-right: 4px;
+    }
+
+    .ofr-filter-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1 1 105px;
+        min-width: 95px;
+    }
+
+    .ofr-filter-item.date-item {
+        flex: 0 1 105px;
+        min-width: 95px;
+    }
+
+    .ofr-filter-item label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ofr-filter-item input.form-control-sm,
+    .ofr-filter-item select.form-select-sm {
+        height: 31px !important;
+        min-height: 31px !important;
+        font-size: 12px !important;
+        border-radius: 6px !important;
+        border: 1px solid #cbd5e1 !important;
+        background-color: #ffffff !important;
+        padding: 3px 6px !important;
+    }
+
+    .ofr-filter-item input.custom-datepicker,
+    .ofr-filter-item input.caiCon {
+        background-image: url('@Url.Content("~/images/icons/calender.svg")') !important;
+        background-repeat: no-repeat !important;
+        background-position: right 6px center !important;
+        background-size: 13px 13px !important;
+        padding-right: 22px !important;
+        cursor: pointer;
+    }
+
+    .ofr-filter-item .custom-dd-wrapper {
+        width: 100% !important;
+        position: relative !important;
+    }
+
+    .ofr-filter-item .custom-dd-box {
+        height: 31px !important;
+        min-height: 31px !important;
+        border-radius: 6px !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 0 6px !important;
+    }
+
+    .ofr-filter-item .custom-dd-input {
+        font-size: 12px !important;
+        height: 29px !important;
+        padding: 0 !important;
+    }
+
+    .ofr-filter-item .custom-dd-panel {
+        z-index: 1050 !important;
+    }
+
+    .ofr-filter-item .custom-dd-tags {
+        flex-wrap: nowrap !important;
+        overflow: hidden !important;
+        white-space: nowrap !important;
+        min-width: 0 !important;
+    }
+
+    .ofr-filter-item .custom-dd-tag {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        max-width: 130px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        height: 22px !important;
+        padding: 0 5px !important;
+        font-size: 11px !important;
+    }
+
+    .ofr-filter-item .custom-dd-tag-text {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        display: inline-block !important;
+    }
+
+    .ofr-filter-item .custom-dd-clear-icon {
+        display: none !important;
+    }
+
+    @@media (max-width: 1200px) {
+        .ofr-filter-item {
+            flex: 1 1 calc(25% - 8px);
+            min-width: 110px;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .ofr-filter-title {
+            width: 100%;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+            margin-bottom: 2px;
+        }
+
+        .ofr-filter-item {
+            flex: 1 1 calc(50% - 6px);
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .ofr-filter-item {
+            flex: 1 1 100%;
+        }
+    }
+</style>
+
+<!-- Responsive Filter By Section Matching Provided Screenshot -->
+<div class="ofr-filter-bar">
+    <div class="ofr-filter-title">
+        <i class="fas fa-filter"></i> Filter By
+    </div>
+
+    <!-- From Date -->
+    <div class="ofr-filter-item date-item">
+        <label for="dateFrom">From</label>
+        <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="dateFrom" value="@DateTime.Now.AddMonths(-3).ToString("dd/MM/yyyy")" data-default-date="@DateTime.Now.AddMonths(-3).ToString("dd/MM/yyyy")" placeholder="DD/MM/YYYY" autocomplete="off" />
+    </div>
+
+    <!-- To Date -->
+    <div class="ofr-filter-item date-item">
+        <label for="dateTo">To</label>
+        <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="dateTo" value="@DateTime.Now.ToString("dd/MM/yyyy")" data-default-date="@DateTime.Now.ToString("dd/MM/yyyy")" placeholder="DD/MM/YYYY" autocomplete="off" />
+    </div>
+
+    <!-- Quick Range -->
+    <div class="ofr-filter-item">
+        <label for="quickRange">Quick Range</label>
+        <select id="quickRange" class="form-select form-select-sm custom-select-single" data-placeholder="Quick Range">
+            <option value="3m" selected>Last 3 Months</option>
+            <option value="today">Today</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="this_month">This Month</option>
+            <option value="this_year">This Year</option>
+        </select>
+    </div>
+
+    <!-- Branch -->
+    <div class="ofr-filter-item">
+        <label for="fBranch">Branch</label>
+        <select id="fBranch" class="form-select form-select-sm custom-select-single" data-placeholder="All Branches">
+            <option value="">All Branches</option>
+        </select>
+    </div>
+
+    <!-- Shipment Mode -->
+    <div class="ofr-filter-item">
+        <label for="Job-ShipmentMode">Shipment Mode</label>
+        <select id="Job-ShipmentMode" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Modes">
+        </select>
+    </div>
+
+    <!-- Port -->
+    <div class="ofr-filter-item">
+        <label for="fPort">Port</label>
+        <select id="fPort" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Ports">
+        </select>
+    </div>
+
+    <!-- Customer -->
+    <div class="ofr-filter-item">
+        <label for="Customer">Customer</label>
+        <select id="Customer" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Customers">
+        </select>
+    </div>
+
+    <!-- Job Status -->
+    <div class="ofr-filter-item">
+        <label for="fJobStatus">Job Status</label>
+        <select id="fJobStatus" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Status">
+            <option value="Pending">Pending</option>
+            <option value="In Transit">In Transit</option>
+            <option value="Customs Clearance">Customs Clearance</option>
+            <option value="Delivered">Delivered</option>
+        </select>
+    </div>
+</div>
+
+@* <div class="table-responsive px-0"> *@
+    @await Html.PartialAsync("_CustomGrid", new GridModel
+    {
+        GridId = "JobTable",
+        AjaxUrl = "/OperationFund/GetAllJobList",
+        AjaxMethod = "POST",
+        ServerSide = true,
+        UseRadio = true,
+        RadioName = "jobSelect",
+        CheckColumnData = "jobNo",
+        DefaultSortColumn = "jobDate",
+        DefaultSortDirection = "desc",
+        PageLengths = [5, 10, 25, 50, 100, -1],
+        DefaultPageLength = 5,
+        CustomGridWrapper = false,
+        Columns = new()
+    {
+        new() { Data = "jobNo", Header = "Job No.", Width = "8%", Align = "left", IsWrapable = false, IsCopyable = true },
+        new() { Data = "jobDate", Header = "Job Date", Width = "8%", RenderFn = "formatDate" },
+        new() { Data = "shipmentMode", Header = "Shipment Mode", Width = "12%" },
+        new() { Data = "customer", Header = "Customer", Width = "18%", Align = "left" },
+        new() { Data = "customerAddress", Header = "Address", Width = "27%", Align = "left" },
+        new() { Data = "docReceivedDate", Header = "Doc Received Date", Width = "8%", RenderFn = "formatDate" },
+        new() {  Data = "invoice", Header = "Invoice No.", Width = "10%", Align = "left" },
+        new() { Data = "beno", Header = "B/E No.", Width = "9%", Align = "left", IsWrapable = false }
+    }
+    })
+@*     <table class="table table-sm table-bordered table-striped table-hover align-middle mb-0 text-nowrap" id="JobTable">
+        <thead class="table-light">
+            <tr class="small align-middle text-center">
+                <th class="text-center fw-bold py-1" style="width:3%">
+                    <div class="d-flex flex-column align-items-center justify-content-center">
+                        <span class="mb-1">Sel</span>
+                        <input type="radio" class="form-check-input m-0 shadow-none" disabled>
+                    </div>
+                </th>
+
+                <th class="fw-bold px-1" style="width:30%">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <span>Job No.</span>
+                    </div>
+                </th>
+                <th class="fw-bold px-1 text-center" style="width:10%">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <span>Job Date</span>
+                    </div>
+                </th>
+                <th class="fw-bold px-1 text-center" style="width:15%">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <span>Shipment Mode</span>
+                    </div>
+                </th>
+                <th class="fw-bold px-1" style="width:30%">
+                    <div class="d-flex align-items-center justify-content-start">
+                        <span>Customer Name</span>
+                    </div>
+                </th>
+                <th class="fw-bold px-1 text-center" style="width:12%">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <span>Doc Received Date</span>
+                    </div>
+                </th>
+            </tr>
+        </thead>
+        <tbody class="small" id="Job-tbody">
+        </tbody>
+    </table>
+</div> *@

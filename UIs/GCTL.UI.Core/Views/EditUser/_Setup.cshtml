@@ -1,0 +1,308 @@
+@model GCTL.Core.ViewModels.EditUserVM.EditUserSetupViewModel
+
+<style>
+    .gc-eu-setup {
+        --gc-navy: #1b2a4a;
+        --gc-navy-soft: #eef1f7;
+        --gc-brass: #b8935f;
+        --gc-border: #dde2eb;
+    }
+
+    .gc-eu-setup input::-ms-reveal,
+    .gc-eu-setup input::-ms-clear {
+        display: none;
+    }
+
+    .gc-eu-setup .gc-section {
+        margin-bottom: .9rem;
+    }
+
+    .gc-eu-setup .gc-section-title {
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        color: var(--gc-navy);
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+        margin-bottom: .5rem;
+        padding-bottom: .3rem;
+        border-bottom: 1px solid var(--gc-border);
+    }
+
+    .gc-eu-setup .gc-section-title i {
+        color: var(--gc-brass);
+        font-size: .8rem;
+    }
+
+    .gc-eu-setup .form-label {
+        font-size: .8rem;
+        font-weight: 600;
+        color: #4b5568;
+        margin-bottom: .2rem;
+    }
+
+    .gc-eu-setup .bg-light-readonly {
+        background-color: var(--gc-navy-soft) !important;
+        border-color: var(--gc-border) !important;
+        color: #2b303a;
+        cursor: not-allowed;
+    }
+
+    /* Password field styling */
+    .gc-eu-setup .password-wrapper {
+        position: relative;
+    }
+
+    .gc-eu-setup .password-wrapper input {
+        padding-right: 40px;
+    }
+
+    .gc-eu-setup .password-toggle {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 5px;
+        display: none;
+        color: #80bdff;
+        z-index: 10;
+    }
+
+    .gc-eu-setup .password-toggle:hover {
+        color: var(--gc-brass);
+    }
+
+    .gc-eu-setup .password-tooltip {
+        position: absolute;
+        left: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        margin-left: 15px;
+        background: #1b2a4a;
+        color: #fff;
+        border: 1px solid var(--gc-brass);
+        border-radius: 4px;
+        padding: 6px 12px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+        white-space: nowrap;
+        z-index: 1000;
+        display: none;
+    }
+
+    .gc-eu-setup .password-tooltip::before {
+        content: '';
+        position: absolute;
+        right: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 6px solid transparent;
+        border-right-color: #1b2a4a;
+    }
+
+    .gc-eu-setup .password-tooltip.show {
+        display: block;
+    }
+
+    /* Row layout */
+    .gc-eu-setup .eu-field-row {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        width: 100%;
+    }
+
+    .gc-eu-setup .eu-field-label {
+        flex: 0 0 35%;
+        max-width: 35%;
+        text-align: right;
+        padding-right: 10px;
+        margin-bottom: 0;
+        line-height: 1.2;
+    }
+
+    .gc-eu-setup .eu-field-input {
+        flex: 0 0 65%;
+        max-width: 65%;
+        width: 65%;
+    }
+
+    @@media (max-width: 767.98px) {
+        .gc-eu-setup .eu-field-row {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .gc-eu-setup .eu-field-label {
+            flex: 0 0 100%;
+            max-width: 100%;
+            text-align: left;
+            margin-bottom: 4px;
+        }
+        .gc-eu-setup .eu-field-input {
+            flex: 0 0 100%;
+            max-width: 100%;
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="gc-eu-setup">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="UserId" id="UserId" />
+    <input type="hidden" asp-for="Ldate" id="Ldate" />
+
+    <!-- Credentials Section -->
+    <div class="gc-section">
+        <div class="gc-section-title">
+            <i class="fas fa-lock"></i> Account Credentials
+        </div>
+        <div class="row g-2">
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row mb-2">
+                    <label asp-for="Username" class="form-label eu-field-label">Username</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="Username" id="Username" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+                <div class="eu-field-row" id="rowSecureCode">
+                    <label asp-for="SecureCode" class="form-label eu-field-label">Secure Code</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="SecureCode" id="SecureCode" value="" class="form-control form-control-sm" placeholder="Enter Security Code" autocomplete="off" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row mb-2">
+                    <label asp-for="Password" class="form-label eu-field-label">New Password</label>
+                    <div class="eu-field-input">
+                        <div class="password-wrapper">
+                            <input type="password" asp-for="Password" id="Password" class="form-control form-control-sm" placeholder="Enter new password" autocomplete="new-password" />
+                            <button type="button" class="password-toggle" id="toggleBtn">
+                                <i id="eyeIcon" class="fas fa-eye"></i>
+                            </button>
+                            <div id="passwordTooltip" class="password-tooltip">
+                                Change Your Password
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="eu-field-row">
+                    <label asp-for="ConfirmPassword" class="form-label eu-field-label">Confirm Password</label>
+                    <div class="eu-field-input">
+                        <div class="password-wrapper">
+                            <input type="password" asp-for="ConfirmPassword" id="ConfirmPassword" class="form-control form-control-sm" placeholder="Confirm new password" autocomplete="new-password" />
+                            <button type="button" class="password-toggle" id="toggleConfirmBtn">
+                                <i id="eyeConfirmIcon" class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Personal Profile Section -->
+    <div class="gc-section">
+        <div class="gc-section-title">
+            <i class="fas fa-user"></i> Personal Information
+        </div>
+        <div class="row g-2">
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="FirstName" class="form-label eu-field-label">First Name</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="FirstName" id="FirstName" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="LastName" class="form-label eu-field-label">Last Name</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="LastName" id="LastName" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="EmployeeId" class="form-label eu-field-label">Employee ID</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="EmployeeId" id="EmployeeId" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="Dob" class="form-label eu-field-label">Date of Birth</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="Dob" id="Dob" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact & Workstation Section -->
+    <div class="gc-section">
+        <div class="gc-section-title">
+            <i class="fas fa-address-book"></i> Contact & System Details
+        </div>
+        <div class="row g-2">
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="OffPhone" class="form-label eu-field-label">Official Phone</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="OffPhone" id="OffPhone" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="PerPhone" class="form-label eu-field-label">Personal Phone</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="PerPhone" id="PerPhone" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="OffEmail" class="form-label eu-field-label">Official Email</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="OffEmail" id="OffEmail" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="PerEmail" class="form-label eu-field-label">Personal Email</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="PerEmail" id="PerEmail" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="WorkStation" class="form-label eu-field-label">Work Station</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="WorkStation" id="WorkStation" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="eu-field-row">
+                    <label asp-for="Regulation" class="form-label eu-field-label">Screen Regulation</label>
+                    <div class="eu-field-input">
+                        <input type="text" asp-for="Regulation" id="Regulation" class="form-control form-control-sm bg-light-readonly" readonly />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

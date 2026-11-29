@@ -1,0 +1,22 @@
+@using GCTL.UI.Core.ViewModels
+
+@await Html.PartialAsync("_CustomGrid", new GridModel
+{
+    GridId = "branch-grid",
+    AjaxUrl = "/BranchesTypeInfo/Grid",
+    AjaxMethod = "GET",
+    ServerSide = false,
+    ShowCheckbox = true,
+    CheckColumnData = "branchCode",
+    CheckAllId = "branch-check-all",
+    DefaultSortColumn = "branchCode",
+    DefaultSortDirection = "desc",
+    Columns = new List<GridColumn>
+    {
+        new() { Data = "branchCode", Header = "ID", Width = "6%", IsEditLink = true, EditSelectorClass = "js-branch-edit" },
+        new() { Data = "branchName", Header = "Branch", Width = "23%", Align = "left" },
+        new() { Data = "address", Header = "Address", Width = "30%", Align = "left" },
+        new() { Data = "phone", Header = "Phone", Width = "13%", Align = "center" },
+        new() { Data = "companyName", Header = "Company", Width = "22%", Align = "left" }
+    }
+})

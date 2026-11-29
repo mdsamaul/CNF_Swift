@@ -1,0 +1,68 @@
+@model GCTL.UI.Core.ViewModels.UserLog.UserLogPageVM
+
+@{
+    ViewBag.Title = "User Logs";
+    Model.Breadcrumb = "UserLog";
+    Model.PageTitle = "User Logs";
+}
+
+<style>
+    .dataTables_filter {
+        margin-right: 0px;
+    }
+
+    .dataTables_scrollBody > table > thead > tr > th {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    th.no-sort::after,
+    th.no-sort::before {
+        display: none !important;
+    }
+
+    .filter-card {
+        background-color: #f8fafc;
+        border-color: #e2e8f0;
+        border-radius: 8px;
+    }
+
+    .custom-grid-compact th, 
+    .custom-grid-compact td {
+        vertical-align: middle !important;
+    }
+
+    .badge.bg-success-subtle {
+        background-color: #d1fae5 !important;
+        color: #065f46 !important;
+    }
+
+    .border-success-subtle {
+        border-color: #a7f3d0 !important;
+    }
+</style>
+
+<section class="content-fluid col-md-12">
+    <partial name="_PageHeader" model="Model" />
+
+    <div class="card card-primary card-outline shadow-sm p-0">
+        <div class="card-header bg-white border-bottom p-2">
+            <partial name="_Toolbars" model="new GCTL.UI.Core.ViewModels.ToobarModel() { Title = Model.PageTitle }" />
+        </div>
+        <div class="card-body p-3">
+            <partial name="_Grid" />
+        </div>
+    </div>
+    <partial name="_BottomNavigation" />
+</section>
+
+@section Scripts {
+    <script src="~/js/pages/userLogs.js" asp-append-version="true"></script>
+    <script type="text/javascript">
+        $(function () {
+            $.userLogs({
+                baseUrl: '/UserLog'
+            });
+        });
+    </script>
+}

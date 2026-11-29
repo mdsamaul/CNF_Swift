@@ -1,0 +1,315 @@
+@*@model ToobarModel
+ <div class="row">
+    <div class="col-md-5">
+        <h6>@Model.Title</h6>
+    </div>
+    <div class="col-md-7">
+        <div class="btn-group" style="float:right">
+            <button type="button" id="btnSubmit" class="btn btn-outline-info js-save"><i class="far fa-save fa-sm pr-2"></i>Save</button>
+            <button type="button" id="btnClear" data-id="" class="btn btn-outline-dark js-clear"><i class="fas fa-recycle fa-sm pr-2"></i>Clear</button>
+            <button type="button" id="btnDelete" class="btn btn-outline-danger js-delete-confirm"
+                    data-target="#deleteModal"
+                    data-id="@Model.Code"
+                    data-title="Are you sure want to delete @Model.Name?">
+                <i class="far fa-minus-square fa-sm pr-2"></i>Delete
+            </button>
+        </div>
+    </div>
+</div>
+ *@
+@*
+@model ToobarModel
+<div class="d-flex flex-wrap justify-content-between align-items-center p-2 mb-3 sticky-bar @(Model.IsPlain ? "" : "bg-white rounded shadow-sm border")">
+    <div class="d-flex align-items-center py-1 ps-2">
+        <h1 class="fw-bold text-dark m-0" style="font-size: 13px; letter-spacing: 0.5px;">
+            @Model.Title
+        </h1>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 pe-1 toolbar-btn-group">
+        @if (Model.ShowSave)
+        {
+            <button type="button" class="btn toolbar-btn toolbar-btn-save @Model.SaveBtnClass" id="@Model.SaveBtnId" disabled="@(!Model.EnableSave)">
+                <i class="fas fa-save"></i>
+                <span>Save</span>
+            </button>
+        }
+        @if (Model.ShowDelete)
+        {
+            <button type="button" class="btn toolbar-btn toolbar-btn-delete @Model.DeleteBtnClass" id="@Model.DeleteBtnId" disabled="@(!Model.EnableDelete)">
+                <i class="fas fa-trash"></i>
+                <span>Delete</span>
+            </button>
+        }
+        @if (Model.ShowClear)
+        {
+            <button type="button" class="btn toolbar-btn toolbar-btn-clear @Model.ClearBtnClass" id="@Model.ClearBtnId" disabled="@(!Model.EnableClear)">
+                <i class="fas fa-sync"></i>
+                <span>Clear</span>
+            </button>
+        }
+        @if (Model.ShowPrint)
+        {
+            <div class="dropdown">
+                <button type="button" class="btn toolbar-btn toolbar-btn-print @Model.PrintBtnClass dropdown-toggle" id="@Model.PrintBtnId" data-bs-toggle="dropdown" aria-expanded="false" disabled="@(!Model.EnablePrint)">
+                    <i class="fas fa-print"></i>
+                    <span>Print</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm toolbar-print-menu">
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2" href="#" id="@(Model.PrintBtnId)PdfBtn">
+                            <i class="fas fa-file-pdf text-danger"></i> PDF
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2" href="#" id="@(Model.PrintBtnId)ExcelBtn">
+                            <i class="fas fa-file-excel text-success"></i> Excel
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        }
+        @if (Model.ShowFavorite)
+        {
+            <button type="button" class="btn toolbar-btn toolbar-btn-fav @Model.FavtBtnClass" id="@Model.FavtBtnId" disabled="@(!Model.EnableFavorite)">
+                <i class="fas fa-star"></i>
+                <span>Fav</span>
+            </button>
+        }
+    </div>
+</div> *@
+@model ToobarModel
+@{
+    var containerPadding = Model.IsPlain ? "" : "";
+    var buttonGroupPadding = Model.IsPlain ? "pe-0" : "pe-1";
+    var containerStyle = Model.IsMarginRight ? "padding-right: clamp(12px, 3.5%, 38px) !important;" : "";
+    var extraClass = Model.IsPlain ? "" : (Model.ReserveActionSlot ? "pe-0" : "pe-3");
+
+    // Dynamic Button Types with default fallback to "button"
+    var saveBtnType = string.IsNullOrWhiteSpace(Model.SaveBtnType) ? "button" : Model.SaveBtnType;
+    var deleteBtnType = string.IsNullOrWhiteSpace(Model.DeleteBtnType) ? "button" : Model.DeleteBtnType;
+    var clearBtnType = string.IsNullOrWhiteSpace(Model.ClearBtnType) ? "button" : Model.ClearBtnType;
+    var printBtnType = string.IsNullOrWhiteSpace(Model.PrintBtnType) ? "button" : Model.PrintBtnType;
+    var favtBtnType = string.IsNullOrWhiteSpace(Model.FavtBtnType) ? "button" : Model.FavtBtnType;
+
+    // Custom class handling (CustomClass, CssClass, ClassName, ContainerClass)
+    var customClasses = string.Join(" ", new[] {
+        Model.CustomClass,
+        Model.CssClass,
+        Model.ClassName,
+        Model.ContainerClass
+    }.Where(c => !string.IsNullOrWhiteSpace(c)));
+
+    // Custom padding handling: can be Bootstrap class (e.g. "p-0", "px-3") or CSS value (e.g. "0", "10px", "5px 15px")
+    var paddingClass = "";
+    var paddingStyle = "";
+    var rawPadding = !string.IsNullOrWhiteSpace(Model.CustomPadding) ? Model.CustomPadding : Model.Padding;
+    if (!string.IsNullOrWhiteSpace(rawPadding))
+    {
+        rawPadding = rawPadding.Trim();
+        if (rawPadding.Contains(":") || rawPadding.Contains("px") || rawPadding.Contains("rem") || rawPadding.Contains("%") || rawPadding.Contains("em") || rawPadding == "0" || char.IsDigit(rawPadding[0]))
+        {
+            paddingStyle = rawPadding.StartsWith("padding", StringComparison.OrdinalIgnoreCase)
+                ? (rawPadding.EndsWith(";") ? rawPadding : rawPadding + ";")
+                : $"padding: {rawPadding};";
+        }
+        else
+        {
+            paddingClass = rawPadding;
+        }
+    }
+
+    // Custom margin handling: can be Bootstrap class (e.g. "m-0", "mt-2") or CSS value (e.g. "0", "0 auto", "10px")
+    var marginClass = "";
+    var marginStyle = "";
+    var rawMargin = !string.IsNullOrWhiteSpace(Model.CustomMargin) ? Model.CustomMargin : Model.Margin;
+    if (!string.IsNullOrWhiteSpace(rawMargin))
+    {
+        rawMargin = rawMargin.Trim();
+        if (rawMargin.Contains(":") || rawMargin.Contains("px") || rawMargin.Contains("rem") || rawMargin.Contains("%") || rawMargin.Contains("em") || rawMargin == "0" || char.IsDigit(rawMargin[0]))
+        {
+            marginStyle = rawMargin.StartsWith("margin", StringComparison.OrdinalIgnoreCase)
+                ? (rawMargin.EndsWith(";") ? rawMargin : rawMargin + ";")
+                : $"margin: {rawMargin};";
+        }
+        else
+        {
+            marginClass = rawMargin;
+        }
+    }
+
+    // Custom style handling (CustomStyle, Style)
+    var customStyles = string.Join(" ", new[] {
+        Model.CustomStyle,
+        Model.Style,
+        paddingStyle,
+        marginStyle
+    }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    var finalContainerStyle = (containerStyle + " " + customStyles).Trim();
+    var defaultPadding = string.IsNullOrWhiteSpace(paddingClass) && string.IsNullOrWhiteSpace(paddingStyle) ? (Model.IsPlain ? "" : "px-1 py-1") : "";
+
+    var showTitle = Model.ShowTitle;
+    var hasTitle = !string.IsNullOrWhiteSpace(Model.Title);
+    var hasTitleSlot = showTitle || hasTitle || Model.ReserveActionSlot;
+    var justifyClass = customClasses.Contains("justify-content-") 
+        ? "" 
+        : (hasTitleSlot ? "justify-content-between" : "justify-content-end");
+
+    var stickyClass = Model.IsPlain ? "" : "sticky-bar";
+    var cardDecorClass = Model.IsPlain ? "is-plain" : "bg-white rounded-top rounded-bottom-0 shadow-sm border";
+
+    var finalContainerClass = $"d-flex {justifyClass} align-items-center {defaultPadding} {containerPadding} {extraClass} {stickyClass} {cardDecorClass} flex-nowrap toolbar-container {customClasses} {paddingClass} {marginClass}".Replace("  ", " ").Trim();
+}
+
+<div class="@finalContainerClass"
+     style="@finalContainerStyle">
+
+    @if (showTitle)
+    {
+        <div class="d-flex align-items-center py-1 ps-2 toolbar-title-wrap @Model.TitleClass" style="@Model.TitleStyle">
+            <span class="fw-semibold text-dark m-0 toolbar-title">
+                @Html.Raw(Model.Title)
+            </span>
+        </div>
+    }
+    else if (hasTitleSlot)
+    {
+        <div class="d-flex align-items-center py-1 ps-2 toolbar-title-wrap @Model.TitleClass" style="@Model.TitleStyle"></div>
+    }
+
+    <div class="d-flex align-items-center gap-1 @buttonGroupPadding toolbar-btn-group flex-nowrap @Model.ButtonGroupClass" style="@Model.ButtonGroupStyle">
+
+        @if (Model.ShowSave)
+        {
+            var saveTooltip = !string.IsNullOrWhiteSpace(Model.SaveBtnTooltip) ? Model.SaveBtnTooltip : "Save";
+            <button type="@saveBtnType"
+                    id="@Model.SaveBtnId"
+                    class="btn toolbar-btn toolbar-btn-save @Model.SaveBtnClass"
+                    disabled="@(!Model.EnableSave)"
+                    style="@Model.SaveBtnStyle"
+                    title="@saveTooltip"
+                    data-bs-toggle="tooltip"
+                    data-bs-placement="bottom">
+                <i class="fas fa-save"></i>
+                <span>Save</span>
+            </button>
+        }
+
+        @if (Model.ShowDelete)
+        {
+            var deleteTooltip = !string.IsNullOrWhiteSpace(Model.DeleteBtnTooltip) ? Model.DeleteBtnTooltip : "Delete";
+            <button type="@deleteBtnType"
+                    id="@Model.DeleteBtnId"
+                    class="btn toolbar-btn toolbar-btn-delete @Model.DeleteBtnClass"
+                    disabled="@(!Model.EnableDelete)"
+                    style="@Model.DeleteBtnStyle"
+                    title="@deleteTooltip"
+                    data-bs-toggle="tooltip"
+                    data-bs-placement="bottom">
+                <i class="fas fa-trash-alt"></i>
+                <span>Delete</span>
+            </button>
+        }
+
+        @if (Model.ShowClear)
+        {
+            var clearTooltip = !string.IsNullOrWhiteSpace(Model.ClearBtnTooltip) ? Model.ClearBtnTooltip : "Clear";
+            <button type="@clearBtnType"
+                    id="@Model.ClearBtnId"
+                    class="btn toolbar-btn toolbar-btn-clear @Model.ClearBtnClass"
+                    disabled="@(!Model.EnableClear)"
+                    style="@Model.ClearBtnStyle"
+                    title="@clearTooltip"
+                    data-bs-toggle="tooltip"
+                    data-bs-placement="bottom">
+                <i class="fas fa-redo"></i>
+                <span>Clear</span>
+            </button>
+        }
+
+        @if (Model.ShowPrint)
+        {
+            var printTooltip = !string.IsNullOrWhiteSpace(Model.PrintBtnTooltip) ? Model.PrintBtnTooltip : "Export";
+            var excelTooltip = !string.IsNullOrWhiteSpace(Model.ExcelBtnTooltip) ? Model.ExcelBtnTooltip : "Export to Excel";
+            var pdfTooltip = !string.IsNullOrWhiteSpace(Model.PdfBtnTooltip) ? Model.PdfBtnTooltip : "Export to PDF";
+            <div class="dropdown d-inline-block"
+                 data-bs-toggle="tooltip"
+                 data-bs-placement="bottom"
+                 title="@printTooltip">
+
+                <button type="@printBtnType"
+                        id="@Model.PrintBtnId"
+                        class="btn toolbar-btn toolbar-btn-print dropdown-toggle @Model.PrintBtnClass"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        disabled="@(!Model.EnablePrint)"
+                        style="@Model.PrintBtnStyle">
+                    <i class="fas fa-download"></i>
+                    <span>Export</span>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center @Model.ExcelBtnClass"
+                           href="#"
+                           id="@(Model.PrintBtnId)ExcelBtn"
+                           title="@excelTooltip">
+
+                            <i class="fas fa-file-excel text-success me-2"></i>
+                            Excel
+                        </a>
+                    </li>
+
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center @Model.PdfBtnClass"
+                           href="#"
+                           id="@(Model.PrintBtnId)PdfBtn"
+                           title="@pdfTooltip">
+
+                            <i class="fas fa-file-pdf text-danger me-2"></i>
+                            PDF
+                        </a>
+                    </li>
+
+                </ul>
+
+            </div>
+        }
+
+        @if (Model.ShowFavorite)
+        {
+            var favtTooltip = !string.IsNullOrWhiteSpace(Model.FavtBtnTooltip) ? Model.FavtBtnTooltip : "Favorite";
+            <button type="@favtBtnType"
+                    id="@Model.FavtBtnId"
+                    class="btn toolbar-btn toolbar-btn-fav @Model.FavtBtnClass"
+                    disabled="@(!Model.EnableFavorite)"
+                    style="@Model.FavtBtnStyle"
+                    title="@favtTooltip"
+                    data-bs-toggle="tooltip"
+                    data-bs-placement="bottom">
+                <i class="fas fa-star"></i>
+                <span>Favorite</span>
+            </button>
+        }
+
+    </div>
+@{
+    var extraLaptopClass = Model.ShowExtraContentLaptopOnly ? "toolbar-extra-laptop-only" : "";
+    var extra1Class = string.Join(" ", new[] { "toolbar-extra-content toolbar-extra-content-1", Model.ExtraContent1Class, extraLaptopClass }.Where(c => !string.IsNullOrWhiteSpace(c)));
+    var extra2Class = string.Join(" ", new[] { "toolbar-extra-content toolbar-extra-content-2", Model.ExtraContent2Class, extraLaptopClass }.Where(c => !string.IsNullOrWhiteSpace(c)));
+}
+    @if (Model.ShowExtraContent1)
+    {
+        <div class="@extra1Class" style="@Model.ExtraContent1Style">
+            @Html.Raw(string.IsNullOrWhiteSpace(Model.ExtraContent1) ? "" : Model.ExtraContent1)
+        </div>
+    }
+
+    @if (Model.ShowExtraContent2)
+    {
+        <div class="@extra2Class" style="@Model.ExtraContent2Style">
+            @Html.Raw(string.IsNullOrWhiteSpace(Model.ExtraContent2) ? "" : Model.ExtraContent2)
+        </div>
+    }
+</div>

@@ -1,0 +1,274 @@
+@{
+    ViewData["Title"] = "Access Denied";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var loginUrl = Url.Action("Login", "Account");
+    var dashboardUrl = Url.Action("Index", "Dashboard");
+    var referrerUrl = ViewData["ReferrerUrl"]?.ToString() ?? "";
+    var returnUrl = ViewData["ReturnUrl"]?.ToString() ?? "";
+
+    // Extract readable module/page name from returnUrl
+    var pageName = "Requested Page";
+    if (!string.IsNullOrWhiteSpace(returnUrl))
+    {
+        var clean = returnUrl.Split('?')[0].Trim('/');
+        var parts = clean.Split('/');
+        if (parts.Length > 0 && !string.IsNullOrWhiteSpace(parts[0]))
+        {
+            // Turn "ShipmentMode" into "Shipment Mode", "ExpenseHead" into "Expense Head"
+            pageName = System.Text.RegularExpressions.Regex.Replace(parts[0], "(\\B[A-Z])", " $1");
+        }
+    }
+}
+
+<!-- Centered Page Access Denied Bootstrap Modal (10-Second Auto-Redirect) -->
+<div class="modal fade" id="pageAccessDeniedModal" tabindex="-1" aria-labelledby="pageAccessDeniedModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 10600 !important;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden; background: #ffffff;">
+            <!-- Top Gradient Accent Strip -->
+            <div style="height: 6px; background: linear-gradient(90deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);"></div>
+
+            <div class="modal-header border-0 pb-0 pt-3 px-4 position-relative">
+                <span class="badge bg-danger-subtle text-danger fw-semibold px-2.5 py-1 rounded-pill" style="font-size: 11.5px; border: 1px solid #fecaca;">
+                    <i class="bi bi-shield-lock-fill me-1"></i> HTTP 403 • Access Restricted
+                </span>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close" style="position: absolute; right: 18px; top: 16px;"></button>
+            </div>
+
+            <div class="modal-body text-center px-4 pt-2 pb-3">
+                <!-- Icon with soft ripple circle -->
+                <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle shadow-sm"
+                     style="width: 80px; height: 80px; background-color: #fee2e2; color: #dc2626; border: 4px solid #fecaca;">
+                    <i class="bi bi-shield-x" style="font-size: 40px;"></i>
+                </div>
+
+                <h4 class="fw-bold text-dark mb-1">Access Denied!</h4>
+                <p class="text-secondary fw-semibold mb-2" style="font-size: 14.5px;">
+                    You do not have permission to view or access this page.
+                </p>
+                <p class="text-muted small mb-3">
+                    Unauthorized access to this module has been restricted. Please contact your system administrator if you require access.
+                </p>
+
+                <!-- Page & URL Information Box -->
+                <div class="p-2.5 mb-3 rounded-3 text-start small shadow-sm" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-secondary fw-semibold" style="font-size: 11px; text-transform: uppercase;">
+                            <i class="bi bi-window-sidebar me-1 text-primary"></i> Restricted Module / Page:
+                        </span>
+                        <span class="badge bg-primary-subtle text-primary fw-bold" style="font-size: 11px;">@pageName</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(returnUrl))
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-secondary fw-semibold" style="font-size: 11px; text-transform: uppercase;">
+                                <i class="bi bi-link-45deg me-1 text-secondary"></i> Attempted URL:
+                            </span>
+                            <div class="text-truncate ms-2" style="max-width: 250px;">
+                                <code class="text-danger fw-bold" style="font-size: 11.5px;">@returnUrl</code>
+                            </div>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-secondary fw-semibold" style="font-size: 11px; text-transform: uppercase;">
+                            <i class="bi bi-shield-exclamation me-1 text-danger"></i> Permission Status:
+                        </span>
+                        <span class="badge bg-danger-subtle text-danger fw-bold" style="font-size: 11px;">Access Denied</span>
+                    </div>
+                </div>
+
+                <!-- 10-Second Countdown & Progress Bar -->
+                <div class="p-3 mb-3 rounded-3 text-start shadow-sm" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="d-flex justify-content-between align-items-center mb-1.5">
+                        <span class="fw-semibold text-secondary small d-flex align-items-center" id="modalRedirectLabelContainer">
+                            <span class="spinner-grow spinner-grow-sm text-danger me-2" role="status" style="width: 12px; height: 12px;"></span>
+                            <span id="modalRedirectMessageText">Redirecting to previous page...</span>
+                        </span>
+                        <span class="badge bg-danger text-white px-2.5 py-1 rounded-pill fw-bold" style="font-size: 13px;" id="modalCountdownBadge">
+                            <span id="modalCountdownNumber">10</span>s
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 6px; border-radius: 4px; background-color: #e2e8f0;">
+                        <div id="modalRedirectProgress" class="progress-bar bg-danger progress-bar-striped progress-bar-animated"
+                             role="progressbar" style="width: 100%; transition: width 0.5s linear;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="modal-footer border-0 justify-content-center pt-0 pb-4 px-4 gap-2">
+                <a id="btnModalGoPrevious" href="#" class="btn btn-danger px-4 py-2 fw-semibold shadow-sm d-flex align-items-center justify-content-center" style="border-radius: 8px;">
+                    <i class="bi bi-arrow-left-circle me-1.5"></i> Go Back
+                </a>
+                <a id="btnModalGoDashboard" href="@dashboardUrl" class="btn btn-outline-secondary px-4 py-2 fw-semibold d-flex align-items-center justify-content-center" style="border-radius: 8px;">
+                    <i class="bi bi-speedometer2 me-1.5"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Underlying Page Fallback Card -->
+<div class="container py-5 d-flex justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="card shadow-lg border-0 text-center" style="max-width: 560px; width: 100%; border-radius: 16px; overflow: hidden; background: #ffffff;">
+        <div class="bg-danger py-2" style="background: linear-gradient(135deg, #dc2626, #991b1b) !important;"></div>
+
+        <div class="card-body p-4 p-md-5">
+            <div class="mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle shadow-sm"
+                     style="width: 88px; height: 88px; background: #fee2e2; color: #dc2626; border: 4px solid #fecaca;">
+                    <i class="bi bi-shield-lock-fill" style="font-size: 42px;"></i>
+                </div>
+            </div>
+
+            <span class="badge bg-danger-subtle text-danger fw-semibold px-3 py-1 mb-2 rounded-pill" style="font-size: 13px; border: 1px solid #fecaca;">
+                <i class="bi bi-exclamation-octagon-fill me-1"></i> HTTP 403 • Access Restricted
+            </span>
+            <h3 class="fw-bold text-dark mt-2 mb-2">Access Denied!</h3>
+            <p class="text-secondary fw-semibold mb-1" style="font-size: 15px;">
+                You do not have permission to view this page or module.
+            </p>
+            <p class="text-muted small mb-4">
+                Unauthorized access to this module has been restricted. Please contact your system administrator if you require access.
+            </p>
+
+            <!-- 10-Second Progress Bar & Counter -->
+            <div class="p-3 mb-4 rounded-3 text-start shadow-sm" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold text-secondary small d-flex align-items-center">
+                        <span class="spinner-grow spinner-grow-sm text-danger me-2" role="status"></span>
+                        <span id="pageRedirectMessageText">Redirecting in 10s...</span>
+                    </span>
+                    <span class="badge bg-danger text-white px-2 py-1" style="font-size: 13px;">
+                        <span id="pageCountdownNumber">10</span>s
+                    </span>
+                </div>
+                <div class="progress" style="height: 6px; border-radius: 4px;">
+                    <div id="pageRedirectProgress" class="progress-bar bg-danger progress-bar-striped progress-bar-animated"
+                         role="progressbar" style="width: 100%; transition: width 0.5s linear;"></div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center">
+                <a id="btnPageGoPrevious" href="#" class="btn btn-danger px-4 py-2 fw-semibold shadow-sm d-flex align-items-center justify-content-center">
+                    <i class="bi bi-arrow-left-circle me-2"></i> Go Back
+                </a>
+                <a id="btnPageGoDashboard" href="@dashboardUrl" class="btn btn-outline-secondary px-4 py-2 fw-semibold d-flex align-items-center justify-content-center">
+                    <i class="bi bi-speedometer2 me-2"></i> Dashboard
+                </a>
+            </div>
+
+            <div class="mt-3">
+                <a href="@loginUrl" class="text-muted small text-decoration-none">
+                    <i class="bi bi-box-arrow-right me-1"></i> Switch account / Login with another user
+                </a>
+            </div>
+        </div>
+
+        <div class="card-footer bg-light py-2 px-3 border-top text-muted small">
+            <i class="bi bi-info-circle me-1"></i> If you require access to this module, please contact your System Administrator.
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var rawReferrer = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(referrerUrl));
+        var rawReturnUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(returnUrl));
+        var rawDashboard = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dashboardUrl));
+
+        if (window.resolveUrl && typeof window.resolveUrl === 'function') {
+            rawDashboard = window.resolveUrl(rawDashboard);
+            if (rawReferrer && rawReferrer.indexOf('http') !== 0) {
+                rawReferrer = window.resolveUrl(rawReferrer);
+            }
+        }
+
+        function isForbiddenUrl(url) {
+            if (!url) return true;
+            try {
+                var path = url;
+                if (url.indexOf('://') !== -1) {
+                    var parsed = new URL(url, window.location.origin);
+                    path = parsed.pathname;
+                }
+                if (path.indexOf('/Account/AccessDenied') !== -1 || path.indexOf('/AccessDenied') !== -1) {
+                    return true;
+                }
+                if (rawReturnUrl && rawReturnUrl !== '') {
+                    var retPath = rawReturnUrl;
+                    if (retPath.indexOf('://') !== -1) {
+                        retPath = new URL(retPath, window.location.origin).pathname;
+                    }
+                    if (path.toLowerCase() === retPath.toLowerCase()) {
+                        return true;
+                    }
+                }
+                return false;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        var destination = rawDashboard;
+        var destinationIsPrevious = false;
+
+        if (rawReferrer && rawReferrer.trim() !== '' && !isForbiddenUrl(rawReferrer)) {
+            destination = rawReferrer;
+            destinationIsPrevious = true;
+        } else if (document.referrer && document.referrer.trim() !== '' && !isForbiddenUrl(document.referrer)) {
+            destination = document.referrer;
+            destinationIsPrevious = true;
+        }
+
+        function bindBtn(btnId) {
+            var el = document.getElementById(btnId);
+            if (el) {
+                el.href = destination;
+                el.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    window.location.replace(destination);
+                });
+            }
+        }
+        bindBtn('btnModalGoPrevious');
+        bindBtn('btnPageGoPrevious');
+
+        var modalMsg = document.getElementById('modalRedirectMessageText');
+        var pageMsg = document.getElementById('pageRedirectMessageText');
+        var destText = destinationIsPrevious ? 'Redirecting to previous page...' : 'Redirecting to Dashboard...';
+        if (modalMsg) modalMsg.textContent = destText;
+        if (pageMsg) pageMsg.textContent = destText;
+
+        // 10-Second Countdown Timer
+        var TOTAL_SECONDS = 10;
+        var secondsLeft = TOTAL_SECONDS;
+
+        var modalCountdown = document.getElementById('modalCountdownNumber');
+        var pageCountdown = document.getElementById('pageCountdownNumber');
+        var modalProgress = document.getElementById('modalRedirectProgress');
+        var pageProgress = document.getElementById('pageRedirectProgress');
+
+        // Automatically show the centered modal on page load
+        var modalEl = document.getElementById('pageAccessDeniedModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            var bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            bsModal.show();
+        }
+
+        var interval = setInterval(function () {
+            secondsLeft--;
+            if (modalCountdown) modalCountdown.textContent = secondsLeft;
+            if (pageCountdown) pageCountdown.textContent = secondsLeft;
+
+            var percent = Math.max(0, (secondsLeft / TOTAL_SECONDS) * 100);
+            if (modalProgress) modalProgress.style.width = percent + '%';
+            if (pageProgress) pageProgress.style.width = percent + '%';
+
+            if (secondsLeft <= 0) {
+                clearInterval(interval);
+                window.location.replace(destination);
+            }
+        }, 1000);
+    })();
+</script>

@@ -1,0 +1,1120 @@
+﻿@using GCTL.UI.Core.ViewModels
+@{
+    ViewData["Title"] = "Bill Adjustment Entry (Debit Note & Credit Note)";
+}
+
+<link href="~/css/selectCSS.css" rel="stylesheet" asp-append-version="true" />
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="~/css/custom/custom-datatable.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/toolbars.css" asp-append-version="true" />
+
+<style>
+    /* Stats Grid (5 Cards matching JobBillEntryReport) */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 10px 14px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        border-bottom: 3px solid #0056b3;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        user-select: none;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+    }
+
+    .stat-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 12px;
+        font-size: 1.1rem;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .stat-icon svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        flex-shrink: 0;
+    }
+
+    .stat-info h3 {
+        font-size: 0.72rem;
+        color: #64748b;
+        text-transform: capitalize;
+        margin: 0 0 2px 0;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+    }
+
+    .stat-info p {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #003366;
+        margin: 0;
+        line-height: 1.1;
+    }
+
+    /* Filter Section - One Line Design with responsive support matching JobBillEntryReport */
+    .filter-section {
+        background: white;
+        padding: 8px 14px;
+        border-radius: 10px;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        border: 1px solid #e0e6ed;
+        flex-wrap: wrap;
+    }
+
+    .filter-label {
+        font-weight: 700;
+        color: #003366;
+        font-size: 0.82rem;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex: 1 1 0;
+        min-width: 0 !important;
+    }
+
+    .filter-group label {
+        font-size: 0.76rem;
+        font-weight: 600;
+        white-space: nowrap;
+        color: #475569;
+        margin: 0;
+        flex-shrink: 0;
+    }
+
+    .filter-group input.form-control,
+    .filter-group select.form-select {
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 4px 8px !important;
+        border: 1px solid #e0e6ed !important;
+        border-radius: 6px !important;
+        font-size: 0.78rem !important;
+        outline: none;
+        background-color: #ffffff;
+        color: #334155;
+        height: 31px !important;
+        min-height: 31px !important;
+        line-height: 1.2 !important;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .filter-group input.custom-datepicker,
+    .filter-group input.caiCon,
+    .filter-group input[type="date"] {
+        background-image: url('@Url.Content("~/images/icons/calender.svg")') !important;
+        background-repeat: no-repeat !important;
+        background-position: right 8px center !important;
+        background-size: 15px 15px !important;
+        padding-right: 28px !important;
+        cursor: pointer;
+    }
+
+    .filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    .btn-preview-rep,
+    .btn-export-rep {
+        border: none;
+        padding: 4px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.78rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 31px;
+        min-width: 82px;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+
+    .btn-preview-rep {
+        background: #0056b3;
+        color: white;
+    }
+
+    .btn-preview-rep:hover {
+        background: #003d80;
+        box-shadow: 0 4px 10px rgba(0, 86, 179, 0.3);
+    }
+
+    .btn-export-rep {
+        background: #2e7d32;
+        color: white;
+    }
+
+    .btn-export-rep:hover {
+        background: #1b5e20;
+        box-shadow: 0 4px 10px rgba(46, 125, 50, 0.3);
+    }
+
+    .job-grid-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        border: 1px solid #e0e6ed;
+        padding: 10px 12px;
+    }
+
+    @@media (max-width: 1399px) {
+        .stats-grid {
+            gap: 8px;
+        }
+        .stat-card {
+            padding: 8px 10px;
+        }
+        .filter-section {
+            gap: 6px;
+        }
+    }
+
+    @@media (max-width: 1199px) {
+        .stats-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        .filter-section {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .filter-label {
+            grid-column: 1 / -1;
+        }
+        .filter-actions {
+            grid-column: 1 / -1;
+            margin-left: 0;
+            justify-content: flex-end;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+        .filter-section {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .filter-group {
+            width: 100% !important;
+        }
+    }
+
+    /* Mockup Theme Classes & Entry Layout */
+    .card {
+        background: #fff;
+        border: 1px solid #dde4ea;
+        border-radius: 10px;
+        box-shadow: 0 1px 2px rgba(16,40,56,.06), 0 4px 14px rgba(16,40,56,.05);
+        margin-bottom: 14px;
+    }
+    .card > .card-h {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 16px;
+        border-bottom: 1px solid #dde4ea;
+        font-weight: 700;
+        color: #003366;
+        background: linear-gradient(#fff, #f8fbfb);
+        border-radius: 10px 10px 0 0;
+    }
+    .card > .card-b {
+        padding: 14px 16px;
+    }
+    label.f {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: #64748b;
+        font-weight: 600;
+    }
+    label.f .f-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+    label.f .req,
+    .req,
+    .required-star {
+        color: #dc3545 !important;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+    label.f .req::after,
+    .req::after,
+    label.f .req::before,
+    .req::before {
+        content: none !important;
+        display: none !important;
+    }
+    .grid {
+        display: grid;
+        gap: 12px;
+    }
+    .g4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .empty {
+        padding: 24px;
+        text-align: center;
+        color: #64748b;
+    }
+
+    /* Entry Layout: 75% first column, 25% second column with gap in mind */
+    .entry-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+    }
+    .entry-layout > .col {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    .sticky {
+        position: sticky;
+        top: 10px;
+    }
+    .seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .seg input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .seg label {
+        border: 1.5px solid #dde4ea;
+        border-radius: 9px;
+        padding: 9px 12px;
+        cursor: pointer;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-weight: 700;
+        transition: all 0.2s;
+    }
+    .seg label small {
+        font-weight: 500;
+        color: #64748b;
+        font-size: 11.5px;
+    }
+    .seg input:checked + label {
+        border-color: #0056b3;
+        background: #f0f7ff;
+        box-shadow: inset 0 0 0 1px #0056b3;
+    }
+    .billsearch {
+        display: flex;
+        gap: 6px;
+    }
+    .billsearch input {
+        flex: 1 1 auto;
+    }
+    .info {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .info > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        min-width: 0;
+        padding: 6px 10px;
+        background: #f8fafc;
+        border-radius: 6px;
+        border: 1px solid #eef2f6;
+    }
+    .info span {
+        display: block;
+        font-size: 11px;
+        color: #64748b;
+        font-weight: 600;
+        text-transform: none; /* Title case: Current instead of CURRENT */
+        letter-spacing: .2px;
+        margin-bottom: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.25;
+    }
+    .info b {
+        display: block;
+        font-weight: 600;
+        font-size: 12.5px;
+        overflow-wrap: anywhere;
+        color: #0f1b33;
+        line-height: 1.35;
+    }
+    .info .wide {
+        grid-column: span 2;
+    }
+    .info .span-cust {
+        grid-column: span 2;
+    }
+    .info .span-addr {
+        grid-column: span 3;
+    }
+    .info .full {
+        grid-column: 1 / -1;
+    }
+    #billInfoChevron.rotated {
+        transform: rotate(180deg);
+    }
+    details > summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #003366;
+        padding: 11px 16px;
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+    }
+    details > summary::after {
+        content: "▾";
+        color: #64748b;
+    }
+    details[open] > summary::after {
+        content: "▴";
+    }
+    details > .card-b {
+        border-top: 1px solid #dde4ea;
+        padding: 16px 18px;
+    }
+    .bighint {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #f1f5f7;
+        border: 1px dashed #b9c6cf;
+        font-weight: 700;
+        margin-top: 10px;
+    }
+    .bighint.dn {
+        background: #fff1e8;
+        border-color: #f2b894;
+        color: #c2410c;
+    }
+    .bighint.cn {
+        background: #e8f7ee;
+        border-color: #9bd6b0;
+        color: #15803d;
+    }
+    .bighint .amt {
+        margin-left: auto;
+        font-size: 18px;
+    }
+    .sumlist {
+        display: grid;
+        gap: 7px;
+    }
+    .sumlist div {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12.5px;
+    }
+    .sumlist .tot {
+        border-top: 2px solid #dde4ea;
+        padding-top: 8px;
+        margin-top: 2px;
+        font-size: 15px;
+        font-weight: 800;
+        color: #003366;
+    }
+    .sumlist .dn b {
+        color: #c2410c;
+    }
+    .sumlist .cn b {
+        color: #15803d;
+    }
+    .jv {
+        border: 1px solid #dde4ea;
+        border-radius: 9px;
+        margin-bottom: 10px;
+        overflow: hidden;
+    }
+    .jv-h {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7px 10px;
+        background: #f4f8f9;
+        font-weight: 700;
+        font-size: 12.5px;
+    }
+    .jv table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+    }
+    .jv td, .jv th {
+        padding: 5px 10px;
+        border-top: 1px solid #edf1f4;
+        text-align: left;
+    }
+    .jv th {
+        background: #fafcfc;
+        color: #64748b;
+        font-size: 11px;
+        text-transform: none; /* Title case */
+    }
+    .jv td.num, .jv th.num {
+        text-align: right;
+    }
+    .jv tfoot td {
+        font-weight: 800;
+        background: #fafcfc;
+    }
+    .note {
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.45;
+        margin: 0;
+    }
+    .col {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    .narr {
+        padding: 8px 10px;
+        border-top: 1px dashed #dde4ea;
+        background: #fffdf6;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+    .jv-m {
+        padding: 5px 10px;
+        font-size: 11.5px;
+        color: #64748b;
+        background: #fafcfc;
+        border-top: 1px solid #edf1f4;
+    }
+    .addrow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 170px auto;
+        gap: 10px;
+        align-items: end;
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px dashed #dde4ea;
+    }
+
+    table.tbl {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    table.tbl th {
+        background: #e8f4f8;
+        color: #003366;
+        font-size: 11.5px;
+        text-transform: none; /* Title case: Current instead of CURRENT */
+        letter-spacing: .2px;
+        text-align: left;
+        padding: 9px 10px;
+        border-bottom: 2px solid #c7e0de;
+    }
+    .tbl td {
+        padding: 9px 10px;
+        border-bottom: 1px solid #edf1f4;
+        vertical-align: middle;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+    }
+    .tbl tbody tr:hover {
+        background: #f7fbfb;
+    }
+    .tbl td small {
+        display: block;
+        color: #64748b;
+        font-size: 11.5px;
+        margin-top: 1px;
+    }
+    .tbl th.num, .tbl td.num {
+        text-align: right;
+    }
+    .tbl td.c, .tbl th.c {
+        text-align: center;
+    }
+
+    /* Grids header and labels title-casing override (e.g. Current instead of CURRENT) */
+    #bill-adjustment-grid th, 
+    table.dataTable th, 
+    .job-grid-card th,
+    .tbl th,
+    .jv th,
+    #view-dash th,
+    #view-entry th,
+    #view-dash label,
+    #view-entry label,
+    .kpi-label,
+    .info span {
+        text-transform: none !important;
+    }
+
+    /* Badges */
+    .badge-dn, .b-dn { background-color: #fff1e8; color: #c2410c; border: 1px solid #ffbdad; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+    .badge-cn, .b-cn { background-color: #e8f7ee; color: #15803d; border: 1px solid #abf5d1; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+    .badge-both, .b-both { background-color: #e8efff; color: #1d4ed8; border: 1px solid #c0b6f2; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+    .badge-none, .b-none { background-color: #f1f5f7; color: #64748b; border: 1px solid #dfe1e6; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+
+    @@media (max-width: 1399px) {
+        .info {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .info .span-cust {
+            grid-column: span 2;
+        }
+        .info .span-addr {
+            grid-column: span 2;
+        }
+    }
+
+    @@media (max-width: 1023px) {
+        .entry-layout {
+            grid-template-columns: 1fr;
+        }
+        .sticky {
+            position: static;
+        }
+        .info {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .info .span-cust,
+        .info .span-addr,
+        .info .wide {
+            grid-column: 1 / -1;
+        }
+        .g4 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 767px) {
+        .g4, .info, .seg, .addrow {
+            grid-template-columns: 1fr;
+        }
+        .info .span-cust,
+        .info .span-addr,
+        .info .wide,
+        .info .full {
+            grid-column: 1 / -1;
+        }
+    }
+
+    /* Page Head / Mockup Toolbar style */
+    .page-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+    }
+    .page-head h1 {
+        font-size: 21px;
+        font-weight: 700;
+        color: #003366;
+        margin: 0;
+    }
+    .page-head p {
+        margin: 2px 0 0;
+        color: #64748b;
+        font-size: 13px;
+    }
+    .btn-new-adj {
+        background: #0056b3;
+        border-color: #0056b3;
+        color: #fff;
+        font-weight: 600;
+        padding: 7px 16px;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+    .btn-new-adj:hover {
+        background: #003d80;
+        border-color: #003d80;
+        color: #fff;
+        box-shadow: 0 4px 10px rgba(0, 86, 179, 0.3);
+    }
+</style>
+
+<div class="container-fluid p-0">
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 1: DASHBOARD -->
+    <!-- ========================================================================= -->
+    <div id="view-dash">
+
+        <!-- Dashboard Header / Toolbar (Mockup Style) -->
+        <div class="page-head">
+            <div>
+                <h1>Bill Adjustment Entry</h1>
+                <p>Dashboard – bills with Debit Note / Credit Note adjustments</p>
+            </div>
+            <button type="button" class="btn btn-new-adj" onclick="openEntry()">
+                <i class="fas fa-plus me-1"></i> New Adjustment
+            </button>
+        </div>
+
+        <!-- Top 5 KPI Cards (Exact JobBillEntryReport style) -->
+        <div class="stats-grid">
+            <!-- 1. Total Bills -->
+            <div class="stat-card" style="border-color: #0056b3;">
+                <div class="stat-icon" style="background: #0056b3;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"></path>
+                        <path d="M19 17V5a2 2 0 0 0-2-2H4"></path>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>Total Bills</h3>
+                    <p id="kpiTotal">0</p>
+                </div>
+            </div>
+
+            <!-- 2. Adjusted Bills -->
+            <div class="stat-card" style="border-color: #00838f;">
+                <div class="stat-icon" style="background: #00838f;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>Adjusted Bills</h3>
+                    <p id="kpiAdjusted">0</p>
+                </div>
+            </div>
+
+            <!-- 3. Debit Notes (Dr) -->
+            <div class="stat-card" style="border-color: #c62828;">
+                <div class="stat-icon" style="background: #c62828;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                        <polyline points="17 6 23 6 23 12"></polyline>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>Debit Notes (Dr)</h3>
+                    <p id="kpiDn">0.00</p>
+                </div>
+            </div>
+
+            <!-- 4. Credit Notes (Cr) -->
+            <div class="stat-card" style="border-color: #2e7d32;">
+                <div class="stat-icon" style="background: #2e7d32;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline>
+                        <polyline points="17 18 23 18 23 12"></polyline>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>Credit Notes (Cr)</h3>
+                    <p id="kpiCn">0.00</p>
+                </div>
+            </div>
+
+            <!-- 5. Net Adjustment -->
+            <div class="stat-card" style="border-color: #9c27b0;">
+                <div class="stat-icon" style="background: #9c27b0;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="1" x2="12" y2="23"></line>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <h3>Net Adjustment</h3>
+                    <p id="kpiNet">0.00</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bar (One Line Design like JobBillEntryReport) -->
+        <div class="filter-section">
+            <span class="filter-label"><i class="fas fa-filter text-primary"></i> Filter By:</span>
+
+            <!-- From Date -->
+            <div class="filter-group">
+                <label for="fFrom">From</label>
+                <input type="text" id="fFrom" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off" value="@DateTime.Now.AddMonths(-3).ToString("dd/MM/yyyy")" />
+            </div>
+
+            <!-- To Date -->
+            <div class="filter-group">
+                <label for="fTo">To</label>
+                <input type="text" id="fTo" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off" value="@DateTime.Now.ToString("dd/MM/yyyy")" />
+            </div>
+
+            <!-- Quick Range -->
+            <div class="filter-group">
+                <select id="fQuickRange" class="form-select form-select-sm" onchange="onQuickRangeChange(this.value)">
+                    <option value="" disabled>-- Quick Range --</option>
+                    <option value="3m" selected>Last 3 Months</option>
+                    <option value="today">Today</option>
+                    <option value="7d">Last 7 Days</option>
+                    <option value="30d">Last 30 Days</option>
+                    <option value="this_month">This Month</option>
+                    <option value="last_month">Last Month</option>
+                    <option value="6m">Last 6 Months</option>
+                    <option value="1y">Last 1 Year</option>
+                </select>
+            </div>
+
+            <!-- Branch -->
+            <div class="filter-group">
+                <select id="fBranch" class="form-select form-select-sm">
+                    <option value="">All Branches</option>
+                </select>
+            </div>
+
+            <!-- Shipment Mode -->
+            <div class="filter-group">
+                <select id="fMode" class="form-select form-select-sm">
+                    <option value="">All Modes</option>
+                </select>
+            </div>
+
+            <!-- Customer -->
+            <div class="filter-group">
+                <select id="fCust" class="form-select form-select-sm">
+                    <option value="">All Customers</option>
+                </select>
+            </div>
+
+            <!-- Actions: Reset and Export Dropdown -->
+            <div class="filter-actions">
+                <button type="button" class="btn-preview-rep" onclick="resetFilters()" style="background: #64748b;" title="Reset Filters">
+                    <i class="fas fa-undo"></i> Reset
+                </button>
+                <div class="dropdown d-inline-block">
+                    <button class="btn-preview-rep dropdown-toggle" type="button" id="exportMenuBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-file-export me-1"></i> Export ▾
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="exportMenuBtn" style="font-size: 13px;">
+                        <li><a class="dropdown-item py-1" href="javascript:void(0)" onclick="exportReport('preview')"><i class="fas fa-print text-primary me-2"></i> Print / Preview</a></li>
+                        <li><a class="dropdown-item py-1" href="javascript:void(0)" onclick="exportReport('pdf')"><i class="fas fa-file-pdf text-danger me-2"></i> PDF</a></li>
+                        <li><a class="dropdown-item py-1" href="javascript:void(0)" onclick="exportReport('excel')"><i class="fas fa-file-excel text-success me-2"></i> Excel</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- CustomGrid Table Container (matching JobBillEntryReport) -->
+        <div class="job-grid-card mb-3">
+            @await Html.PartialAsync("_CustomGrid", new GridModel
+            {
+                GridId = "bill-adjustment-grid",
+                AjaxUrl = "/BillAdjustment/GetDashboardData",
+                AjaxMethod = "GET",
+                ServerSide = false,
+                ShowCheckbox = false,
+                ShowRowNumbers = false,
+                ShowSearchBox = true,
+                ShowPagination = true,
+                Striped = true,
+                Hover = true,
+                Compact = true,
+                DefaultSortColumn = "billNo",
+                DefaultSortDirection = "desc",
+                Columns = new List<GridColumn>
+                {
+                    new() { Data = "billNo", Header = "Bill No / Date", Width = "14%", RenderFn = "renderBillCell", Align = "left" },
+                    new() { Data = "jobNo", Header = "Job No / Mode", Width = "15%", RenderFn = "renderJobCell", Align = "left" },
+                    new() { Data = "customerName", Header = "Customer / Branch", Width = "22%", RenderFn = "renderCustomerCell", Align = "left" },
+                    new() { Data = "billAmount", Header = "Bill Amount", Width = "11%", RenderFn = "formatCurrency", Align = "right", TabularNumber = true },
+                    new() { Data = "adjustedNet", Header = "Adjusted (±)", Width = "11%", RenderFn = "renderAdjustedCell", Align = "right", TabularNumber = true },
+                    new() { Data = "currentAmount", Header = "Current Amount", Width = "11%", RenderFn = "formatCurrency", Align = "right", TabularNumber = true },
+                    new() { Data = "status", Header = "Status", Width = "10%", RenderFn = "renderStatusBadge", Align = "center" },
+                    new() { Data = "billNo", Header = "Action", Width = "6%", RenderFn = "renderActionBtn", Align = "center", Sortable = false }
+                }
+            })
+        </div>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 2: ENTRY VIEW -->
+    <!-- ========================================================================= -->
+    <div id="view-entry" class="hidden" style="display: none;">
+
+        <!-- Entry Header / Toolbar (Mockup Style) -->
+        <div class="page-head">
+            <div>
+                <h1>Bill Adjustment Entry</h1>
+                <p>Adjust a bill with Debit Note / Credit Note – single screen</p>
+            </div>
+            <div class="toolbar d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-primary" id="btnSaveAdjustment" style="background: #0056b3; border-color: #0056b3; font-weight: 600; padding: 7px 16px; border-radius: 8px;">
+                    <i class="fas fa-save me-1"></i> Save
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="btnClearEntry" style="font-weight: 600; padding: 7px 14px; border-radius: 8px; background: #fff;">
+                    <i class="fas fa-undo me-1"></i> Clear
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="btnPrintEntry" style="font-weight: 600; padding: 7px 14px; border-radius: 8px; background: #fff;">
+                    <i class="fas fa-print me-1"></i> Print
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="showView('dash')" style="font-weight: 600; padding: 7px 14px; border-radius: 8px; background: #fff;">
+                    <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+                </button>
+            </div>
+        </div>
+
+        <div class="entry-layout">
+            <div class="col">
+
+                <!-- 1 · Adjustment Header -->
+                <div class="card">
+                    <div class="card-h">1 · Adjustment Header</div>
+                    <div class="card-b">
+                        <div class="seg" style="margin-bottom: 14px;">
+                            <input type="radio" name="amode" id="mWhole" value="whole" />
+                            <label for="mWhole">
+                                Entire Bill
+                                <small>Net total up → Debit Note · down → Credit Note (single journal)</small>
+                            </label>
+                            <input type="radio" name="amode" id="mHead" value="head" checked />
+                            <label for="mHead">
+                                Specific Heads
+                                <small>Increased heads → Debit Note · decreased → Credit Note (up to two journals)</small>
+                            </label>
+                        </div>
+                        <div class="grid g4">
+                            <label class="f">
+                                <span class="f-title">Adjustment No</span>
+                                <input type="text" class="form-control form-control-sm bg-light" id="adjNo" readonly value="@("ADJ_" + DateTime.Now.ToString("MMyy") + "_000001")" />
+                            </label>
+                            <label class="f">
+                                <span class="f-title">Adjustment Date <span class="req">*</span></span>
+                                <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="adjDate" placeholder="DD/MM/YYYY" />
+                            </label>
+                            <label class="f" style="grid-column: span 2;">
+                                <span class="f-title">Bill No <span class="req">*</span></span>
+                                <div class="billsearch">
+                                    <input type="text" class="form-control form-control-sm" id="billNo" list="billList" placeholder="Type or pick e.g. SLSL_0033109" autocomplete="off" />
+                                    <button class="btn btn-sm btn-primary" type="button" id="btnLoadBill" onclick="loadBill()" style="background: #0056b3; border-color: #0056b3; min-width: 70px;">Load</button>
+                                </div>
+                                <datalist id="billList"></datalist>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2 · Bill Information -->
+                <div class="card" id="pickHint">
+                    <div class="card-b empty">
+                        Choose the adjustment mode above, enter a Bill No and press <b>Load</b> to see Bill Information, the adjustment heads, and Expenses in Detail.
+                    </div>
+                </div>
+                <div class="card bp hidden" id="billInfoCard" style="display: none;">
+                    <div class="card-h d-flex justify-content-between align-items-center" style="cursor: pointer;" onclick="toggleBillInfo()">
+                        <span>2 · Bill Information</span>
+                        <button type="button" 
+                                class="btn btn-sm btn-link text-decoration-none p-0 text-muted d-inline-flex align-items-center gap-1"
+                                id="btnToggleBillInfo"
+                                aria-expanded="false"
+                                aria-controls="billInfoBody"
+                                onclick="event.stopPropagation(); toggleBillInfo();"
+                                title="Expand or collapse Bill Information">
+                            <span id="billInfoToggleText" style="font-size: 11.5px; font-weight: 600; color: #64748b;">Show</span>
+                            <i class="fas fa-chevron-down" id="billInfoChevron" style="font-size: 11px; color: #64748b; transition: transform 0.25s ease;"></i>
+                        </button>
+                    </div>
+                    <div class="card-b" id="billInfoBody" style="display: none;">
+                        <div id="billInfo" class="muted">No bill loaded. Enter a Bill No above and press Load.</div>
+                    </div>
+                </div>
+
+                <!-- 3 · Adjustment -->
+                <div class="card bp hidden" id="linesCard" style="display: none;">
+                    <div class="card-h">
+                        <span id="linesTitle">3 · Adjustment</span>
+                        <span id="linesTag"></span>
+                    </div>
+                    <div class="card-b" id="linesBody">
+                        <div class="empty">Load a bill to begin.</div>
+                    </div>
+                </div>
+
+                <!-- 3.1 · ITC, CV & VAT Current Accounts -->
+                <div class="card bp hidden" id="fieldsCard" style="display: none;">
+                    <div class="card-h">
+                        <span><span id="fieldsNo">3.1</span> · ITC, CV &amp; VAT Current Accounts</span>
+                        <span class="badge badge-both">Debit / Credit Note</span>
+                    </div>
+                    <div class="card-b" id="fieldsBody"></div>
+                </div>
+
+                <!-- 3.2 · Custom Handling Charge (Entire Bill Mode) -->
+                <div class="card bp hidden" id="chcCard" style="display: none;">
+                    <div class="card-h">
+                        <span><span id="chcNo">3.2</span> · Custom Handling Charge</span>
+                        <span class="badge badge-both">Debit / Credit Note</span>
+                    </div>
+                    <div class="card-b" id="chcBody"></div>
+                </div>
+
+                <!-- 3.3 · Expenses in Detail -->
+                <div class="card bp hidden" id="expCard" style="display: none;">
+                    <div class="card-h">
+                        <span><span id="expNo">3.3</span> · Expenses in Detail</span>
+                        <span class="badge badge-both">Debit Note &amp; Credit Note</span>
+                    </div>
+                    <div class="card-b" id="expBody"></div>
+                </div>
+
+                <!-- 4 · Reason -->
+                <div class="card bp hidden" id="reasonCard" style="display: none;">
+                    <div class="card-h">4 · Reason</div>
+                    <div class="card-b">
+                        <label class="f">
+                            <span class="f-title">Notes / Reason for Adjustment <span class="req">*</span></span>
+                            <textarea class="form-control form-control-sm" id="reason" rows="2" placeholder="e.g. Duty &amp; Tax revised after assessment by customs"></textarea>
+                        </label>
+                        <div class="text-muted mt-2 small" style="font-size: 11.5px;">
+                            Creation Date: <b id="createdLbl">—</b> &nbsp;·&nbsp; Last Update: <b id="updatedLbl">—</b>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Sticky Summary & Provisional Journal Vouchers -->
+            <aside class="sticky">
+                <div class="card">
+                    <div class="card-h">Summary</div>
+                    <div class="card-b">
+                        <div class="sumlist" id="summary">
+                            <span class="text-muted small">No bill loaded.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-h">Journal Preview</div>
+                    <div class="card-b">
+                        <div id="journals">
+                            <span class="text-muted small">Nothing to post yet.</span>
+                        </div>
+                        <p class="note mt-2">
+                            Debit Note: Dr Customer receivable / Cr adjusted head(s). Credit Note: Dr adjusted head(s) / Cr Customer receivable. Voucher numbers are generated on save.
+                        </p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- History of Previous Adjustments Card (matching _CustomGrid) -->
+        <div class="card bp mt-3" id="prevAdjustmentsCard" style="display: none;">
+            <div class="card-h">
+                <span>Previous Adjustments on this Bill <span class="badge bg-secondary small ms-1" id="histCount"></span></span>
+            </div>
+            <div class="card-b p-2">
+                @await Html.PartialAsync("_CustomGrid", new GridModel
+                {
+                    GridId = "prev-adjustment-grid",
+                    CardWrapper = false,
+                    CustomGridWrapper = true,
+                    ShowSearchBox = false,
+                    ShowPagination = false,
+                    Striped = true,
+                    Hover = true,
+                    Compact = true,
+                    Columns = new List<GridColumn>
+                    {
+                        new() { Data = "adjNo", Header = "Adj. No", Width = "14%", RenderFn = "renderHistAdjNo", Align = "left" },
+                        new() { Data = "date", Header = "Date", Width = "10%", RenderFn = "renderHistDate", Align = "center" },
+                        new() { Data = "mode", Header = "Mode", Width = "12%", RenderFn = "renderHistMode", Align = "center" },
+                        new() { Data = "type", Header = "Type", Width = "8%", RenderFn = "renderHistType", Align = "center" },
+                        new() { Data = "dn", Header = "Debit Note", Width = "11%", RenderFn = "renderHistDn", Align = "right", TabularNumber = true },
+                        new() { Data = "cn", Header = "Credit Note", Width = "11%", RenderFn = "renderHistCn", Align = "right", TabularNumber = true },
+                        new() { Data = "reason", Header = "Reason / Vouchers", Width = "22%", RenderFn = "renderHistReason", Align = "left" },
+                        new() { Data = "net", Header = "Net", Width = "8%", RenderFn = "renderHistNet", Align = "right", TabularNumber = true },
+                        new() { Data = "actions", Header = "Action", Width = "5%", RenderFn = "renderHistAction", Align = "center", Sortable = false }
+                    }
+                })
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Bootstrap 5 Print / Preview Modal -->
+<div class="modal fade" id="modal" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content shadow border-0">
+            <div class="modal-header bg-light py-2 px-3">
+                <h6 class="modal-title fw-bold text-dark m-0" id="modalLabel">
+                    <i class="bi bi-printer me-1 text-primary"></i> Print Preview &amp; Export
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3" id="modalBody"></div>
+            <div class="modal-footer bg-light py-2 px-3">
+                <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> Print
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.INITIAL_CHC_HEADS = @Html.Raw(ViewBag.ChcHeadsJson ?? "[]");
+    </script>
+    <script src="~/js/pages/freight/billAdjustment.js" asp-append-version="true"></script>
+}

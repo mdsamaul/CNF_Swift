@@ -1,0 +1,29 @@
+using GCTL.Core.ViewModels.CoreBankAccountInformations;
+using GCTL.Core.ViewModels.DeleteHistories;
+using GCTL.Data.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace GCTL.Service.CoreBankAccountInformations
+{
+    public interface ICoreBankAccountInformationService
+    {
+        Task<List<CoreBankAccountInformationSetupViewModel>> GetAllAsync();
+        Task<CoreBankAccountInformationSetupViewModel> GetByIdAsync(string code);
+
+        Task<bool> SaveAsync(CoreBankAccountInformationSetupViewModel entityVM, string CompanyCode);
+        Task<bool> UpdateAsync(CoreBankAccountInformationSetupViewModel entityVM);
+        CoreBankAccountInformation GetLeaveType(string code);
+        bool DeleteLeaveType(string id);
+        Task<(bool succses, string messege)> DeleteTab(List<string> ids, DeleteHistoryViewModel model);
+
+        Task<string> GenerateNexCode();
+        Task<bool> IsExistByCodeAsync(string code);
+        Task<bool> IsExistAsync(string name);
+        Task<bool> IsExistAsync(string accountName, string typeCode, string accountNo, string bankId, string branchId);
+        Task<bool> PagePermissionAsync(string accessCode);
+        Task<bool> SavePermissionAsync(string accessCode);
+        Task<bool> UpdatePermissionAsync(string accessCode);
+        Task<bool> DeletePermissionAsync(string accessCode);
+    }
+}
