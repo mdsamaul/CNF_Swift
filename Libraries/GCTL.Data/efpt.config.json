@@ -27,10 +27,6 @@
          "ObjectType": 0
       },
       {
-         "Name": "[dbo].[Acc_Company_Opening_Balance_Old_Backup]",
-         "ObjectType": 0
-      },
-      {
          "Name": "[dbo].[Acc_ControlLedger]",
          "ObjectType": 0
       },
@@ -139,6 +135,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[CA_Def_Currency_Rates]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[CF_AdjustJobCancellServiceType]",
          "ObjectType": 0
       },
@@ -172,6 +172,10 @@
       },
       {
          "Name": "[dbo].[CF_DailyJobUpdateEntry]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_Def_CustomerPrefix]",
          "ObjectType": 0
       },
       {
@@ -224,6 +228,10 @@
       },
       {
          "Name": "[dbo].[CF_ShipmentStatus]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_TransportServiceLedgerSetup]",
          "ObjectType": 0
       },
       {
@@ -495,6 +503,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[Migration_Log]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[NoticeDocumentFile]",
          "ObjectType": 0
       },
@@ -548,6 +560,10 @@
       },
       {
          "Name": "[dbo].[Sales_Def_ImporterInfo]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[Sales_Def_OFRPrefix]",
          "ObjectType": 0
       },
       {
