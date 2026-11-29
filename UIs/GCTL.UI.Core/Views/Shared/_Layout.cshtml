@@ -486,14 +486,14 @@
 
                     if (idleDuration >= IDLE_TIMEOUT_MS) {
                         // User walked away from PC: Heartbeat stops, redirect immediately to login
-                        window.location.href = window.resolveUrl('/Account/Login?reason=idle');
+                        window.location.href = window.resolveUrl('~/Account/Login?reason=idle');
                         return;
                     }
 
                     // Only send heartbeat if user actually had activity in the last 2 minutes and tab is visible
                     if (hadRecentActivity && document.visibilityState === 'visible') {
                         hadRecentActivity = false; // reset for next 2-minute cycle
-                        fetch('/Account/Heartbeat', {
+                        fetch('~/Account/Heartbeat', {
                             method: 'POST',
                             headers: { 'X-Requested-With': 'XMLHttpRequest' }
                         }).catch(function () { });

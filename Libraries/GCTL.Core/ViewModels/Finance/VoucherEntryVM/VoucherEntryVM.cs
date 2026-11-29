@@ -18,6 +18,8 @@ namespace GCTL.Core.ViewModels.Finance.VoucherEntryVM
         public string VoucherType_Code { get; set; } = string.Empty;
 
         public string? VoucherTypeName { get; set; }
+        public string? VoucherTypeShortName { get; set; }
+        public string? VoucherTypeFullName { get; set; }
 
         [Required(ErrorMessage = "Voucher Date is required.")]
         [Display(Name = "Voucher Date")]
@@ -50,6 +52,17 @@ namespace GCTL.Core.ViewModels.Finance.VoucherEntryVM
 
         [MaxLength(50, ErrorMessage = "Invoice No cannot exceed 50 characters.")]
         public string? InvoiceNo { get; set; }
+
+        [MaxLength(50)]
+        [Display(Name = "Job No")]
+        public string? JobNo { get; set; }
+
+        [Display(Name = "Entry Date")]
+        public DateTime? EntryDate { get; set; }
+        public string? EntryDateFormatted => EntryDate?.ToString("dd/MM/yyyy");
+
+        [Display(Name = "Is Checked")]
+        public string? IsChecked { get; set; } = "N"; // "Y", "N", "R"
 
         [Required(ErrorMessage = "Narration is required.")]
         [MaxLength(500, ErrorMessage = "Narration cannot exceed 500 characters.")]
