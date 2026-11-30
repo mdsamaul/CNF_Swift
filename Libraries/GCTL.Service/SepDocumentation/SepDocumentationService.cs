@@ -21,6 +21,7 @@ namespace GCTL.Service.SepDocumentation
         private readonly IGenericRepository<CfDefExpenseType> _shipmentModeRepository;
         private readonly IGenericRepository<SepDocumentInfo> _documentInfoRepository;
         private readonly IGenericRepository<SalesDefPortName>? _portNameRepository;
+        private readonly IGenericRepository<CoreBranch>? _branchRepository;
         private readonly IDeleteHistoryService _deleteHistoryService;
 
         public SepDocumentationService(
@@ -30,7 +31,8 @@ namespace GCTL.Service.SepDocumentation
             IGenericRepository<CfDefExpenseType> shipmentModeRepository,
             IGenericRepository<SepDocumentInfo> documentInfoRepository,
             IDeleteHistoryService deleteHistoryService,
-            IGenericRepository<SalesDefPortName>? portNameRepository = null
+            IGenericRepository<SalesDefPortName>? portNameRepository = null,
+            IGenericRepository<CoreBranch>? branchRepository = null
             )
         {
             _customerRepository = customerRepository;
@@ -40,6 +42,7 @@ namespace GCTL.Service.SepDocumentation
             _documentInfoRepository = documentInfoRepository;
             _deleteHistoryService = deleteHistoryService;
             _portNameRepository = portNameRepository;
+            _branchRepository = branchRepository;
         }
 
         public static string NormalizeStatus(string? raw)
@@ -719,6 +722,21 @@ namespace GCTL.Service.SepDocumentation
                 BEDate = h.Bedate,
                 ActualDeliveryDate = h.Ata,
 
+                // Operational & Service Type Dynamic Fields
+                IsTransportExpenses = h.IsTransportExpenses,
+                ExpenseTypeIdTransport = h.ExpenseTypeIdTransport,
+                ShipmentModelId = h.ShipmentModelId,
+                ContainerLoadingTypeId = h.ContainerLoadingTypeId,
+                Etb = h.Etb,
+                Atb = h.Atb,
+                DateOfClearence = h.DateOfClearence,
+                UnStuffingLocationDate = h.UnStuffingLocationDate,
+                UndertakingNo = h.UndertakingNo,
+                PONo = h.Pono,
+                ConsoleNo = h.ConsoleNo,
+                DocumentTypeId = h.DocumentTypeId,
+                SupplierId = h.SupplierId,
+
                 // sea
                 FinalIgmRecDate = h.FinalIgmRecDate,
                 ShipArrivedDate = h.Shiparriveddate,
@@ -728,6 +746,27 @@ namespace GCTL.Service.SepDocumentation
                 // air
                 FlightArrivalDate = h.Atb,
                 ArrivalNoticeDate = h.ArrivalNoticeDate,
+
+                // Freight Forwarding Fields
+                FfshipperCode = h.FfshipperCode,
+                FfconsigneeCodeImporter = h.FfconsigneeCodeImporter,
+                FfconsigneeCodeExporter = h.FfconsigneeCodeExporter,
+                FfnotifyPartyCode = h.FfnotifyPartyCode,
+                FffrieightTermsCode = h.FffrieightTermsCode,
+                Ffpolcode = h.Ffpolcode,
+                Ffpodcode = h.Ffpodcode,
+                FfpodeliverCode = h.FfpodeliverCode,
+                FfgrossWeight = h.FfgrossWeight,
+                FfgrossWeightUnit = h.FfgrossWeightUnit,
+                Ffcbm = h.Ffcbm,
+                Ffmawb = h.Ffmawb,
+                Ffhawb = h.Ffhawb,
+                Ffhawbdate = h.Ffhawbdate,
+                FfdepartureDate = h.FfdepartureDate,
+                FfarrivalDate = h.FfarrivalDate,
+                Ffcommodity = h.Ffcommodity,
+                FfcarrierName = h.FfcarrierName,
+                Ffetd = h.Ffetd,
 
                 CreatedAt = h.Ldate,
                 UpdatedAt = h.ModifyDate
@@ -1264,8 +1303,15 @@ namespace GCTL.Service.SepDocumentation
                 entity.FinalIgmRecDate = model.FinalIgmRecDate;
                 entity.DocsBankSignDate = model.DocsBankSignDate;
                 entity.ArrivalNoticeDate = model.ArrivalNoticeDate;
-                entity.DateOfClearence = model.ActualDeliveryDate;
-                entity.Dischargedate = model.UnstuffDischargeDate;
+                entity.DateOfClearence = model.DateOfClearence ?? model.ActualDeliveryDate;
+                entity.Dischargedate = model.UnstuffDischargeDate ?? model.UnStuffingLocationDate;
+                if (model.UnStuffingLocationDate.HasValue) entity.UnStuffingLocationDate = model.UnStuffingLocationDate;
+                if (model.Etb.HasValue) entity.Etb = model.Etb;
+                if (model.Atb.HasValue) entity.Atb = model.Atb;
+                entity.IsTransportExpenses = model.IsTransportExpenses ?? "No";
+                entity.ExpenseTypeIdTransport = model.ExpenseTypeIdTransport ?? string.Empty;
+                entity.ShipmentModelId = model.ShipmentModelId ?? model.ShipmentModel ?? string.Empty;
+                entity.ContainerLoadingTypeId = model.ContainerLoadingTypeId ?? model.ShipmentType ?? string.Empty;
                 entity.DocumentHandoverDate = model.DocumentHandoverDate;
                 entity.CargoHandoverDate = model.CargoHandoverDate;
                 entity.Bldate = model.BLDate;
@@ -1293,6 +1339,27 @@ namespace GCTL.Service.SepDocumentation
                 entity.CommOnInvoiceValue = model.CommOnInvoiceValue ?? 0m;
                 entity.PackingQuantity = model.PackingQuantity ?? 0m;
                 entity.Luser = loginUser ?? string.Empty;
+
+                // Freight Forwarding Fields
+                entity.FfshipperCode = model.FfshipperCode ?? model.FfShipper ?? string.Empty;
+                entity.FfconsigneeCodeImporter = model.FfconsigneeCodeImporter ?? model.FfConsignee ?? string.Empty;
+                entity.FfconsigneeCodeExporter = model.FfconsigneeCodeExporter ?? string.Empty;
+                entity.FfnotifyPartyCode = model.FfnotifyPartyCode ?? model.FfNotifyParty ?? string.Empty;
+                entity.FffrieightTermsCode = model.FffrieightTermsCode ?? model.FfFreightTerms ?? string.Empty;
+                entity.Ffpolcode = model.Ffpolcode ?? model.FfPol ?? string.Empty;
+                entity.Ffpodcode = model.Ffpodcode ?? model.FfPod ?? string.Empty;
+                entity.FfpodeliverCode = model.FfpodeliverCode ?? model.FfPodeliver ?? string.Empty;
+                entity.FfgrossWeight = model.FfgrossWeight ?? model.FfGrossWeight ?? string.Empty;
+                entity.FfgrossWeightUnit = model.FfgrossWeightUnit ?? model.FfGrossWeightUnit ?? string.Empty;
+                entity.Ffcbm = model.Ffcbm ?? model.FfCbm ?? string.Empty;
+                entity.Ffmawb = model.Ffmawb ?? model.FfMawb ?? string.Empty;
+                entity.Ffhawb = model.Ffhawb ?? model.FfHawb ?? string.Empty;
+                entity.Ffhawbdate = model.Ffhawbdate ?? model.FfHawbDate;
+                entity.FfdepartureDate = model.FfdepartureDate ?? model.FfDepartureDate;
+                entity.FfarrivalDate = model.FfarrivalDate ?? model.FfArrivalDate;
+                entity.Ffcommodity = model.Ffcommodity ?? model.FfCommodity ?? string.Empty;
+                entity.FfcarrierName = model.FfcarrierName ?? model.FfCarrierName ?? string.Empty;
+                entity.Ffetd = model.Ffetd ?? model.FfEtd ?? string.Empty;
 
                 if (isNew)
                 {
@@ -1476,55 +1543,289 @@ namespace GCTL.Service.SepDocumentation
         {
             return "";
         }
-        public async Task<string> GenerateJobNoAsync(string? shipmentModeId, string? customerId)
+        private static readonly Dictionary<string, string> BranchPrefixMap = new(StringComparer.OrdinalIgnoreCase)
+        {
+            { "01", "HO" },
+            { "HO", "HO" },
+            { "Head Office", "HO" },
+            { "Head Office – Dhaka", "HO" },
+            { "Head Office - Dhaka", "HO" },
+
+            { "02", "CTG" },
+            { "CTG", "CTG" },
+            { "Chittagong Office", "CTG" },
+            { "Chattogram Branch", "CTG" },
+            { "Chittagong Branch", "CTG" },
+            { "Chattogram Office", "CTG" },
+
+            { "03", "DSO" },
+            { "DSO", "DSO" },
+            { "Dhaka Service Office", "DSO" },
+            { "Dhaka  Service Office", "DSO" },
+
+            { "04", "DEPZ" },
+            { "DEPZ", "DEPZ" },
+            { "Dhaka EPZ Office", "DEPZ" },
+            { "DEPZ Office", "DEPZ" },
+
+            { "05", "AEPZ" },
+            { "AEPZ", "AEPZ" },
+            { "Adamjee EPZ Office", "AEPZ" },
+            { "Adamjee EPZ", "AEPZ" },
+
+            { "06", "CEPZ" },
+            { "CEPZ", "CEPZ" },
+            { "Cumilla EPZ Office", "CEPZ" },
+            { "Comilla EPZ Office", "CEPZ" },
+
+            { "07", "BPL" },
+            { "BPL", "BPL" },
+            { "Benapole Office", "BPL" },
+            { "Benapole Branch", "BPL" },
+
+            { "08", "KMO" },
+            { "KMO", "KMO" },
+            { "Khulna Office", "KMO" },
+            { "Mongla Branch", "KMO" }
+        };
+
+        private static readonly Dictionary<string, string> ExpenseTypeShortFallback = new(StringComparer.OrdinalIgnoreCase)
+        {
+            { "0035", "FF-AI" },
+            { "Freight Forwarding Service-Air Import", "FF-AI" },
+            { "FF-AI", "FF-AI" },
+
+            { "0036", "FF-AE" },
+            { "Freight Forwarding Service-Air Export", "FF-AE" },
+            { "FF-AE", "FF-AE" },
+
+            { "0037", "FF-OI" },
+            { "Freight Forwarding Service-Ocean Import", "FF-OI" },
+            { "FF-OI", "FF-OI" },
+
+            { "0038", "FF-OE" },
+            { "Freight Forwarding Service-Ocean Export", "FF-OE" },
+            { "FF-OE", "FF-OE" },
+
+            { "0039", "CnF-ICDI" },
+            { "C&F Service-ICD Import", "CnF-ICDI" },
+            { "CnF-ICDI", "CnF-ICDI" },
+
+            { "0040", "CnF-ICDE" },
+            { "C&F Service-ICD Export", "CnF-ICDE" },
+            { "CnF-ICDE", "CnF-ICDE" },
+
+            { "0041", "TRS-LBD" },
+            { "Transport Service-Local BD", "TRS-LBD" },
+            { "TRS-LBD", "TRS-LBD" },
+
+            { "0042", "FF-SAI" },
+            { "Freight Forwarding Service-Sea-Air-Import", "FF-SAI" },
+            { "FF-SAI", "FF-SAI" },
+
+            { "0043", "FF-SAE" },
+            { "Freight Forwarding Service-Sea-Air-Export", "FF-SAE" },
+            { "FF-SAE", "FF-SAE" },
+
+            { "0044", "CnF-ELIB" },
+            { "C&F Service-EPZs-Local Inter Bond & R&M", "CnF-ELIB" },
+            { "CnF-ELIB", "CnF-ELIB" },
+
+            { "0045", "CnF-OI" },
+            { "C&F Service-Ocean Import", "CnF-OI" },
+            { "CnF-OI", "CnF-OI" },
+
+            { "0046", "CnF-AI" },
+            { "C&F Service-Air Import", "CnF-AI" },
+            { "CnF-AI", "CnF-AI" },
+
+            { "0047", "CnF-CI" },
+            { "C&F Service-Courier Import", "CnF-CI" },
+            { "CnF-CI", "CnF-CI" },
+
+            { "0048", "CnF-CE" },
+            { "C&F Service-Courier Export", "CnF-CE" },
+            { "CnF-CE", "CnF-CE" },
+
+            { "0049", "CnF-OE" },
+            { "C&F Service-Ocean Export", "CnF-OE" },
+            { "CnF-OE", "CnF-OE" },
+
+            { "0050", "CnF-AE" },
+            { "C&F Service-Air Export", "CnF-AE" },
+            { "CnF-AE", "CnF-AE" },
+
+            { "0051", "CnF-LPI" },
+            { "C&F Service-Land Port-Import", "CnF-LPI" },
+            { "CnF-LPI", "CnF-LPI" },
+
+            { "0052", "CnF-LPE" },
+            { "C&F Service-Land Port-Export", "CnF-LPE" },
+            { "CnF-LPE", "CnF-LPE" },
+
+            { "0053", "CnF-EILM" },
+            { "C&F Service-EPZs-Import from Local Market", "CnF-EILM" },
+            { "CnF-EILM", "CnF-EILM" },
+
+            { "0054", "CnF-EELM" },
+            { "C&F Service-EPZs-Export to Local Market", "CnF-EELM" },
+            { "CnF-EELM", "CnF-EELM" },
+
+            { "0056", "TRS-OI" },
+            { "Transport Service-Ocean Import", "TRS-OI" },
+            { "TRS-OI", "TRS-OI" },
+
+            { "0057", "TRS-AI" },
+            { "Transport Service-Air Import", "TRS-AI" },
+            { "TRS-AI", "TRS-AI" },
+
+            { "0058", "TRS-CI" },
+            { "Transport Service-Courier Import", "TRS-CI" },
+            { "TRS-CI", "TRS-CI" },
+
+            { "0059", "TRS-ICDI" },
+            { "Transport Service-ICD Import", "TRS-ICDI" },
+            { "TRS-ICDI", "TRS-ICDI" },
+
+            { "0060", "TRS-LPI" },
+            { "Transport Service-Land Port-Import", "TRS-LPI" },
+            { "TRS-LPI", "TRS-LPI" },
+
+            { "0061", "TRS-OE" },
+            { "Transport Service-Ocean Export", "TRS-OE" },
+            { "TRS-OE", "TRS-OE" },
+
+            { "0062", "TRS-AE" },
+            { "Transport Service-Air Export", "TRS-AE" },
+            { "TRS-AE", "TRS-AE" },
+
+            { "0063", "TRS-CE" },
+            { "Transport Service-Courier Export", "TRS-CE" },
+            { "TRS-CE", "TRS-CE" },
+
+            { "0064", "TRS-ICDE" },
+            { "Transport Service-ICD Export", "TRS-ICDE" },
+            { "TRS-ICDE", "TRS-ICDE" },
+
+            { "0065", "TRS-LPE" },
+            { "Transport Service-Land Port-Export", "TRS-LPE" },
+            { "TRS-LPE", "TRS-LPE" },
+
+            { "0066", "TRS-EILM" },
+            { "Transport Service-EPZs-Import from Local Market", "TRS-EILM" },
+            { "TRS-EILM", "TRS-EILM" },
+
+            { "0067", "TRS-EELM" },
+            { "Transport Service-EPZs-Export to Local Market", "TRS-EELM" },
+            { "TRS-EELM", "TRS-EELM" },
+
+            { "0068", "TRS-ELBM" },
+            { "Transport Service-EPZs-Local Inter Bond & R&M", "TRS-ELBM" },
+            { "TRS-ELBM", "TRS-ELBM" }
+        };
+
+        public async Task<string> GenerateJobNoAsync(string? shipmentModeId, string? branchId, string? jobDate, string? customerId = null)
         {
             try
             {
-                var shipmentModeShortName = !string.IsNullOrEmpty(shipmentModeId) 
-                    ? await _shipmentModeRepository.All()
-                        .Where(x => x.ExpenseTypeId == shipmentModeId)
-                        .Select(x => x.ShortName)
-                        .FirstOrDefaultAsync()
-                    : null;
+                // 1. Resolve Branch Prefix (e.g. 05 -> AEPZ, 02 -> CTG, 01 -> HO)
+                string branchPrefix = "HO";
+                if (!string.IsNullOrWhiteSpace(branchId))
+                {
+                    var bTrim = branchId.Trim();
+                    if (BranchPrefixMap.TryGetValue(bTrim, out var bp))
+                    {
+                        branchPrefix = bp;
+                    }
+                    else if (_branchRepository != null)
+                    {
+                        var bEntity = await _branchRepository.All().AsNoTracking()
+                            .FirstOrDefaultAsync(b => b.BranchCode == bTrim || b.BranchName == bTrim || (b.BranchName != null && b.BranchName.Contains(bTrim)));
+                        if (bEntity != null)
+                        {
+                            if (!string.IsNullOrEmpty(bEntity.BranchCode) && BranchPrefixMap.TryGetValue(bEntity.BranchCode.Trim(), out var bp2))
+                                branchPrefix = bp2;
+                            else if (!string.IsNullOrEmpty(bEntity.BranchName) && BranchPrefixMap.TryGetValue(bEntity.BranchName.Trim(), out var bp3))
+                                branchPrefix = bp3;
+                        }
+                    }
+                }
 
-                var customerShortName = !string.IsNullOrEmpty(customerId)
-                    ? await _customerRepository.All()
-                        .Where(x => x.CustomerId == customerId)
-                        .Select(x => x.ShortName)
-                        .FirstOrDefaultAsync()
-                    : null;
+                // 2. Resolve Service Type / ExpenseType ShortName (e.g. 0039 -> CnF-ICDI, 0049 -> CnF-OE)
+                string expenseTypeShort = "";
+                if (!string.IsNullOrWhiteSpace(shipmentModeId))
+                {
+                    var mTrim = shipmentModeId.Trim();
+                    var mode = await _shipmentModeRepository.All().AsNoTracking()
+                        .FirstOrDefaultAsync(x => x.ExpenseTypeId == mTrim || x.ExpenseType == mTrim || x.ShortName == mTrim);
+                    if (mode != null && !string.IsNullOrWhiteSpace(mode.ShortName))
+                    {
+                        expenseTypeShort = mode.ShortName.Trim();
+                    }
+                    else if (ExpenseTypeShortFallback.TryGetValue(mTrim, out var expShort))
+                    {
+                        expenseTypeShort = expShort;
+                    }
+                }
 
-                if (string.IsNullOrEmpty(shipmentModeShortName) || string.IsNullOrEmpty(customerShortName))
+                if (string.IsNullOrEmpty(expenseTypeShort))
                 {
                     return "";
                 }
 
-                var currentYear = DateTime.Now.ToString("yy");
-                var prefix = $"{shipmentModeShortName}_{customerShortName}_{currentYear}_";
-
-                var lastJobNo = await _sepDocumentationRepository.All().AsNoTracking()
-                    .Where(x => x.JobNo != null && x.JobNo.StartsWith(prefix))
-                    .OrderByDescending(x => x.JobNo)
-                    .Select(x => x.JobNo)
-                    .FirstOrDefaultAsync();
-
-                int nextSequence = 1;
-
-                if (!string.IsNullOrEmpty(lastJobNo))
+                // 3. Resolve Date (Month & Year)
+                DateTime dt = DateTime.Now;
+                if (!string.IsNullOrWhiteSpace(jobDate))
                 {
-                    var lastSequencePart = lastJobNo.Substring(lastJobNo.LastIndexOf('_') + 1);
-                    if (int.TryParse(lastSequencePart, out int lastSequence))
+                    var s = jobDate.Trim();
+                    if (DateTime.TryParseExact(s, new[] { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "MM/dd/yyyy", "yyyy/MM/dd", "dd-MMM-yyyy", "d-MMM-yyyy" }, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsedDt))
                     {
-                        nextSequence = lastSequence + 1;
+                        dt = parsedDt;
+                    }
+                    else if (DateTime.TryParse(s, System.Globalization.CultureInfo.CurrentCulture, System.Globalization.DateTimeStyles.None, out var parsedDt2))
+                    {
+                        dt = parsedDt2;
+                    }
+                    else if (DateTime.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsedDt3))
+                    {
+                        dt = parsedDt3;
                     }
                 }
 
-                return $"{prefix}{nextSequence:D6}";
+                string month = dt.ToString("MM");
+                string year = dt.ToString("yyyy");
+
+                // 4. Query max sequence for this Branch + ExpenseType + Year in Sep_Documentation
+                var pattern = $"{branchPrefix}/{expenseTypeShort}/";
+                var yearSegment = $"/{year}/";
+
+                var existingJobs = await _sepDocumentationRepository.All().AsNoTracking()
+                    .Where(x => x.JobNo != null && x.JobNo.StartsWith(pattern) && x.JobNo.Contains(yearSegment))
+                    .Select(x => x.JobNo!)
+                    .ToListAsync();
+
+                int maxSeq = 0;
+                foreach (var jNo in existingJobs)
+                {
+                    var parts = jNo.Split('/');
+                    if (parts.Length >= 5 && int.TryParse(parts[4], out int seq))
+                    {
+                        if (seq > maxSeq) maxSeq = seq;
+                    }
+                }
+
+                int nextSeq = maxSeq + 1;
+                return $"{branchPrefix}/{expenseTypeShort}/{month}/{year}/{nextSeq:D6}";
             }
             catch (Exception)
             {
                 throw;
             }
+        }
+
+        public Task<string> GenerateJobNoAsync(string? shipmentModeId, string? customerId)
+        {
+            return GenerateJobNoAsync(shipmentModeId, null, null, customerId);
         }
         public async Task<CommonReturnViewModel> GetCustomerInfoAsync(string customerId)
         {

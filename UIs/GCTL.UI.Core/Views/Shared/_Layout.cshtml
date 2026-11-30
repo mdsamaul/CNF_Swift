@@ -1,5 +1,8 @@
 @using GCTL.Core.Configurations
 @inject ApplicationSettings applicationSettings
+@{
+    bool isEmbedded = Context.Request.Query.ContainsKey("embedded") || Context.Request.Query.ContainsKey("isModal");
+}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -29,86 +32,165 @@
     <link href="~/css/custom/custom-datatable.css" rel="stylesheet" asp-append-version="true" />
     <link href="~/lib/custom-select-2/custom-select-2.css" rel="stylesheet" />
     <link href="~/lib/custom-table-dropdown/custom-table-dropdown.css" rel="stylesheet" />
+    @if (isEmbedded)
+    {
+        <style>
+            .embedded-mode #app-sidebar,
+            .embedded-mode .app-topnav,
+            .embedded-mode .breadcrumb-wrapper,
+            .embedded-mode .breadcrumb,
+            .embedded-mode .content-header,
+            .embedded-mode .main-footer,
+            .embedded-mode footer {
+                display: none !important;
+            }
+            .embedded-mode,
+            .embedded-mode body,
+            .embedded-mode html {
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                overflow-x: hidden !important;
+            }
+            .embedded-mode #app-wrapper {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+            .embedded-mode .app-content-wrapper,
+            #app-wrapper .app-content-wrapper,
+            #app-wrapper.sidebar-collapsed .app-content-wrapper {
+                display: block !important;
+                margin: 0 !important;
+                margin-left: 0 !important;
+                margin-bottom: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+            .embedded-mode .app-main-content,
+            .embedded-mode main,
+            .embedded-mode .consistent-look,
+            .embedded-mode section.content {
+                margin: 0 !important;
+                margin-left: 0 !important;
+                margin-bottom: 0 !important;
+                padding: 8px 14px 14px 14px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+            .embedded-mode .card,
+            .embedded-mode .table-responsive,
+            .embedded-mode .dataTables_wrapper {
+                width: 100% !important;
+                margin-bottom: 8px !important;
+            }
+        </style>
+    }
 </head>
-<body>
+<body class="@(isEmbedded ? "embedded-mode" : "")">
     <div id="app-wrapper">
-        <aside class="app-sidebar" id="app-sidebar">
-            <div class="sidebar-header">
-                <a class="sidebar-logo" asp-controller="Dashboard" asp-action="Index">
-                    <img src="~/images/swift-wX200.png" alt="Swift Logo" class="sidebar-logo-img" />
-                    <span class="sidebar-brand-text">Swift Logistic Services Ltd</span>
-                </a>
-            </div>
+        @if (!isEmbedded)
+        {
+            <aside class="app-sidebar" id="app-sidebar">
+                <div class="sidebar-header">
+                    <a class="sidebar-logo" asp-controller="Dashboard" asp-action="Index">
+                        <img src="~/images/swift-wX200.png" alt="Swift Logo" class="sidebar-logo-img" />
+                        <span class="sidebar-brand-text">Swift Logistic Services Ltd</span>
+                    </a>
+                </div>
 
-            @await Component.InvokeAsync("Menu")
-        </aside>
+                @await Component.InvokeAsync("Menu")
+            </aside>
+        }
 
         <div class="app-content-wrapper">
             @{
                 var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
                 var isDashboard = string.Equals(currentCtrl, "Dashboard", StringComparison.OrdinalIgnoreCase);
             }
-            <header class="app-topnav">
-                <div class="topnav-left">
-                    <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle Sidebar" title="Toggle Menu">
-                        <i class="bi bi-list"></i>
-                    </button>
-                    <div class="topnav-search">
-                        <input type="text" placeholder="Search..." />
-                        <i class="bi bi-search"></i>
-                    </div>
-                </div>
-
-                <div class="topnav-center">
-                    @if (!isDashboard)
-                    {
-                        <div class="topnav-date-pill" id="topnav-clock-pill">
-                            <span id="topnav-clock">Sun, Sep 6, 2026, 09:35:52 AM</span>
-                        </div>
-                    }
-                </div>
-
-                <div class="topnav-right">
-                    @{
-                        var loginUserName = (ViewBag.LoginUser ?? User.Identity?.Name ?? "User").ToString();
-                        var loginUserInitial = !string.IsNullOrWhiteSpace(loginUserName) ? loginUserName.Trim().Substring(0, 1).ToUpper() : "U";
-                        var rawPhoto = ViewBag.LoginUserPhoto as string;
-                        var hasUserPhoto = !string.IsNullOrWhiteSpace(rawPhoto) && rawPhoto != "/images/user-avatar.svg";
-                    }
-                    <div class="user-profile-nav">
-                        @if (hasUserPhoto)
-                        {
-                            <img src="@rawPhoto" alt="User Photo" class="user-nav-avatar" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" />
-                            <span class="user-nav-avatar-initial" style="display:none;">@loginUserInitial</span>
-                        }
-                        else
-                        {
-                            <span class="user-nav-avatar-initial">@loginUserInitial</span>
-                        }
-                        <span class="user-nav-welcome">Welcome @loginUserName</span>
-                    </div>
-
-                    <span class="topnav-nav-divider">|</span>
-
-                    <a asp-controller="EditUser" asp-action="Index" class="topnav-nav-link" title="Change Password">
-                        <i class="bi bi-key-fill"></i>
-                        <span>Change Password</span>
-                    </a>
-
-                    <span class="topnav-nav-divider">|</span>
-
-                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0 p-0">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn-topnav-logout" title="Logout">
-                            <i class="bi bi-power"></i>
-                            <span>Logout</span>
+            @if (!isEmbedded)
+            {
+                <header class="app-topnav">
+                    <div class="topnav-left">
+                        <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle Sidebar" title="Toggle Menu">
+                            <i class="bi bi-list"></i>
                         </button>
-                    </form>
-                </div>
-            </header>
+                        <div class="topnav-search">
+                            <input type="text" placeholder="Search..." />
+                            <i class="bi bi-search"></i>
+                        </div>
+                    </div>
+
+                    <div class="topnav-center">
+                        @if (!isDashboard)
+                        {
+                            <div class="topnav-date-pill" id="topnav-clock-pill">
+                                <span id="topnav-clock">Sun, Sep 6, 2026, 09:35:52 AM</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="topnav-right">
+                        @{
+                            var loginUserName = (ViewBag.LoginUser ?? User.Identity?.Name ?? "User").ToString();
+                            var loginUserInitial = !string.IsNullOrWhiteSpace(loginUserName) ? loginUserName.Trim().Substring(0, 1).ToUpper() : "U";
+                            var rawPhoto = ViewBag.LoginUserPhoto as string;
+                            var hasUserPhoto = !string.IsNullOrWhiteSpace(rawPhoto) && rawPhoto != "/images/user-avatar.svg";
+                        }
+                        <div class="user-profile-nav">
+                            @if (hasUserPhoto)
+                            {
+                                <img src="@rawPhoto" alt="User Photo" class="user-nav-avatar" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" />
+                                <span class="user-nav-avatar-initial" style="display:none;">@loginUserInitial</span>
+                            }
+                            else
+                            {
+                                <span class="user-nav-avatar-initial">@loginUserInitial</span>
+                            }
+                            <span class="user-nav-welcome">Welcome @loginUserName</span>
+                        </div>
+
+                        <span class="topnav-nav-divider">|</span>
+
+                        <a asp-controller="EditUser" asp-action="Index" class="topnav-nav-link" title="Change Password">
+                            <i class="bi bi-key-fill"></i>
+                            <span>Change Password</span>
+                        </a>
+
+                        <span class="topnav-nav-divider">|</span>
+
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0 p-0">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn-topnav-logout" title="Logout">
+                                <i class="bi bi-power"></i>
+                                <span>Logout</span>
+                            </button>
+                        </form>
+                    </div>
+                </header>
+            }
 
             <main class="app-main-content">
-                @if(ViewData["HideBreadcrumb"] as bool? != true){
+                @if(ViewData["HideBreadcrumb"] as bool? != true && !isEmbedded){
                     @await Component.InvokeAsync("Breadcrumb")
                 }
                 @RenderBody()

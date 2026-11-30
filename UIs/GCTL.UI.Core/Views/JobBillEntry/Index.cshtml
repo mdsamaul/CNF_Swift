@@ -1,4 +1,4 @@
-﻿@model GCTL.Core.ViewModels.ClearAndF.Update.ShipmentUpdateViewModel
+@model GCTL.Core.ViewModels.ClearAndF.Update.ShipmentUpdateViewModel
 
 @{
     ViewData["Title"] = "Bill Entry";
@@ -296,18 +296,34 @@
 
         <div class="row g-2">
             <div class="col-lg-4 col-md-6">
-                <label class="form-label">Bill No</label>
-                <input class="form-control form-control-sm" readonly id="billNo" />
+                <label class="form-label">Bill No <span class="text-danger">*</span></label>
+                <div class="input-group input-group-sm">
+                    <input class="form-control form-control-sm" readonly id="billNo" placeholder="Auto / Click Get" />
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnGetBillNo" title="Generate Next Bill No">Get</button>
+                </div>
                 <span class="text-danger"></span>
             </div>
 
             <div class="col-lg-4 col-md-6">
-                <label class="form-label">Bill Date</label>
+                <label class="form-label">Bill No Prefix <span class="text-danger">*</span></label>
+                <select class="form-select form-select-sm custom-select-single" id="prifixId" data-placeholder="Select Prefix" asp-items="ViewBag.BillNoPrefixList as SelectList">
+                </select>
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">Bill Date <span class="text-danger">*</span></label>
                 <input type="date" class="form-control form-control-sm custom-datepicker caiCon" id="billDate" />
                 <span class="text-danger"></span>
             </div>
 
-            <div class="col-lg-4 col-md-6"></div>
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">Branch</label>
+                <select class="form-select form-select-sm custom-select-single" id="branchCode" data-placeholder="Select Branch" asp-items="ViewBag.BranchList as SelectList">
+                    <option value="">Select Branch</option>
+                </select>
+                <span class="text-danger"></span>
+            </div>
 
             <!-- Job No (Read-only) -->
             <div class="col-lg-4 col-md-6">
@@ -555,6 +571,12 @@
                 <span class="text-danger"></span>
             </div>
 
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">PO No</label>
+                <input class="form-control form-control-sm" readonly id="poNo" />
+                <span class="text-danger"></span>
+            </div>
+
             <!-- Container No -->
             <div class="col-lg-4 col-md-6">
                 <label class="form-label">Container No</label>
@@ -622,6 +644,42 @@
             </div>
 
             <div class="col-lg-4 col-md-6">
+                <label class="form-label">ETA Date</label>
+                <input type="date" class="form-control form-control-sm custom-datepicker caiCon" readonly id="etaDate" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">ATA Date</label>
+                <input type="date" class="form-control form-control-sm custom-datepicker caiCon" readonly id="ataDate" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">ETB Date</label>
+                <input type="date" class="form-control form-control-sm custom-datepicker caiCon" readonly id="etbDate" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">ATB Date</label>
+                <input type="date" class="form-control form-control-sm custom-datepicker caiCon" readonly id="atbDate" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">Un-Stuffing Date</label>
+                <input asp-for="UnstuffingDate" type="date" class="form-control form-control-sm custom-datepicker caiCon" readonly id="unstuffingDate" />
+                <span asp-validation-for="UnstuffingDate" class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">Date OF Clearence</label>
+                <input type="date" class="form-control form-control-sm custom-datepicker caiCon" readonly id="dateOfClearence" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
                 <label class="form-label">ETA Delivery Date</label>
                 <input asp-for="ETADeliveryDate" type="date" class="form-control form-control-sm custom-datepicker caiCon"
                        readonly id="etaDeliveryDate" />
@@ -634,12 +692,6 @@
                 <input asp-for="ActualDeliveryDate" type="date" class="form-control form-control-sm custom-datepicker caiCon"
                        readonly id="actualDeliveryDate" />
                 <span asp-validation-for="ActualDeliveryDate" class="text-danger"></span>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <label class="form-label">Unstuffing Date</label>
-                <input asp-for="UnstuffingDate" type="date" class="form-control form-control-sm custom-datepicker caiCon" readonly id="unstuffingDate" />
-                <span asp-validation-for="UnstuffingDate" class="text-danger"></span>
             </div>
 
             <!-- Place of Loading -->
@@ -695,6 +747,36 @@
             <div class="col-lg-4 col-md-6">
                 <label class="form-label">Remarks</label>
                 <textarea class="form-control form-control-sm" rows="2" id="remarks"></textarea>
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">Advance Amount</label>
+                <input type="number" step="any" class="form-control form-control-sm" id="advanceAmount" placeholder="0.00" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">ITC</label>
+                <input type="number" step="any" class="form-control form-control-sm" id="itc" placeholder="0.00" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">CV</label>
+                <input type="number" step="any" class="form-control form-control-sm" id="cv" placeholder="0.00" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">VAT Curr. Acc on Transport</label>
+                <input type="number" step="any" class="form-control form-control-sm" id="vatCurrAccTransport" placeholder="0.00" />
+                <span class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">VAT Curr. Acc on C&amp;F</label>
+                <input type="number" step="any" class="form-control form-control-sm" id="vatCurrAccCf" placeholder="0.00" />
                 <span class="text-danger"></span>
             </div>
         </div>
