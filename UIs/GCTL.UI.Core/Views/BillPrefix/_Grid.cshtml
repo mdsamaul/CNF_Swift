@@ -1,0 +1,36 @@
+@model List<GCTL.Core.ViewModels.BillPrefix.BillPrefixSetupViewModel>
+
+<table id="BillPrefix-grid" class="table table-striped table-bordered table-sm table-hover table-common">
+    <thead class="row-border">
+        <tr class="table row-border">
+            <th class="text-center text-middle" style="width: 10%;">
+                Select <br /> <input type="checkbox" id="BillPrefix-check-all" />
+            </th>
+            <th class="text-center text-middle" style="width: 10%;">ID</th>
+            <th class="text-center text-middle" style="width: 80%;">Prefix Name</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model == null || !Model.Any())
+        {
+            <tr class="text-center text-middle">
+                <td colspan="3">No records found</td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var item in Model.OrderByDescending(x => x.PrifixId))
+            {
+                <tr>
+                    <td class="text-center">
+                        <input type="checkbox" class="text-center text-middle checkBox" data-id="@item.PrifixId" value="@item.PrifixId" />
+                    </td>
+                    <td class="text-center">
+                        <a href="javascript:void(0);" class="js-BillPrefix-edit" data-id="@item.PrifixId">@item.PrifixId</a>
+                    </td>
+                    <td class="text-center">@item.PrifixName</td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>

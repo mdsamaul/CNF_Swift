@@ -7,6 +7,7 @@ using GCTL.Service.AdmissionTypes;
 using GCTL.Service.BankBranchInformations;
 using GCTL.Service.BankInformations;
 using GCTL.Service.BillService;
+using GCTL.Service.BillPrefix;
 using GCTL.Service.BloodGroups;
 using GCTL.Service.BranchAddress;
 using GCTL.Service.BranchesTypeInfo;
@@ -236,6 +237,7 @@ namespace GCTL.Framework.Extensions
             services.AddScoped<ICustomerPrefixService, CustomerPrefixService>();
             services.AddScoped<IOFRPrefixService, OFRPrefixService>();
             services.AddScoped<IJobNoPrefixService, JobNoPrefixService>();
+            services.AddScoped<IBillPrefixService, BillPrefixService>();
             services.AddScoped<ITransportServiceLedgerSetupService, TransportServiceLedgerSetupService>();
             services.AddScoped<ICustomerHandlingChargeService, CustomerHandlingChargeService>();
             services.AddScoped<IHrmEmployee2Service, HrmEmployee2Service>();

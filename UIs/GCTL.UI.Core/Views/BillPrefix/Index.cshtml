@@ -1,0 +1,119 @@
+@model GCTL.UI.Core.ViewModels.BillPrefix.BillPrefixPageViewModel
+
+@{
+    Model.PageTitle = ViewBag.Title;
+    ViewBag.Title = "Bill Prefix";
+    Model.Breadcrumb = "Bill Prefix";
+}
+
+<style>
+    /* Side-by-side flex layout for all screens:
+       - Left: Setup Form (50% width)
+       - Right: Table Grid (50% width)
+       - Form Inputs: 2 per row (50% each inside form card)
+    */
+    .bp-layout-form-col {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+
+    .bp-layout-grid-col {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+
+    .bp-field-col {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+
+    .bp-toolbar-col {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+
+    .dataTables_filter {
+        margin-right: 0px;
+    }
+</style>
+
+<!-- Content Header (Page header) -->
+<partial name="_PageHeader" model="Model" />
+
+<section class="content consistent-look">
+    <div class="">
+        <div class="row g-2">
+
+            <!-- Left Setup Form Column (50% side-by-side) -->
+            <div class="col-12 col-md-6 bp-layout-form-col">
+                <div class="card rounded shadow-sm">
+                    <div class="card-header p-0">
+                        @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+                        {
+                            Title = "Bill Prefix",
+                            SaveBtnClass = "js-BillPrefix-save",
+                            DeleteBtnClass = "js-BillPrefix-delete-confirm",
+                            ClearBtnClass = "js-BillPrefix-clear",
+                            ShowSave = true,
+                            ShowDelete = true,
+                            ShowClear = true,
+                            ShowPrint = true,
+                            ShowFavorite = true
+                        })
+                    </div>
+                    <div class="card-body px-2">
+                        <form asp-action="Setup" method="post" id="BillPrefix-form" asp-controller="BillPrefix">
+                            <div class="js-BillPrefix-form-container">
+                                <partial name="_Setup" model="Model.Setup" />
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Table Grid Column (50% side-by-side) -->
+            <div class="col-12 col-md-6 bp-layout-grid-col">
+                <div class="js-BillPrefix-grid-container">
+                    @await Html.PartialAsync("_CustomGrid", new GCTL.UI.Core.ViewModels.GridModel
+                    {
+                        GridId = "BillPrefix-grid",
+                        AjaxUrl = "/BillPrefix/GetTableData",
+                        AjaxMethod = "GET",
+                        ServerSide = false,
+                        ShowCheckbox = true,
+                        CheckColumnData = "prifixId",
+                        CheckAllId = "BillPrefix-check-all",
+                        DefaultSortColumn = "prifixId",
+                        DefaultSortDirection = "desc",
+                        Columns = new()
+                        {
+                            new() { Data = "prifixId", Header = "ID", Width = "10%", IsEditLink = true, EditSelectorClass = "js-BillPrefix-edit", IdField = "prifixId" },
+                            new() { Data = "prifixName", Header = "Prefix Name", Width = "90%", Align = "center"}
+                        }
+                    })
+                </div>
+            </div>
+
+        </div>
+
+        <partial name="_BottomNavigation" />
+    </div>
+</section>
+
+<partial name="DeleteModal" />
+
+@section Scripts {
+    <script src="~/js/app.input.validation.js" defer asp-append-version="true"></script>
+    <script src="~/js/pages/billPrefix.js" defer asp-append-version="true"></script>
+    <script type="text/javascript">
+        (function waitForJQuery() {
+            if (window.jQuery && typeof $.billPrefix === "function") {
+                var options = { baseUrl: '@Url.Action("", "BillPrefix")' };
+                options.load = () => { };
+                $.billPrefix(options);
+            } else {
+                setTimeout(waitForJQuery, 30);
+            }
+        })();
+    </script>
+}
