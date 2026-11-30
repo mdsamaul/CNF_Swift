@@ -337,6 +337,8 @@ public partial class GCTL_ERP_DBContext : DbContext
 
             entity.ToTable("Acc_CashFlowType");
 
+            entity.ToTable("Acc_CashFlowType");
+
             entity.Property(e => e.AutoId)
                 .ValueGeneratedOnAdd()
                 .HasColumnType("numeric(18, 0)")
