@@ -90,7 +90,7 @@ namespace GCTL.Service.CustomerTopSheetReport
         public string CustomerId { get; set; } = string.Empty;
         public string CustomerName { get; set; } = string.Empty;
         public string CustomerAddress { get; set; } = string.Empty;
-        public string CompanyName { get; set; } = "Formosa Logistics Limited.";
+        public string CompanyName { get; set; } = "Swift Logistic Services Ltd.";
         public string HeadOfficeAddress { get; set; } = "Safura tower (6th floor), 20, Kemal Ataturk Avenue, Banani C/A, Dhaka 1213, Bangladesh.";
         public string ContactPhoneFax { get; set; } = "Tel: 880-2-9881830, 9885748, Fax: 880-2-8822843";
         public string Attn { get; set; } = "ACCOUNTS DEPARTMENT";

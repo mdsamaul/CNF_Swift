@@ -130,4 +130,30 @@ public partial class CfBillEntry
     public decimal? VatCurrAccCf { get; set; }
 
     public decimal? VatCurrAccTransport { get; set; }
+
+    public decimal? AdvanceAmount { get; set; }
+
+    public string BranchCode { get; set; }
+
+    public string VatcurrentAccount { get; set; }
+
+    public string VatcurrentAccountOnCf { get; set; }
+
+    public string IsApproved { get; set; }
+
+    public DateTime? ApprovedDate { get; set; }
+
+    public string ApprovedBy { get; set; }
+
+    public string AdjustmentType { get; set; }
+
+    public string AdjustmentNo { get; set; }
+
+    public DateTime? AdjustmentDate { get; set; }
+
+    public decimal? VatOnTransportAdjust { get; set; }
+
+    public decimal? VatOnCnfAdjust { get; set; }
+
+    public string ReasonforCredit { get; set; }
 }

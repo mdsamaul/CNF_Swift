@@ -1,7 +1,7 @@
 /**
  * Job Bill Entry Report Page Script
  * CustomGrid with Multi-Select Auto-Filtering & Top KPI Cards
- * Formosa Logistics Limited
+ * Swift Logistic Services Ltd
  */
 (function ($) {
     'use strict';

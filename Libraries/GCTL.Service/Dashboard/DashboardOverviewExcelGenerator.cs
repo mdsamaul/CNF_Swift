@@ -336,7 +336,7 @@ namespace GCTL.Service.Dashboard
 
         private static int AddStandardHeader(IXLWorksheet ws, int colCount, string dateRangeStr, string printUser)
         {
-            ws.Cell(1, 1).Value = "Formosa Logistics Limited";
+            ws.Cell(1, 1).Value = "Swift Logistic Services Ltd";
             ws.Range(1, 1, 1, colCount).Merge().Style.Font.SetBold(true).Font.SetFontSize(15).Font.SetFontColor(XLColor.FromHtml("#0F172A")).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
             ws.Cell(2, 1).Value = "21, Hazaribagh, Dhaka-1209";

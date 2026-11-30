@@ -1,4 +1,4 @@
-﻿using GCTL.Core.ViewModels;
+using GCTL.Core.ViewModels;
 using GCTL.Core.ViewModels.Finance.ChartOfAccounts;
 using GCTL.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -351,6 +351,45 @@ namespace GCTL.Service.Finance.ChartOfAccounts
 
             try
             {
+                var vendors = await context.CoreVendorInformations
+                    .AsNoTracking()
+                    .Where(x => !string.IsNullOrEmpty(x.VendorId))
+                    .Select(x => new { x.VendorId, x.Name, x.VendorCode })
+                    .ToListAsync();
+                foreach (var v in vendors)
+                {
+                    var id = v.VendorId.Trim();
+                    var disp = !string.IsNullOrWhiteSpace(v.Name)
+                        ? $"{v.Name.Trim()} ({id})"
+                        : id;
+                    supLookup[id] = (disp, v.VendorCode);
+                }
+            }
+            catch { /* best-effort */ }
+
+            try
+            {
+                var salesSuppliers = await context.SalesDefSuppliers
+                    .AsNoTracking()
+                    .Where(x => !string.IsNullOrEmpty(x.SupplierId))
+                    .Select(x => new { x.SupplierId, x.SupplierName, x.SupplierCode })
+                    .ToListAsync();
+                foreach (var s in salesSuppliers)
+                {
+                    var id = s.SupplierId.Trim();
+                    var disp = !string.IsNullOrWhiteSpace(s.SupplierName)
+                        ? $"{s.SupplierName.Trim()} ({id})"
+                        : id;
+                    if (!supLookup.ContainsKey(id))
+                    {
+                        supLookup[id] = (disp, s.SupplierCode);
+                    }
+                }
+            }
+            catch { /* best-effort */ }
+
+            try
+            {
                 var suppliers = await context.RmgDefSuppliers
                     .AsNoTracking()
                     .Where(x => !string.IsNullOrEmpty(x.SupplierId))
@@ -362,7 +401,10 @@ namespace GCTL.Service.Finance.ChartOfAccounts
                     var disp = !string.IsNullOrWhiteSpace(s.SupplierName)
                         ? $"{s.SupplierName.Trim()} ({id})"
                         : id;
-                    supLookup[id] = (disp, s.SupplierCode);
+                    if (!supLookup.ContainsKey(id))
+                    {
+                        supLookup[id] = (disp, s.SupplierCode);
+                    }
                 }
             }
             catch { /* best-effort */ }

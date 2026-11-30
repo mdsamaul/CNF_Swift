@@ -3,7 +3,7 @@ using System;
 namespace GCTL.Core.ViewModels.JobStatusReport
 {
     /// <summary>
-    /// Represents a record for Air Freight Job Status (From Formosa Customer Portal Website - Air Port: Both for Import & Export)
+    /// Represents a record for Air Freight Job Status (From Swift Customer Portal Website - Air Port: Both for Import & Export)
     /// Contains all 21 columns required for display and grouped export.
     /// </summary>
     public class AirJobReportItemDTO
@@ -13,7 +13,7 @@ namespace GCTL.Core.ViewModels.JobStatusReport
         public string CustomerName { get; set; } = string.Empty;
         public string CustomerAddress { get; set; } = string.Empty;
 
-        // 21 Report Columns matching Formosa Air Port Specification
+        // 21 Report Columns matching Swift Air Port Specification
         public int SlNo { get; set; }
         public string JobNo { get; set; } = string.Empty;
         public string JobDate { get; set; } = string.Empty;

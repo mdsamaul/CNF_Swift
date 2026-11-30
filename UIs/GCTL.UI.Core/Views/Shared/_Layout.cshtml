@@ -6,7 +6,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Formosa</title>
+    <title>@ViewData["Title"] - Swift</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
@@ -35,8 +35,8 @@
         <aside class="app-sidebar" id="app-sidebar">
             <div class="sidebar-header">
                 <a class="sidebar-logo" asp-controller="Dashboard" asp-action="Index">
-                    <img src="~/images/fermosa-wX200.png" alt="Formosa Logo" class="sidebar-logo-img" />
-                    <span class="sidebar-brand-text">Formosa Logistics Limited</span>
+                    <img src="~/images/swift-wX200.png" alt="Swift Logo" class="sidebar-logo-img" />
+                    <span class="sidebar-brand-text">Swift Logistic Services Ltd</span>
                 </a>
             </div>
 
@@ -156,16 +156,16 @@
 
     <!-- Global Application Base URL & AJAX Interceptor for IIS Virtual Applications -->
     <script>
-        window.appBaseUrl = '@Url.Content("~/")'; // Resolves to "/formosa26/" in IIS or "/" on localhost
+        window.appBaseUrl = '@Url.Content("~/")'; // Resolves to "/Swift26/" in IIS or "/" on localhost
 
         (function () {
-            var razorBase = (window.appBaseUrl || '/').replace(/\/$/, ''); // e.g. "/formosa26" or ""
+            var razorBase = (window.appBaseUrl || '/').replace(/\/$/, ''); // e.g. "/Swift26" or ""
             var base = razorBase;
 
             // Auto-detect IIS virtual folder fallback if razorBase was root '/'
             if (!base && window.location.pathname) {
                 var pathSegments = window.location.pathname.split('/').filter(Boolean);
-                if (pathSegments.length > 0 && window.location.pathname.toLowerCase().indexOf('/formosa26') === 0) {
+                if (pathSegments.length > 0 && window.location.pathname.toLowerCase().indexOf('/Swift26') === 0) {
                     base = '/' + pathSegments[0];
                     window.appBaseUrl = base + '/';
                 }
@@ -486,14 +486,14 @@
 
                     if (idleDuration >= IDLE_TIMEOUT_MS) {
                         // User walked away from PC: Heartbeat stops, redirect immediately to login
-                        window.location.href = window.resolveUrl('/Account/Login?reason=idle');
+                        window.location.href = window.resolveUrl('~/Account/Login?reason=idle');
                         return;
                     }
 
                     // Only send heartbeat if user actually had activity in the last 2 minutes and tab is visible
                     if (hadRecentActivity && document.visibilityState === 'visible') {
                         hadRecentActivity = false; // reset for next 2-minute cycle
-                        fetch('/Account/Heartbeat', {
+                        fetch('~/Account/Heartbeat', {
                             method: 'POST',
                             headers: { 'X-Requested-With': 'XMLHttpRequest' }
                         }).catch(function () { });

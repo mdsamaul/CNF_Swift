@@ -41,13 +41,28 @@
                         <th scope="col" class="vch-sort cursor-pointer text-capitalize" data-sort="narration" title="@Html.SmartLocalize("Click to sort by Narration")">
                             @Html.SmartLocalize("Narration") <span class="vch-sort-icon ms-1"></span>
                         </th>
-                        <th scope="col" class="vch-sort cursor-pointer text-end text-capitalize" data-sort="amount" style="width: 130px;" title="@Html.SmartLocalize("Click to sort by Amount")">
+                        <th scope="col" class="vch-sort cursor-pointer text-end text-capitalize" data-sort="amount" style="width: 120px;" title="@Html.SmartLocalize("Click to sort by Amount")">
                             @Html.SmartLocalize("Amount (৳)") <span class="vch-sort-icon ms-1"></span>
                         </th>
-                        <th scope="col" class="vch-sort cursor-pointer text-center text-capitalize" data-sort="isapproved" style="width: 110px;" title="@Html.SmartLocalize("Click to sort by Status")">
-                            @Html.SmartLocalize("Status") <span class="vch-sort-icon ms-1"></span>
+                        <th scope="col" class="vch-sort cursor-pointer text-capitalize" data-sort="invoiceno" style="width: 110px;" title="@Html.SmartLocalize("Click to sort by Invoice No")">
+                            @Html.SmartLocalize("Invoice No") <span class="vch-sort-icon ms-1"></span>
                         </th>
-                        <th scope="col" class="text-center nox text-capitalize" style="width: 155px;">@Html.SmartLocalize("Actions")</th>
+                        <th scope="col" class="vch-sort cursor-pointer text-capitalize" data-sort="jobno" style="width: 150px;" title="@Html.SmartLocalize("Click to sort by Job No")">
+                            @Html.SmartLocalize("Job No") <span class="vch-sort-icon ms-1"></span>
+                        </th>
+                        <th scope="col" class="vch-sort cursor-pointer text-capitalize" data-sort="preparedby" style="width: 125px;" title="@Html.SmartLocalize("Click to sort by Prepared By")">
+                            @Html.SmartLocalize("Prepared By") <span class="vch-sort-icon ms-1"></span>
+                        </th>
+                        <th scope="col" class="vch-sort cursor-pointer text-center text-capitalize" data-sort="entrydate" style="width: 105px;" title="@Html.SmartLocalize("Click to sort by Entry Date")">
+                            @Html.SmartLocalize("Entry Date") <span class="vch-sort-icon ms-1"></span>
+                        </th>
+                        <th scope="col" class="vch-sort cursor-pointer text-center text-capitalize" data-sort="ischecked" style="width: 95px;" title="@Html.SmartLocalize("Click to sort by Is Checked")">
+                            @Html.SmartLocalize("Is Checked") <span class="vch-sort-icon ms-1"></span>
+                        </th>
+                        <th scope="col" class="vch-sort cursor-pointer text-center text-capitalize" data-sort="isapproved" style="width: 105px;" title="@Html.SmartLocalize("Click to sort by Is Approved")">
+                            @Html.SmartLocalize("Is Approved") <span class="vch-sort-icon ms-1"></span>
+                        </th>
+                        <th scope="col" class="text-center nox text-capitalize" style="width: 145px;">@Html.SmartLocalize("Actions")</th>
                     </tr>
                 </thead>
                 <tbody id="VoucherEntry-body">
@@ -57,7 +72,7 @@
                     <tr>
                         <td colspan="5" class="text-end pe-2">@Html.SmartLocalize("Total")</td>
                         <td class="text-end font-monospace pe-2 text-dark" id="vchGridTotalAmount">0.00</td>
-                        <td colspan="2"></td>
+                        <td colspan="7"></td>
                     </tr>
                 </tfoot>
             </table>

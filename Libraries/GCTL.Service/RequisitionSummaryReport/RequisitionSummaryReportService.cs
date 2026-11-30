@@ -340,7 +340,7 @@ namespace GCTL.Service.RequisitionSummaryReport
                 rawList = rawList.Where(r => !string.IsNullOrEmpty(r.JobNo) && selectedJobs.Contains(r.JobNo.Trim(), StringComparer.OrdinalIgnoreCase)).ToList();
             }
 
-            string compName = "Formosa Logistics Limited";
+            string compName = "Swift Logistic Services Ltd";
             string compAddress = "21, Hazaribagh, Dhaka-1209";
 
             if (_companyRepo != null)
@@ -460,7 +460,7 @@ namespace GCTL.Service.RequisitionSummaryReport
             ws.Column(6).Width = 18;  // Non-Receiptable
             ws.Column(7).Width = 20;  // Total
 
-            string compName = "Formosa Logistics Limited";
+            string compName = "Swift Logistic Services Ltd";
             string compAddress = "21, Hazaribagh, Dhaka-1209";
 
             if (_companyRepo != null)

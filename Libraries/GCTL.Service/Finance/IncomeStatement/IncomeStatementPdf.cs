@@ -46,7 +46,7 @@ namespace GCTL.Service.Finance.IncomeStatement
 
         private void ComposeHeader(IContainer container)
         {
-            var comp = string.IsNullOrWhiteSpace(_model.CompanyName) ? "Formosa Logistics Limited" : _model.CompanyName;
+            var comp = string.IsNullOrWhiteSpace(_model.CompanyName) ? "Swift Logistic Services Ltd" : _model.CompanyName;
 
             container.PaddingBottom(12).Column(column =>
             {

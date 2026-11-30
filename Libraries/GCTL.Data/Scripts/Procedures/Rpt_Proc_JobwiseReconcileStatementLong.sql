@@ -1,5 +1,5 @@
 -- Rpt_Proc_JobwiseReconcileStatementLong
--- Exported from database GCTL_ERP_DB_FORMOSA_2026 (current live version).
+-- Exported from database GCTL_ERP_DB_Swift_2026 (current live version).
 -- Safe to run multiple times (CREATE OR ALTER).
 SET ANSI_NULLS ON;
 GO

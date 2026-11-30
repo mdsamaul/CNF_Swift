@@ -12,35 +12,44 @@
     let isResettingForm = false;
     let isResettingFilters = false;
 
-    const VOUCHER_TYPES = {
-        '1': 'Bank Receipt Voucher',
-        '2': 'Bank Payment Voucher',
-        '3': 'Cash Receipt Voucher',
-        '4': 'Cash Payment Voucher',
-        '5': 'Journal Voucher',
-        '6': 'Contra Voucher',
-        BRV: 'Bank Receipt Voucher',
-        BPV: 'Bank Payment Voucher',
-        CRV: 'Cash Receipt Voucher',
-        CPV: 'Cash Payment Voucher',
-        JV: 'Journal Voucher',
-        CV: 'Contra Voucher'
-    };
+    function getVoucherTypesList() {
+        return (window.VOUCHER_DROPDOWNS && window.VOUCHER_DROPDOWNS.types) || [];
+    }
 
-    const TYPE_NAMES = {
-        '1': 'BRV',
-        '2': 'BPV',
-        '3': 'CRV',
-        '4': 'CPV',
-        '5': 'JV',
-        '6': 'CV',
-        BRV: 'BRV',
-        BPV: 'BPV',
-        CRV: 'CRV',
-        CPV: 'CPV',
-        JV: 'JV',
-        CV: 'CV'
-    };
+    function getVoucherShortName(codeOrName) {
+        if (!codeOrName) return '';
+        const raw = codeOrName.toString().trim();
+        const types = getVoucherTypesList();
+        const found = types.find(t =>
+            (t.code && t.code.toString().trim().toUpperCase() === raw.toUpperCase()) ||
+            (t.typeName && t.typeName.toString().trim().toUpperCase() === raw.toUpperCase()) ||
+            (t.prefix && t.prefix.toString().trim().toUpperCase() === raw.toUpperCase())
+        );
+        if (found && found.typeName) return found.typeName;
+        return raw.toUpperCase();
+    }
+
+    function getVoucherFullName(codeOrName) {
+        if (!codeOrName) return '';
+        const raw = codeOrName.toString().trim();
+        const types = getVoucherTypesList();
+        const found = types.find(t =>
+            (t.code && t.code.toString().trim().toUpperCase() === raw.toUpperCase()) ||
+            (t.typeName && t.typeName.toString().trim().toUpperCase() === raw.toUpperCase()) ||
+            (t.prefix && t.prefix.toString().trim().toUpperCase() === raw.toUpperCase())
+        );
+        if (found && (found.name || found.typeName)) return found.name || found.typeName;
+        return raw;
+    }
+
+    // Dynamic backward-compatible proxy objects
+    const VOUCHER_TYPES = new Proxy({}, {
+        get: (target, prop) => getVoucherFullName(prop)
+    });
+
+    const TYPE_NAMES = new Proxy({}, {
+        get: (target, prop) => getVoucherShortName(prop)
+    });
 
     function getAccounts() {
         return (window.VOUCHER_DROPDOWNS && window.VOUCHER_DROPDOWNS.accounts) || [];
@@ -1407,7 +1416,7 @@
             ToDate: getDateInputValue('vfTo') || null
         };
 
-        $('#VoucherEntry-body').html('<tr><td colspan="8" class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading vouchers...</td></tr>');
+        $('#VoucherEntry-body').html('<tr><td colspan="13" class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading vouchers...</td></tr>');
 
         if (activeTableRequest && activeTableRequest.readyState !== 4) {
             activeTableRequest.abort();
@@ -1425,12 +1434,12 @@
                     renderPagination(res.data.totalCount, res.data.pageNumber, res.data.pageSize);
                     updateSortingIndicator();
                 } else {
-                    $('#VoucherEntry-body').html('<tr><td colspan="8" class="text-center py-3 text-danger">Failed to load vouchers.</td></tr>');
+                    $('#VoucherEntry-body').html('<tr><td colspan="13" class="text-center py-3 text-danger">Failed to load vouchers.</td></tr>');
                 }
             },
             error: function (xhr, status) {
                 if (status === 'abort') return;
-                $('#VoucherEntry-body').html('<tr><td colspan="8" class="text-center py-3 text-danger">Server communication error.</td></tr>');
+                $('#VoucherEntry-body').html('<tr><td colspan="13" class="text-center py-3 text-danger">Server communication error.</td></tr>');
             }
         });
     }
@@ -1467,46 +1476,57 @@
         $('#cardCvAmount').text('৳ ' + formatCurrency(summary.cvAmount));
     }
 
+    function formatGridDate(rawDate, formatted) {
+        if (formatted) return formatted;
+        if (!rawDate) return '';
+        if (rawDate instanceof Date) {
+            const dd = String(rawDate.getDate()).padStart(2, '0');
+            const mm = String(rawDate.getMonth() + 1).padStart(2, '0');
+            const yyyy = rawDate.getFullYear();
+            return `${dd}/${mm}/${yyyy}`;
+        }
+        if (typeof rawDate === 'string') {
+            const clean = rawDate.split('T')[0];
+            if (clean.includes('-')) {
+                const dp = clean.split('-');
+                if (dp.length === 3 && dp[0].length === 4) {
+                    return `${dp[2]}/${dp[1]}/${dp[0]}`;
+                }
+                return clean;
+            }
+            if (clean.includes('/')) return clean;
+            return clean;
+        }
+        return '';
+    }
+
     function renderTableRows(items) {
         const tbody = $('#VoucherEntry-body');
         tbody.empty();
 
         if (!items || items.length === 0) {
-            tbody.html('<tr><td colspan="8" class="text-center py-4 text-muted">No vouchers match the filters.</td></tr>');
+            tbody.html('<tr><td colspan="13" class="text-center py-4 text-muted">No vouchers match the filters.</td></tr>');
             return;
         }
 
         items.forEach(function (v) {
             const isApproved = (v.isApproved === 'Posted' || v.isApproved === 'Approved' || v.isApproved === 'Y');
-            const statClass = isApproved ? 'st-Approved' : 'st-Pending';
-            const statText = isApproved ? 'Approved' : 'Pending';
+            const isApprovedRecheck = (v.isApproved === 'R');
+            const statClass = isApproved ? 'st-Approved' : (isApprovedRecheck ? 'st-Recheck' : 'st-Pending');
+            const statText = isApproved ? 'Approved' : (isApprovedRecheck ? 'Recheck' : 'Pending');
 
-            const typeDisplay = TYPE_NAMES[v.voucherType_Code] || v.voucherType_Code || v.voucherTypeName || '';
-            // Post button hidden as requested
+            const isChecked = (v.isChecked === 'Y' || v.isChecked === 'Checked');
+            const isCheckedRecheck = (v.isChecked === 'R');
+            const chkClass = isChecked ? 'st-Approved' : (isCheckedRecheck ? 'st-Recheck' : 'st-Pending');
+            const chkText = isChecked ? 'Checked' : (isCheckedRecheck ? 'Recheck' : 'Pending');
+
+            const typeShort = v.voucherTypeShortName || getVoucherShortName(v.voucherType_Code) || v.voucherType_Code || '';
+            const typeFull = v.voucherTypeFullName || getVoucherFullName(v.voucherType_Code) || typeShort;
+
             const postBtn = '';
 
-            let dateDisplay = v.voucherDateFormatted || v.VoucherDateFormatted || '';
-            if (!dateDisplay && (v.voucherDate || v.VoucherDate)) {
-                const rawDate = v.voucherDate || v.VoucherDate;
-                if (rawDate instanceof Date) {
-                    const dd = String(rawDate.getDate()).padStart(2, '0');
-                    const mm = String(rawDate.getMonth() + 1).padStart(2, '0');
-                    const yyyy = rawDate.getFullYear();
-                    dateDisplay = `${dd}/${mm}/${yyyy}`;
-                } else if (typeof rawDate === 'string') {
-                    const clean = rawDate.split('T')[0];
-                    if (clean.includes('-')) {
-                        const dp = clean.split('-');
-                        if (dp.length === 3 && dp[0].length === 4) {
-                            dateDisplay = `${dp[2]}/${dp[1]}/${dp[0]}`;
-                        } else {
-                            dateDisplay = clean;
-                        }
-                    } else if (clean.includes('/')) {
-                        dateDisplay = clean;
-                    }
-                }
-            }
+            const dateDisplay = formatGridDate(v.voucherDate, v.voucherDateFormatted || v.VoucherDateFormatted);
+            const entryDateDisplay = formatGridDate(v.entryDate, v.entryDateFormatted || v.EntryDateFormatted);
 
             const row = `
                 <tr>
@@ -1514,10 +1534,15 @@
                         <a href="javascript:void(0);" onclick="window.voucherManager.viewVoucher('${escapeHtml(v.voucherNo)}')">${escapeHtml(v.voucherNo)}</a>
                     </td>
                     <td class="text-center">${escapeHtml(dateDisplay)}</td>
-                    <td class="text-center"><span class="vch-chip t-${typeDisplay}">${typeDisplay}</span></td>
+                    <td class="text-center"><span class="vch-chip t-${escapeHtml(typeShort)}" title="${escapeHtml(typeFull)}">${escapeHtml(typeShort)}</span></td>
                     <td>${escapeHtml(v.branchName || 'Head Office')}</td>
-                    <td class="text-truncate" style="max-width: 260px;" title="${escapeHtml(v.narration || '')}">${escapeHtml(v.narration || '')}</td>
+                    <td class="text-truncate" style="max-width: 220px;" title="${escapeHtml(v.narration || '')}">${escapeHtml(v.narration || '')}</td>
                     <td class="text-end font-monospace fw-semibold">${formatCurrency(v.totalAmount)}</td>
+                    <td class="text-center font-monospace">${escapeHtml(v.invoiceNo || '-')}</td>
+                    <td class="text-center font-monospace">${escapeHtml(v.jobNo || '-')}</td>
+                    <td>${escapeHtml(v.preparedBy || '-')}</td>
+                    <td class="text-center font-monospace">${escapeHtml(entryDateDisplay || '-')}</td>
+                    <td class="text-center"><span class="vch-chip ${chkClass}">${chkText}</span></td>
                     <td class="text-center"><span class="vch-chip ${statClass}">${statText}</span></td>
                     <td class="text-center nox" style="white-space: nowrap;">
                         <button type="button" class="vch-btn-action vch-btn-view" onclick="window.voucherManager.viewVoucher('${escapeHtml(v.voucherNo)}')">View</button>
@@ -1590,7 +1615,7 @@
                 success: function (res) {
                     if (res && res.success && res.data) {
                         const v = res.data;
-                        $('#printOrgName').text(v.companyName || 'FORMOSA LOGISTICS LIMITED');
+                        $('#printOrgName').text(v.companyName || 'Swift Logistic Services Ltd');
                         $('#printCompanySub').text(v.companyAddress || (v.branchName ? `${v.branchName}` : '21, Hazaribagh, Dhaka-1209 Phone: Email:'));
                         $('#printVoucherKind').text((VOUCHER_TYPES[v.voucherType_Code] || v.voucherTypeName || v.voucherType_Code).toUpperCase());
                         $('#printVoucherNo').text(v.voucherNo || '');

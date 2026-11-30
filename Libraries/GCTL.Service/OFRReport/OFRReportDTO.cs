@@ -118,7 +118,7 @@ namespace GCTL.Service.OFRReport
         public string Status { get; set; } = "Approved";
 
         // Dynamic Organization & Branch
-        public string OrganizationName { get; set; } = "Formosa Logistics Limited";
+        public string OrganizationName { get; set; } = "Swift Logistic Services Ltd";
         public string BranchName { get; set; } = string.Empty;
         public string CompanyAddress { get; set; } = "21, Hazaribagh, Dhaka-1209";
 

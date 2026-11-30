@@ -52,7 +52,7 @@
 
             <div class="eh-card">
 
-                <h3>Expense heads by shipment mode <span style="text-transform:none;letter-spacing:0;font-weight:400">(click to filter)</span></h3>
+                <h3>Expense heads by service type <span style="text-transform:none;letter-spacing:0;font-weight:400">(click to filter)</span></h3>
 
                 <div id="chMode"></div>
 
@@ -104,9 +104,9 @@
                     </div>
 
                     <div class="eh-fcol flex-grow-1" style="min-width: 140px; max-width: 260px;">
-                        <label class="form-label mb-1 fw-semibold text-muted text-nowrap" for="fMode" style="font-size: 12.5px;">Shipment Mode</label>
-                        <select class="form-select form-select-sm custom-select-single" id="fMode" data-placeholder="All shipment modes">
-                            <option value="">All shipment modes</option>
+                        <label class="form-label mb-1 fw-semibold text-muted text-nowrap" for="fMode" style="font-size: 12.5px;">Service Type</label>
+                        <select class="form-select form-select-sm custom-select-single" id="fMode" data-placeholder="All service types">
+                            <option value="">All service types</option>
                             @if (ViewBag.ShipmentModes != null)
                             {
                                 foreach (var item in (List<GCTL.Core.ViewModels.Common.CommonSelectModel>)ViewBag.ShipmentModes)
@@ -282,7 +282,7 @@
 
                                 <th data-k="mode" class="text-center align-middle" style="cursor: pointer;">
 
-                                    Shipment Mode <i class="fas fa-sort text-muted ms-1 sort-icon"></i>
+                                    Service Type <i class="fas fa-sort text-muted ms-1 sort-icon"></i>
 
                                 </th>
 
@@ -361,11 +361,11 @@
 
                     <div class="eh-fld">
 
-                        <label>Shipment Mode <em>*</em></label>
+                        <label>Service Type <em>*</em></label>
 
-                        <select class="form-select form-select-sm custom-select-single" id="eMode" data-placeholder="Select Shipment Mode">
+                        <select class="form-select form-select-sm custom-select-single" id="eMode" data-placeholder="Select Service Type">
 
-                            <option value="">Select Shipment Mode</option>
+                            <option value="">Select Service Type</option>
 
                             @if (ViewBag.ShipmentModes != null)
 

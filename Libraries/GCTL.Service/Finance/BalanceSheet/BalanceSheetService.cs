@@ -114,7 +114,7 @@ namespace GCTL.Service.Finance.BalanceSheet
             {
                 return new List<CommonSelectVM>
                 {
-                    new() { Id = 1, Code = "001", Name = "Formosa Logistics Limited" }
+                    new() { Id = 1, Code = "001", Name = "Swift Logistic Services Ltd" }
                 };
             }
         }
@@ -164,7 +164,7 @@ namespace GCTL.Service.Finance.BalanceSheet
             else
             {
                 var defaultComp = await _context.CoreCompanies.FirstOrDefaultAsync();
-                report.CompanyName = defaultComp?.CompanyName ?? "Formosa Logistics Limited";
+                report.CompanyName = defaultComp?.CompanyName ?? "Swift Logistic Services Ltd";
             }
 
             if (!string.IsNullOrEmpty(filter.BranchCode) && filter.BranchCode != "All")

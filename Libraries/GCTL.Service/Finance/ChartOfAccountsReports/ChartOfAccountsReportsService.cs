@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
@@ -365,12 +365,42 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
 
             try
             {
+                var vendors = await _context.CoreVendorInformations.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.VendorId)).Select(x => new { x.VendorId, x.Name, x.VendorCode }).ToListAsync();
+                foreach (var v in vendors)
+                {
+                    var id = v.VendorId.Trim();
+                    var disp = !string.IsNullOrWhiteSpace(v.Name) ? $"{v.Name.Trim()} ({id})" : id;
+                    supLookup[id] = (disp, v.VendorCode);
+                }
+            }
+            catch { }
+
+            try
+            {
+                var salesSuppliers = await _context.SalesDefSuppliers.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.SupplierId)).Select(x => new { x.SupplierId, x.SupplierName, x.SupplierCode }).ToListAsync();
+                foreach (var s in salesSuppliers)
+                {
+                    var id = s.SupplierId.Trim();
+                    var disp = !string.IsNullOrWhiteSpace(s.SupplierName) ? $"{s.SupplierName.Trim()} ({id})" : id;
+                    if (!supLookup.ContainsKey(id))
+                    {
+                        supLookup[id] = (disp, s.SupplierCode);
+                    }
+                }
+            }
+            catch { }
+
+            try
+            {
                 var suppliers = await _context.RmgDefSuppliers.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.SupplierId)).Select(x => new { x.SupplierId, x.SupplierName, x.SupplierCode }).ToListAsync();
                 foreach (var s in suppliers)
                 {
                     var id = s.SupplierId.Trim();
                     var disp = !string.IsNullOrWhiteSpace(s.SupplierName) ? $"{s.SupplierName.Trim()} ({id})" : id;
-                    supLookup[id] = (disp, s.SupplierCode);
+                    if (!supLookup.ContainsKey(id))
+                    {
+                        supLookup[id] = (disp, s.SupplierCode);
+                    }
                 }
             }
             catch { }

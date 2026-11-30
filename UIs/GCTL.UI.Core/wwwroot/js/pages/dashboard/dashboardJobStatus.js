@@ -1,6 +1,6 @@
 /**
  * Job Status Tab Module - Integrated with Full JobStatusReport Grid
- * Formosa Logistics Limited
+ * Swift Logistic Services Ltd
  */
 'use strict';
 

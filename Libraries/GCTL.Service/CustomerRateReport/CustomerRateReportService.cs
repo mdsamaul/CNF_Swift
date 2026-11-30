@@ -434,7 +434,7 @@ namespace GCTL.Service.CustomerRateReport
             ws.Column(4).Width = 25;
 
             ws.Range(1, 1, 1, 4).Merge();
-            ws.Cell(1, 1).Value = "Formosa Logistics Limited";
+            ws.Cell(1, 1).Value = "Swift Logistic Services Ltd";
             ws.Cell(1, 1).Style.Font.Bold = true;
             ws.Cell(1, 1).Style.Font.FontSize = 14;
             ws.Cell(1, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;

@@ -1,6 +1,6 @@
 -- =========================================================================
 
--- Expense Head PROCEDURES (Formosa Logistics Limited / C&F Management)
+-- Expense Head PROCEDURES (Swift Logistic Services Ltd / C&F Management)
 
 -- =========================================================================
 
@@ -328,7 +328,7 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT 
-        ISNULL(c.CompanyName, 'Formosa Logistics Limited') AS CompanyName,
+        ISNULL(c.CompanyName, 'Swift Logistic Services Ltd') AS CompanyName,
         ISNULL(c.Address1, '21, Hazaribagh, Dhaka-1209') AS Address1,
         eh.ExpenseHeadID,
         eh.ExpenseHead,
