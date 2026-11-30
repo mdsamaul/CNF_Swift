@@ -63,6 +63,8 @@ public partial class GCTL_ERP_DBContext : DbContext
 
     public virtual DbSet<AttributeValue> AttributeValues { get; set; }
 
+    public virtual DbSet<BillPrefix> BillPrefixes { get; set; }
+
     public virtual DbSet<BundleComponent> BundleComponents { get; set; }
 
     public virtual DbSet<CaDefCountry> CaDefCountries { get; set; }
@@ -334,8 +336,6 @@ public partial class GCTL_ERP_DBContext : DbContext
         modelBuilder.Entity<AccCashFlowType>(entity =>
         {
             entity.HasKey(e => e.AutoId);
-
-            entity.ToTable("Acc_CashFlowType");
 
             entity.ToTable("Acc_CashFlowType");
 
@@ -1196,6 +1196,31 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasForeignKey(d => d.AttributeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Attribute__Attri__37FA4C37");
+        });
+
+        modelBuilder.Entity<BillPrefix>(entity =>
+        {
+            entity.HasKey(e => e.Tc).HasName("PK__BillPref__3214E408CC6619F7");
+
+            entity.ToTable("BillPrefix");
+
+            entity.Property(e => e.Tc).HasColumnName("TC");
+            entity.Property(e => e.Ldate)
+                .HasColumnType("datetime")
+                .HasColumnName("LDate");
+            entity.Property(e => e.Lip)
+                .HasMaxLength(50)
+                .HasColumnName("LIP");
+            entity.Property(e => e.Lmac)
+                .HasMaxLength(50)
+                .HasColumnName("LMAC");
+            entity.Property(e => e.Luser)
+                .HasMaxLength(50)
+                .HasColumnName("LUser");
+            entity.Property(e => e.ModifyDate).HasColumnType("datetime");
+            entity.Property(e => e.PrifixId).HasMaxLength(50);
+            entity.Property(e => e.PrifixName).HasMaxLength(100);
+            entity.Property(e => e.ShortName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<BundleComponent>(entity =>
@@ -2168,8 +2193,6 @@ public partial class GCTL_ERP_DBContext : DbContext
 
             entity.HasIndex(e => e.JobNo, "IX_OpFundReq_JobNo");
 
-            entity.HasIndex(e => new { e.JobNo, e.ExpenseHeadId, e.ServiceTypeId }, "UC_CF_OperationalFundRequisitionDetails").IsUnique();
-
             entity.Property(e => e.Tc)
                 .ValueGeneratedOnAdd()
                 .HasColumnType("numeric(18, 0)")
@@ -2178,7 +2201,11 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.AdjustApprovalAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.AdjustDetailsBankAccount).HasMaxLength(50);
             entity.Property(e => e.AdjustDetailsCashBank).HasMaxLength(50);
+            entity.Property(e => e.AdjustForwardAmount).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.AdjustPaidAs).HasMaxLength(50);
+            entity.Property(e => e.AdjustPaidTo).HasMaxLength(50);
             entity.Property(e => e.AdjustUser).HasMaxLength(50);
+            entity.Property(e => e.AdvanceEmployeeId).HasMaxLength(50);
             entity.Property(e => e.BillAdjustAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.CompanyCode)
                 .IsRequired()
@@ -2187,6 +2214,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.DetailsCashBank).HasMaxLength(50);
             entity.Property(e => e.DifferentAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.DifferentAmount2).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.DueVendorId).HasMaxLength(50);
             entity.Property(e => e.EmployeeId)
                 .IsRequired()
                 .HasMaxLength(50)
@@ -2195,6 +2223,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ExpenseHeadId)
                 .HasMaxLength(50)
                 .HasColumnName("ExpenseHeadID");
+            entity.Property(e => e.ForwardAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.JobNo).HasMaxLength(50);
             entity.Property(e => e.Ldate)
                 .HasColumnType("datetime")
@@ -2217,6 +2246,8 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasColumnName("OFRNo");
+            entity.Property(e => e.PaidAs).HasMaxLength(50);
+            entity.Property(e => e.PaidTo).HasMaxLength(50);
             entity.Property(e => e.ServiceTypeId)
                 .HasMaxLength(50)
                 .HasColumnName("ServiceTypeID");
@@ -2288,12 +2319,13 @@ public partial class GCTL_ERP_DBContext : DbContext
 
             entity.HasIndex(e => e.Ofrdate, "IX_CF_OFREntry_OFRDate_Report").HasFillFactor(95);
 
-            entity.HasIndex(e => e.JobNo, "UQ__CF_Opera__056568B0B53DCD8B").IsUnique();
-
             entity.Property(e => e.Tc)
                 .ValueGeneratedOnAdd()
                 .HasColumnType("numeric(18, 0)")
                 .HasColumnName("TC");
+            entity.Property(e => e.AccountantId)
+                .HasMaxLength(100)
+                .HasColumnName("AccountantID");
             entity.Property(e => e.ApprovedDate).HasColumnType("datetime");
             entity.Property(e => e.ApprovedModifyDate).HasColumnType("datetime");
             entity.Property(e => e.ApprovedUser).HasMaxLength(50);
@@ -2303,11 +2335,21 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.BillAdjustApprovalUser).HasMaxLength(50);
             entity.Property(e => e.BillAdjustApproveDate).HasColumnType("datetime");
             entity.Property(e => e.BillAdjustApproveModifyDate).HasColumnType("datetime");
+            entity.Property(e => e.BillAdjustDate).HasColumnType("datetime");
+            entity.Property(e => e.BillAdjustUser).HasMaxLength(50);
             entity.Property(e => e.CashBank).HasMaxLength(50);
             entity.Property(e => e.CashBank2).HasMaxLength(50);
+            entity.Property(e => e.CheckForwardApprovalBy).HasMaxLength(50);
+            entity.Property(e => e.CheckForwardApprovalDateTime).HasColumnType("datetime");
+            entity.Property(e => e.CheckForwardApprovalStatus).HasMaxLength(50);
+            entity.Property(e => e.CheckForwardIsReviewed).HasMaxLength(50);
+            entity.Property(e => e.CheckForwardRemarks).HasMaxLength(50);
             entity.Property(e => e.CompanyCode)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.CustomerId).HasMaxLength(100);
+            entity.Property(e => e.DeliveryDate).HasColumnType("datetime");
+            entity.Property(e => e.DisburseEmployeeId).HasMaxLength(50);
             entity.Property(e => e.DutyByChallanCharge).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.EmployeeId)
                 .IsRequired()
@@ -2316,7 +2358,17 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ExpenseTypeId)
                 .HasMaxLength(50)
                 .HasColumnName("ExpenseTypeID");
+            entity.Property(e => e.FinalApprovalIsReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsAdjustCheckForwareReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsAdjustFinalReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsBillAdjustReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsVoucherCheckReviewd).HasMaxLength(50);
+            entity.Property(e => e.IsVoucherCheckReviewdFromAdjust).HasMaxLength(50);
             entity.Property(e => e.JobNo).HasMaxLength(50);
+            entity.Property(e => e.LabTestBrtccharge)
+                .HasColumnType("decimal(18, 2)")
+                .HasColumnName("LabTestBRTCCharge");
             entity.Property(e => e.Ldate)
                 .HasColumnType("datetime")
                 .HasColumnName("LDate");
@@ -2330,16 +2382,88 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("LUser");
             entity.Property(e => e.ModifyDate).HasColumnType("datetime");
+            entity.Property(e => e.Noccharges)
+                .HasColumnType("decimal(18, 2)")
+                .HasColumnName("NOCCharges");
+            entity.Property(e => e.OffDockDeliveryCharge).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OffDockKeepDownCharge).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OfradjustCheckForwareApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustCheckForwareApprovalStatus");
+            entity.Property(e => e.OfradjustCheckForwareBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustCheckForwareBy");
+            entity.Property(e => e.OfradjustCheckForwareDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRAdjustCheckForwareDateTime");
+            entity.Property(e => e.OfradjustCheckForwareRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustCheckForwareRemarks");
+            entity.Property(e => e.OfradjustDisburseAccountApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustDisburseAccountApprovalStatus");
+            entity.Property(e => e.OfradjustDisburseAccountBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustDisburseAccountBy");
+            entity.Property(e => e.OfradjustDisburseAccountDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRAdjustDisburseAccountDateTime");
+            entity.Property(e => e.OfradjustDisburseAccountRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustDisburseAccountRemarks");
+            entity.Property(e => e.OfradjustFinalApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustFinalApprovalStatus");
+            entity.Property(e => e.OfradjustFinalBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustFinalBy");
+            entity.Property(e => e.OfradjustFinalDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRAdjustFinalDateTime");
+            entity.Property(e => e.OfradjustFinalRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustFinalRemarks");
             entity.Property(e => e.Ofrdate)
                 .HasColumnType("datetime")
                 .HasColumnName("OFRDate");
+            entity.Property(e => e.OfrdisbursApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRDisbursApprovalStatus");
+            entity.Property(e => e.OfrdisbursBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRDisbursBy");
+            entity.Property(e => e.OfrdisbursDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRDisbursDateTime");
+            entity.Property(e => e.OfrdisbursRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRDisbursRemarks");
+            entity.Property(e => e.OfrfinalApprovalBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRFinalApprovalBy");
+            entity.Property(e => e.OfrfinalApprovalDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRFinalApprovalDateTime");
+            entity.Property(e => e.OfrfinalApprovalRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRFinalApprovalRemarks");
+            entity.Property(e => e.OfrfinalApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRFinalApprovalStatus");
             entity.Property(e => e.Ofrno)
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasColumnName("OFRNo");
+            entity.Property(e => e.OtherReceiptsCharge).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PortCharge).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.PortDemurrage).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PrifixId).HasMaxLength(50);
+            entity.Property(e => e.ServiceTypeId)
+                .HasMaxLength(50)
+                .HasColumnName("ServiceTypeID");
             entity.Property(e => e.ShippingCharge).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.ShippingLineDemurrage).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.TransportCost).HasColumnType("decimal(18, 2)");
         });
 
         modelBuilder.Entity<CfPaymentReceiveEntry>(entity =>
