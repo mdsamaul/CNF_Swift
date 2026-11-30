@@ -318,6 +318,7 @@ $(document).ready(function () {
             billNo: $('#billNo').val() || '',
             billDate: $('#billDate').val() || '',
             jobNo: jobNo,
+            branchCode: $('#branchCode').val() || '',
             customerId: $('#customerId').val() || '',
             shipmentModeId: $('#shipmentModeId').val() || '',
             destinationId: $('#destinationId').val() || '',
@@ -326,6 +327,11 @@ $(document).ready(function () {
             onInvVal: parseFloat($('#onInvVal').val()) || null,
             amount: parseFloat($('#amount').val()) || null,
             specialDiscount: parseFloat($('#disc').val()) || null,
+            itc: parseFloat($('#itc').val()) || null,
+            cv: parseFloat($('#cv').val()) || null,
+            vatCurrAccCf: parseFloat($('#vatCurrAccCf').val()) || null,
+            vatCurrAccTransport: parseFloat($('#vatCurrAccTransport').val()) || null,
+            advanceAmount: parseFloat($('#advanceAmount').val()) || null,
             lcValue: parseFloat($('#lcValue').val()) || null,
             lcValCurrencyId: $('#lcValCurrencyId').val() || '',
             bdtRate: parseFloat($('#bdtRate').val()) || null,
@@ -735,6 +741,13 @@ function clearForm() {
     $('#amount').val('');
     $('#cost').val('');
     $('#disc').val('');
+    $('#branchCode').val('');
+    $('#branchName').val('');
+    $('#itc').val('');
+    $('#cv').val('');
+    $('#vatCurrAccCf').val('');
+    $('#vatCurrAccTransport').val('');
+    $('#advanceAmount').val('');
     $('#lcValCurrencyId').val('').trigger('change');
     $('#invValCurrencyId').val('').trigger('change');
 
@@ -855,6 +868,13 @@ function populateForm(data) {
     $('#onInvVal').val(data.onInvVal != null ? data.onInvVal : '');
     $('#amount').val(data.amount != null ? data.amount : '');
     $('#disc').val(data.specialDiscount != null ? data.specialDiscount : '');
+    $('#branchCode').val(data.branchCode || '');
+    $('#branchName').val(data.branchName || data.branchCode || '');
+    $('#itc').val(data.itc != null ? data.itc : '');
+    $('#cv').val(data.cv != null ? data.cv : '');
+    $('#vatCurrAccCf').val(data.vatCurrAccCf != null ? data.vatCurrAccCf : '');
+    $('#vatCurrAccTransport').val(data.vatCurrAccTransport != null ? data.vatCurrAccTransport : '');
+    $('#advanceAmount').val(data.advanceAmount != null ? data.advanceAmount : '');
     $('#headId').val(data.headId || '').trigger('change');
 
     // Dates using setDate

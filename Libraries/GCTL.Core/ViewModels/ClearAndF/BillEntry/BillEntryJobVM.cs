@@ -90,6 +90,13 @@ namespace GCTL.Core.ViewModels.ClearAndF.BillEntry
         public string? FreightChargeId { get; set; }
         public decimal? AssessableRate { get => InvBdtRate; set => InvBdtRate = value; }
         public decimal? AssessableValue { get => InvBdtTotal; set => InvBdtTotal = value; }
+        public string? BranchCode { get; set; }
+        public string? BranchName { get; set; }
+        public decimal? Itc { get; set; }
+        public decimal? Cv { get; set; }
+        public decimal? VatCurrAccCf { get; set; }
+        public decimal? VatCurrAccTransport { get; set; }
+        public decimal? AdvanceAmount { get; set; }
     }
 
     public class ExpenseDetailDto
@@ -170,6 +177,12 @@ namespace GCTL.Core.ViewModels.ClearAndF.BillEntry
         public string? InvValCurrencyId { get; set; }
         public decimal? AssessableRate { get; set; }
         public decimal? AssessableValue { get; set; }
+        public string? BranchCode { get; set; }
+        public decimal? Itc { get; set; }
+        public decimal? Cv { get; set; }
+        public decimal? VatCurrAccCf { get; set; }
+        public decimal? VatCurrAccTransport { get; set; }
+        public decimal? AdvanceAmount { get; set; }
         public List<SaveBillChcItemDto> ChcItems { get; set; } = new();
         public List<SaveBillExpenseItemDto> ExpenseItems { get; set; } = new();
     }
