@@ -63,6 +63,8 @@ public partial class GCTL_ERP_DBContext : DbContext
 
     public virtual DbSet<AttributeValue> AttributeValues { get; set; }
 
+    public virtual DbSet<BillPrefix> BillPrefixes { get; set; }
+
     public virtual DbSet<BundleComponent> BundleComponents { get; set; }
 
     public virtual DbSet<CaDefCountry> CaDefCountries { get; set; }
@@ -1194,6 +1196,31 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasForeignKey(d => d.AttributeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Attribute__Attri__37FA4C37");
+        });
+
+        modelBuilder.Entity<BillPrefix>(entity =>
+        {
+            entity.HasKey(e => e.Tc).HasName("PK__BillPref__3214E408CC6619F7");
+
+            entity.ToTable("BillPrefix");
+
+            entity.Property(e => e.Tc).HasColumnName("TC");
+            entity.Property(e => e.Ldate)
+                .HasColumnType("datetime")
+                .HasColumnName("LDate");
+            entity.Property(e => e.Lip)
+                .HasMaxLength(50)
+                .HasColumnName("LIP");
+            entity.Property(e => e.Lmac)
+                .HasMaxLength(50)
+                .HasColumnName("LMAC");
+            entity.Property(e => e.Luser)
+                .HasMaxLength(50)
+                .HasColumnName("LUser");
+            entity.Property(e => e.ModifyDate).HasColumnType("datetime");
+            entity.Property(e => e.PrifixId).HasMaxLength(50);
+            entity.Property(e => e.PrifixName).HasMaxLength(100);
+            entity.Property(e => e.ShortName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<BundleComponent>(entity =>
@@ -2516,6 +2543,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.Luser)
                 .HasMaxLength(50)
                 .HasColumnName("LUser");
+            entity.Property(e => e.ModifyDate).HasColumnType("datetime");
             entity.Property(e => e.ShipmentModelId)
                 .IsRequired()
                 .HasMaxLength(50);

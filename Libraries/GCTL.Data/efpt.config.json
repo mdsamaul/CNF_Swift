@@ -123,6 +123,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[BillPrefix]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[BundleComponent]",
          "ObjectType": 0
       },
