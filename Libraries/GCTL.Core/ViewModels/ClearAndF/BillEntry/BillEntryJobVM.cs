@@ -88,6 +88,19 @@ namespace GCTL.Core.ViewModels.ClearAndF.BillEntry
         public string? EtdDate { get; set; }
         public string? ShedYardId { get; set; }
         public string? FreightChargeId { get; set; }
+        public string? PrifixId { get; set; }
+        public string? BranchCode { get; set; }
+        public string? PoNo { get; set; }
+        public string? EtaDate { get; set; }
+        public string? AtaDate { get; set; }
+        public string? EtbDate { get; set; }
+        public string? AtbDate { get; set; }
+        public string? DateOfClearence { get; set; }
+        public decimal? AdvanceAmount { get; set; }
+        public decimal? Itc { get; set; }
+        public decimal? Cv { get; set; }
+        public decimal? VatCurrAccTransport { get; set; }
+        public decimal? VatCurrAccCf { get; set; }
         public decimal? AssessableRate { get => InvBdtRate; set => InvBdtRate = value; }
         public decimal? AssessableValue { get => InvBdtTotal; set => InvBdtTotal = value; }
     }
@@ -152,6 +165,8 @@ namespace GCTL.Core.ViewModels.ClearAndF.BillEntry
     public class SaveBillRequestDto
     {
         public string? BillNo { get; set; }
+        public string? PrifixId { get; set; }
+        public string? BranchCode { get; set; }
         public string? BillDate { get; set; }
         public string JobNo { get; set; } = string.Empty;
         public string? CustomerId { get; set; }
@@ -170,6 +185,11 @@ namespace GCTL.Core.ViewModels.ClearAndF.BillEntry
         public string? InvValCurrencyId { get; set; }
         public decimal? AssessableRate { get; set; }
         public decimal? AssessableValue { get; set; }
+        public decimal? AdvanceAmount { get; set; }
+        public decimal? Itc { get; set; }
+        public decimal? Cv { get; set; }
+        public decimal? VatCurrAccTransport { get; set; }
+        public decimal? VatCurrAccCf { get; set; }
         public List<SaveBillChcItemDto> ChcItems { get; set; } = new();
         public List<SaveBillExpenseItemDto> ExpenseItems { get; set; } = new();
     }
