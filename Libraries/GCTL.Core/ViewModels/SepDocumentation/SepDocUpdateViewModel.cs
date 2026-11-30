@@ -118,6 +118,20 @@ namespace GCTL.Core.ViewModels.SepDocumentation
         public decimal? CommOnInvoiceValue { get; set; }
         public decimal? PackingQuantity { get; set; }
 
+        // ---------- Service Type Dynamic & Operational Fields ----------
+        public string? IsTransportExpenses { get; set; }
+        public string? ExpenseTypeIdTransport { get; set; }
+        public string? ShipmentModelId { get; set; }
+        public string? ShipmentModel { get => ShipmentModelId; set => ShipmentModelId = value; }
+        public string? ContainerLoadingTypeId { get; set; }
+        public string? ShipmentType { get => ContainerLoadingTypeId; set => ContainerLoadingTypeId = value; }
+        public DateTime? Etb { get; set; }
+        public DateTime? Atb { get; set; }
+        public DateTime? DateOfClearence { get; set; }
+        public DateTime? UnStuffingLocationDate { get; set; }
+        public decimal? LcRate { get; set; }
+        public decimal? LcBdtValue { get; set; }
+
         // ---------- UI / Modal Field Aliases & Helpers ----------
         public string? JobStatus { get => ShipmentStatus; set => ShipmentStatus = value; }
         public string? BranchCode { get; set; }
@@ -145,6 +159,47 @@ namespace GCTL.Core.ViewModels.SepDocumentation
         public string? RiNo { get => ClientStationwiseSLNo; set => ClientStationwiseSLNo = value; }
         public string? Fwdr { get => FWDR_ShippingAgent; set => FWDR_ShippingAgent = value; }
         public string? LoadPlace { get => PlaceOfLoadingID; set => PlaceOfLoadingID = value; }
+
+        // ---------- Freight Forwarding (FF) Fields ----------
+        public string? FfshipperCode { get; set; }
+        public string? FfconsigneeCodeImporter { get; set; }
+        public string? FfconsigneeCodeExporter { get; set; }
+        public string? FfnotifyPartyCode { get; set; }
+        public string? FffrieightTermsCode { get; set; }
+        public string? Ffpolcode { get; set; }
+        public string? Ffpodcode { get; set; }
+        public string? FfpodeliverCode { get; set; }
+        public string? FfgrossWeight { get; set; }
+        public string? FfgrossWeightUnit { get; set; }
+        public string? Ffcbm { get; set; }
+        public string? Ffmawb { get; set; }
+        public string? Ffhawb { get; set; }
+        public DateTime? Ffhawbdate { get; set; }
+        public DateTime? FfdepartureDate { get; set; }
+        public DateTime? FfarrivalDate { get; set; }
+        public string? Ffcommodity { get; set; }
+        public string? FfcarrierName { get; set; }
+        public string? Ffetd { get; set; }
+
+        // FF Field Aliases for UI / JSON binding
+        public string? FfShipper { get => FfshipperCode; set => FfshipperCode = value; }
+        public string? FfConsignee { get => FfconsigneeCodeImporter; set => FfconsigneeCodeImporter = value; }
+        public string? FfNotifyParty { get => FfnotifyPartyCode; set => FfnotifyPartyCode = value; }
+        public string? FfFreightTerms { get => FffrieightTermsCode; set => FffrieightTermsCode = value; }
+        public string? FfPol { get => Ffpolcode; set => Ffpolcode = value; }
+        public string? FfPod { get => Ffpodcode; set => Ffpodcode = value; }
+        public string? FfPodeliver { get => FfpodeliverCode; set => FfpodeliverCode = value; }
+        public string? FfGrossWeight { get => FfgrossWeight; set => FfgrossWeight = value; }
+        public string? FfGrossWeightUnit { get => FfgrossWeightUnit; set => FfgrossWeightUnit = value; }
+        public string? FfCbm { get => Ffcbm; set => Ffcbm = value; }
+        public string? FfMawb { get => Ffmawb; set => Ffmawb = value; }
+        public string? FfHawb { get => Ffhawb; set => Ffhawb = value; }
+        public DateTime? FfHawbDate { get => Ffhawbdate; set => Ffhawbdate = value; }
+        public DateTime? FfDepartureDate { get => FfdepartureDate; set => FfdepartureDate = value; }
+        public DateTime? FfArrivalDate { get => FfarrivalDate; set => FfarrivalDate = value; }
+        public string? FfCommodity { get => Ffcommodity; set => Ffcommodity = value; }
+        public string? FfCarrierName { get => FfcarrierName; set => FfcarrierName = value; }
+        public string? FfEtd { get => Ffetd; set => Ffetd = value; }
     }
 
     public class SepDocJobListDto

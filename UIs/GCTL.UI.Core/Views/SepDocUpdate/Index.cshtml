@@ -1,4 +1,4 @@
-﻿@model GCTL.UI.Core.ViewModels.SepDocUpdate.ShipmentUpdateSetupViewModel
+@model GCTL.UI.Core.ViewModels.SepDocUpdate.ShipmentUpdateSetupViewModel
 @{
     ViewBag.Title = "Documentation / Job Entry";
 }
@@ -557,6 +557,243 @@ table.grid tr.job-row.sel td{background:var(--soft)}
     z-index: 9999999 !important;
 }
 
+.btn-quick-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border: 1px solid #ced4da;
+  background: #ffffff;
+  color: #555;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+  transition: all .15s ease;
+}
+.btn-quick-add:hover {
+  background: #e7f1ff;
+  border-color: #0d6efd;
+  color: #0d6efd;
+}
+.qa-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(2px);
+  z-index: 99999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qa-overlay.hidden { display: none !important; }
+.qa-modal {
+  background: #fff;
+  border-radius: 8px;
+  width: 480px;
+  max-width: 95vw;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.qa-modal.hidden { display: none !important; }
+.qa-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid #e9ecef;
+  background: #f8f9fa;
+}
+.qa-header h5 { margin: 0; font-size: 15px; font-weight: 600; color: #212529; }
+.qa-close { background: none; border: none; font-size: 20px; line-height: 1; cursor: pointer; color: #6c757d; }
+.qa-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.qa-fld { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.qa-fld label { font-size: 12px; font-weight: 600; color: #495057; margin: 0; }
+.qa-row { display: flex; gap: 10px; }
+.qa-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid #e9ecef;
+  background: #f8f9fa;
+}
+
+/* Master Modal Overlay (Iframe Embedded System Masters) */
+.master-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  z-index: 99999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.master-modal-overlay.hidden { display: none !important; }
+.master-modal-container {
+  background: #ffffff;
+  border-radius: 12px;
+  width: 95vw;
+  max-width: 1350px;
+  height: auto;
+  min-height: 360px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  transition: height 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.master-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+.master-modal-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+}
+.master-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.master-modal-body {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  overflow: hidden;
+  background: #ffffff;
+}
+.master-modal-body iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #ffffff;
+}
+.master-modal-loading {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+}
+.master-modal-loading.hidden { display: none !important; }
+
+/* ---------- Modern System Alert & Confirm Modal ---------- */
+.system-alert-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 9999999999 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  transition: opacity 0.15s ease;
+}
+.system-alert-overlay.hidden { display: none !important; }
+.system-alert-card {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 420px;
+  padding: 26px 24px 22px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  text-align: center;
+  animation: alertPop .18s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+@@keyframes alertPop {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.system-alert-icon-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin-bottom: 15px;
+  flex-shrink: 0;
+}
+.system-alert-icon-wrap.success {
+  background: #dcfce7;
+  color: #16a34a;
+}
+.system-alert-icon-wrap.error {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.system-alert-icon-wrap.warn {
+  background: #fef3c7;
+  color: #d97706;
+}
+.system-alert-icon-wrap.info {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+.system-alert-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 8px 0;
+}
+.system-alert-message {
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.5;
+  margin: 0 0 20px 0;
+  word-break: break-word;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.system-alert-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.system-alert-btn {
+  min-width: 110px;
+  padding: 8px 22px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 13.5px;
+  justify-content: center;
+  cursor: pointer;
+}
+
 /* ---------- Readonly Field Styling ---------- */
 .ro-input {
   background: var(--ro) !important;
@@ -1112,27 +1349,45 @@ table.grid tr.job-row.sel td{background:var(--soft)}
       <!-- Step 0: Shipment Info -->
       <div class="step" data-step="0">
         <div class="fgrid">
-          <div class="fld" data-f="mode">
-            <label for="f_mode">Shipment Mode <span class="req">*</span></label>
-            <select id="f_mode" class="form-select form-select-sm custom-select-single" data-placeholder="Select Shipment Mode" asp-items="ViewBag.ShipmentMode as SelectList">
-              <option value="">Select Shipment Mode</option>
-            </select>
-          </div>
-          <div class="fld" data-f="custom">
-            <div class="chk"><input type="checkbox" id="f_custom"> <label for="f_custom">Is Custom Job No</label></div>
-          </div>
-          <div class="fld" data-f="jobNo">
-            <label for="f_jobNo">Job No</label>
-            <input type="text" id="f_jobNo" readonly>
-          </div>
-          <div class="fld" data-f="jobDate">
-            <label for="f_jobDate">Job Date <span class="req">*</span></label>
-            <input type="text" id="f_jobDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
-          </div>
           <div class="fld" data-f="branch">
             <label for="f_branch">Branch <span class="req">*</span></label>
             <select id="f_branch" class="form-select form-select-sm custom-select-single" data-placeholder="Select Branch" asp-items="ViewBag.Branches as SelectList">
               <option value="">Select Branch</option>
+            </select>
+          </div>
+          <div class="fld" data-f="mode">
+            <label for="f_mode">Service Type <span class="req">*</span></label>
+            <select id="f_mode" class="form-select form-select-sm custom-select-single" data-placeholder="Select Service Type" asp-items="ViewBag.ShipmentMode as SelectList">
+              <option value="">Select Service Type</option>
+            </select>
+          </div>
+          <div class="fld" data-f="jobDate">
+            <label for="f_jobDate">Job Date</label>
+            <input type="text" id="f_jobDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="jobNo">
+            <label for="f_jobNo">Job No</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="f_jobNo" readonly style="flex:1">
+              <label for="f_custom" style="display:flex;align-items:center;gap:3px;font-size:11px;cursor:pointer;white-space:nowrap;margin:0;"><input type="checkbox" id="f_custom"> Custom</label>
+            </div>
+          </div>
+          <div class="fld" data-f="isTransport">
+            <label for="f_isTransportExpense">Is Transport Expenses <span class="req">*</span></label>
+            <div style="display:flex;gap:6px;">
+              <select id="f_isTransportExpense" style="width:80px;" class="form-select form-select-sm custom-select-single" data-placeholder="Select">
+                <option value="No" selected>No</option>
+                <option value="Yes">Yes</option>
+              </select>
+              <select id="f_expenseTypeIdTransport" style="flex:1;" class="form-select form-select-sm custom-select-single" data-placeholder="Select Transport Type" asp-items="ViewBag.TransportExpenseTypes as SelectList" disabled>
+                <option value="">Select Transport Type</option>
+              </select>
+            </div>
+          </div>
+          <div class="fld" data-f="shipmentModel">
+            <label for="f_shipmentModel">Shipment Model <span class="req">*</span></label>
+            <select id="f_shipmentModel" class="form-select form-select-sm custom-select-single" data-placeholder="Select Shipment Model" asp-items="ViewBag.ShipmentModels as SelectList">
+              <option value="">Select Shipment Model</option>
             </select>
           </div>
           <div class="fld" data-f="customer" style="grid-column:span 2">
@@ -1141,20 +1396,31 @@ table.grid tr.job-row.sel td{background:var(--soft)}
               <option value="">Select Customer</option>
             </select>
           </div>
-          <div class="fld" data-f="status">
-            <label for="f_status">Job Status</label>
-            <select id="f_status" class="form-select form-select-sm custom-select-single" data-placeholder="Select Status" asp-items="ViewBag.JobStatuses as SelectList">
-              <option value="">Select Status</option>
-            </select>
-          </div>
           <div class="fld" data-f="address" style="grid-column:span 2">
             <label for="f_address">Customer Address</label>
             <textarea id="f_address" rows="2" readonly></textarea>
           </div>
           <div class="fld" data-f="delivery" style="grid-column:span 2">
             <label for="f_delivery">Customer Delivery Address <span class="req">*</span></label>
-            <select id="f_delivery" class="form-select form-select-sm custom-select-single" data-placeholder="Select Delivery Address" asp-items="ViewBag.CustomerDeliveryAddress as SelectList">
-              <option value="">Select Delivery Address</option>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_delivery" class="form-select form-select-sm custom-select-single" data-placeholder="Select Delivery Address" asp-items="ViewBag.CustomerDeliveryAddress as SelectList">
+                  <option value="">Select Delivery Address</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddDelivery" title="Add Delivery Address">+</button>
+            </div>
+          </div>
+          <div class="fld" data-f="docType">
+            <label for="f_docType">Document Type</label>
+            <select id="f_docType" class="form-select form-select-sm custom-select-single" data-placeholder="Select Document Type" asp-items="ViewBag.DocumentTypes as SelectList">
+              <option value="">Select Document Type</option>
+            </select>
+          </div>
+          <div class="fld" data-f="status">
+            <label for="f_status">Shipment Status</label>
+            <select id="f_status" class="form-select form-select-sm custom-select-single" data-placeholder="Select Status" asp-items="ViewBag.JobStatuses as SelectList">
+              <option value="">Select Status</option>
             </select>
           </div>
         </div>
@@ -1165,11 +1431,16 @@ table.grid tr.job-row.sel td{background:var(--soft)}
         <div class="fgrid">
           <div class="fld" data-f="portName">
             <label for="f_portName">Port Name <span class="req">*</span></label>
-            <select id="f_portName" class="form-select form-select-sm custom-select-single" data-placeholder="Select Port Name" asp-items="ViewBag.PortName as SelectList">
-              <option value="">Select Port Name</option>
-            </select>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_portName" class="form-select form-select-sm custom-select-single" data-placeholder="Select Port Name" asp-items="ViewBag.PortName as SelectList">
+                  <option value="">Select Port Name</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddPortName" title="Add Port Name">+</button>
+            </div>
           </div>
-          <div class="fld" data-f="portType">
+          <div class="fld" data-f="portType" data-group="cnf">
             <label for="f_portType">Port Type</label>
             <select id="f_portType" class="form-select form-select-sm custom-select-single" data-placeholder="Select Port Type" asp-items="ViewBag.PortTypes as SelectList">
               <option value="">Select Port Type</option>
@@ -1179,51 +1450,143 @@ table.grid tr.job-row.sel td{background:var(--soft)}
             <label for="f_docRecv">Doc's Received Date</label>
             <input type="text" id="f_docRecv" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
-          <div class="fld" data-f="rotNo">
-            <label for="f_rotNo">Rot No</label>
-            <input type="text" id="f_rotNo">
+          <div class="fld" data-f="importer" data-group="cnf" style="grid-column:span 2">
+            <label for="f_importer">Supplier/Importer Name</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_importer" class="form-select form-select-sm custom-select-single" data-placeholder="Select Supplier/Importer" asp-items="ViewBag.ImporterName as SelectList">
+                  <option value="">Select Supplier/Importer</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddImporter" title="Add Supplier/Importer">+</button>
+            </div>
           </div>
           <div class="fld" data-f="lcNo">
-            <label for="f_lcNo">LC No</label>
+            <label for="f_lcNo">LC/EXP No</label>
             <input type="text" id="f_lcNo">
           </div>
           <div class="fld" data-f="lcDate">
             <label for="f_lcDate">LC Date</label>
             <input type="text" id="f_lcDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
-          <div class="fld" data-f="lcValue">
-            <label for="f_lcValue">LC Value</label>
+          <div class="fld" data-f="lcValue" data-group="cnf">
+            <label for="f_lcValue">L/C Value</label>
             <input type="number" step="any" id="f_lcValue">
           </div>
-          <div class="fld" data-f="lcCur">
+          <div class="fld" data-f="lcCur" data-group="cnf">
             <label for="f_lcCur">LC Currency</label>
             <select id="f_lcCur" class="form-select form-select-sm custom-select-single" data-placeholder="Select Currency" asp-items="ViewBag.Currency as SelectList">
               <option value="">Select Currency</option>
             </select>
           </div>
-          <div class="fld" data-f="bbNo">
-            <label for="f_bbNo">BB No</label>
-            <input type="text" id="f_bbNo">
+          <div class="fld" data-f="lcRate" data-group="cnf">
+            <label for="f_lcRate">BDT Curr. Rate</label>
+            <input type="number" step="any" id="f_lcRate">
           </div>
-          <div class="fld" data-f="bbDate">
-            <label for="f_bbDate">BB Date</label>
-            <input type="text" id="f_bbDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          <div class="fld" data-f="lcBdtValue" data-group="cnf">
+            <label for="f_lcBdtValue">BDT L/C Value</label>
+            <input type="number" step="any" id="f_lcBdtValue" readonly>
           </div>
-          <div class="fld" data-f="ipNo">
-            <label for="f_ipNo">IP / IRC No</label>
+          <div class="fld" data-f="ipNo" data-group="cnf">
+            <label for="f_ipNo">IP/EP No</label>
             <input type="text" id="f_ipNo">
           </div>
-          <div class="fld" data-f="ipDate">
+          <div class="fld" data-f="ipDate" data-group="cnf">
             <label for="f_ipDate">IP Date</label>
             <input type="text" id="f_ipDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
-          <div class="fld" data-f="importer" style="grid-column:span 2">
-            <label for="f_importer">Importer Name</label>
-            <input type="text" id="f_importer">
+          <div class="fld" data-f="bbNo" data-group="cnf">
+            <label for="f_bbNo">B/E No</label>
+            <input type="text" id="f_bbNo">
           </div>
-          <div class="fld" data-f="rotDate">
+          <div class="fld" data-f="bbDate" data-group="cnf">
+            <label for="f_bbDate">B/E Date</label>
+            <input type="text" id="f_bbDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="undertaking" data-group="cnf">
+            <label for="f_undertakingNo">Undertaking No</label>
+            <input type="text" id="f_undertakingNo">
+          </div>
+          <div class="fld" data-f="poNo" data-group="cnf">
+            <label for="f_poNo">PO No</label>
+            <input type="text" id="f_poNo">
+          </div>
+          <div class="fld" data-f="rotNo" data-group="cnf">
+            <label for="f_rotNo">Rot No</label>
+            <input type="text" id="f_rotNo">
+          </div>
+          <div class="fld" data-f="rotDate" data-group="cnf">
             <label for="f_rotDate">Rot Date</label>
             <input type="text" id="f_rotDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+
+          <!-- FF-Specific Fields (Step 1) -->
+          <div class="fld" data-f="ffShipper" data-group="ff" style="grid-column:span 2">
+            <label for="f_ffShipper">Shipper</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_ffShipper" class="form-select form-select-sm custom-select-single" data-placeholder="Select Shipper" asp-items="ViewBag.Shippers as SelectList">
+                  <option value="">Select Shipper</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddShipper" title="Add Shipper">+</button>
+            </div>
+          </div>
+          <div class="fld" data-f="ffConsignee" data-group="ff" style="grid-column:span 2">
+            <label for="f_ffConsignee">Consignee</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_ffConsignee" class="form-select form-select-sm custom-select-single" data-placeholder="Select Consignee" asp-items="ViewBag.Consignees as SelectList">
+                  <option value="">Select Consignee</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddConsignee" title="Add Consignee">+</button>
+            </div>
+          </div>
+          <div class="fld" data-f="ffNotifyParty" data-group="ff" style="grid-column:span 2">
+            <label for="f_ffNotifyParty">Notify Party</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_ffNotifyParty" class="form-select form-select-sm custom-select-single" data-placeholder="Select Notify Party" asp-items="ViewBag.NotifyParties as SelectList">
+                  <option value="">Select Notify Party</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddNotifyParty" title="Add Notify Party">+</button>
+            </div>
+          </div>
+          <div class="fld" data-f="ffFreightTerms" data-group="ff">
+            <label for="f_ffFreightTerms">Freight Terms</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_ffFreightTerms" class="form-select form-select-sm custom-select-single" data-placeholder="Select Freight Terms" asp-items="ViewBag.FreightTerms as SelectList">
+                  <option value="">Select Freight Terms</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddFreightTerms" title="Add Freight Term">+</button>
+            </div>
+          </div>
+          <div class="fld" data-f="ffPol" data-group="ff">
+            <label for="f_ffPol">Port Of Loading</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_ffPol" class="form-select form-select-sm custom-select-single" data-placeholder="Select Port Of Loading" asp-items="ViewBag.PortsOfLoading as SelectList">
+                  <option value="">Select Port Of Loading</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddPol" title="Add Port">+</button>
+            </div>
+          </div>
+          <div class="fld" data-f="ffPod" data-group="ff">
+            <label for="f_ffPod">Port Of Discharge</label>
+            <select id="f_ffPod" class="form-select form-select-sm custom-select-single" data-placeholder="Select Port Of Discharge" asp-items="ViewBag.PortsOfDischarge as SelectList">
+              <option value="">Select Port Of Discharge</option>
+            </select>
+          </div>
+          <div class="fld" data-f="ffPodeliver" data-group="ff">
+            <label for="f_ffPodeliver">Port Of Delivery</label>
+            <select id="f_ffPodeliver" class="form-select form-select-sm custom-select-single" data-placeholder="Select Port Of Delivery" asp-items="ViewBag.PortsOfDelivery as SelectList">
+              <option value="">Select Port Of Delivery</option>
+            </select>
           </div>
         </div>
       </div>
@@ -1231,53 +1594,97 @@ table.grid tr.job-row.sel td{background:var(--soft)}
       <!-- Step 2: Invoice & Cargo -->
       <div class="step hidden" data-step="2">
         <div class="fgrid">
-          <div class="fld" data-f="invNo">
+          <div class="fld" data-f="invNo" data-group="cnf">
             <label for="f_invNo">Invoice No</label>
             <input type="text" id="f_invNo">
           </div>
-          <div class="fld" data-f="invDate">
+          <div class="fld" data-f="invDate" data-group="cnf">
             <label for="f_invDate">Invoice Date</label>
             <input type="text" id="f_invDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
-          <div class="fld" data-f="invValue">
+          <div class="fld" data-f="invValue" data-group="cnf">
             <label for="f_invValue">Invoice Value</label>
             <input type="number" step="any" id="f_invValue">
           </div>
-          <div class="fld" data-f="invCur">
+          <div class="fld" data-f="invCur" data-group="cnf">
             <label for="f_invCur">Currency</label>
             <select id="f_invCur" class="form-select form-select-sm custom-select-single" data-placeholder="Select Currency" asp-items="ViewBag.Currency as SelectList">
               <option value="">Select Currency</option>
             </select>
           </div>
-          <div class="fld" data-f="rate">
+          <div class="fld" data-f="rate" data-group="cnf">
             <label for="f_rate">Exchange Rate (BDT)</label>
             <input type="number" step="any" id="f_rate">
           </div>
-          <div class="fld" data-f="bdt">
+          <div class="fld" data-f="bdt" data-group="cnf">
             <label for="f_bdt">Value in BDT</label>
             <input type="number" step="any" id="f_bdt" readonly>
           </div>
-          <div class="fld" data-f="blNo">
+          <div class="fld" data-f="blNo" data-group="cnf">
             <label for="f_blNo">B/L No</label>
             <input type="text" id="f_blNo">
           </div>
-          <div class="fld" data-f="blDate">
+          <div class="fld" data-f="blDate" data-group="cnf">
             <label for="f_blDate">B/L Date</label>
             <input type="text" id="f_blDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
-          <div class="fld" data-f="containerNo">
+          <div class="fld" data-f="containerNo" data-group="cnf">
             <label for="f_containerNo">Container No</label>
             <input type="text" id="f_containerNo">
           </div>
-          <div class="fld" data-f="containerSize">
+          <div class="fld" data-f="containerSize" data-group="cnf">
             <label for="f_containerSize">Container Size</label>
             <select id="f_containerSize" class="form-select form-select-sm custom-select-single" data-placeholder="Select Container Size" asp-items="ViewBag.ContainerSizes as SelectList">
               <option value="">Select Container Size</option>
             </select>
           </div>
-          <div class="fld" data-f="material" style="grid-column:span 2">
-            <label for="f_material">Material Description</label>
-            <textarea id="f_material" rows="2"></textarea>
+
+          <!-- FF-Specific Fields (Step 2) -->
+          <div class="fld" data-f="ffGrossWeight" data-group="ff">
+            <label for="f_ffGrossWeight">GROSS WT.</label>
+            <input type="number" step="any" id="f_ffGrossWeight">
+          </div>
+          <div class="fld" data-f="ffGrossWeightUnit" data-group="ff">
+            <label for="f_ffGrossWeightUnit">Gross Wt. Unit</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_ffGrossWeightUnit" class="form-select form-select-sm custom-select-single" data-placeholder="Select Unit" asp-items="ViewBag.WeightUnits as SelectList">
+                  <option value="">Select Unit</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddGrossWeightUnit" title="Add Unit Type">+</button>
+            </div>
+          </div>
+          <div class="fld" data-f="ffCbm" data-group="ff">
+            <label for="f_ffCbm">Volume(CBM)</label>
+            <input type="number" step="any" id="f_ffCbm">
+          </div>
+          <div class="fld" data-f="ffMawb" data-group="ff">
+            <label for="f_ffMawb">MAWB No</label>
+            <input type="text" id="f_ffMawb">
+          </div>
+          <div class="fld" data-f="ffHawb" data-group="ff">
+            <label for="f_ffHawb">HAWB No</label>
+            <input type="text" id="f_ffHawb">
+          </div>
+          <div class="fld" data-f="ffHawbDate" data-group="ff">
+            <label for="f_ffHawbDate">HAWB Date</label>
+            <input type="text" id="f_ffHawbDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="ffCarrierName" data-group="ff">
+            <label for="f_ffCarrierName">Carrier Name</label>
+            <input type="text" id="f_ffCarrierName">
+          </div>
+          <div class="fld" data-f="ffCommodity" data-group="ff">
+            <label for="f_ffCommodity">Commodity</label>
+            <input type="text" id="f_ffCommodity">
+          </div>
+
+          <div class="fld" data-f="shipmentType">
+            <label for="f_shipmentType">Shipment Type <span class="req">*</span></label>
+            <select id="f_shipmentType" class="form-select form-select-sm custom-select-single" data-placeholder="Select Shipment Type" asp-items="ViewBag.ShipmentTypes as SelectList">
+              <option value="">Select Shipment Type</option>
+            </select>
           </div>
           <div class="fld" data-f="qty">
             <label for="f_qty">Quantity</label>
@@ -1285,19 +1692,33 @@ table.grid tr.job-row.sel td{background:var(--soft)}
           </div>
           <div class="fld" data-f="qtyUnit">
             <label for="f_qtyUnit">Unit</label>
-            <select id="f_qtyUnit" class="form-select form-select-sm custom-select-single" data-placeholder="Select Unit" asp-items="ViewBag.QuantityUnit as SelectList">
-              <option value="">Select Unit</option>
-            </select>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_qtyUnit" class="form-select form-select-sm custom-select-single" data-placeholder="Select Unit" asp-items="ViewBag.QuantityUnit as SelectList">
+                  <option value="">Select Unit</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddUnit" title="Add Unit Type">+</button>
+            </div>
           </div>
           <div class="fld" data-f="weight">
-            <label for="f_weight">Weight</label>
+            <label for="f_weight">Chargeable Weight</label>
             <input type="number" step="any" id="f_weight">
           </div>
           <div class="fld" data-f="weightUnit">
             <label for="f_weightUnit">Weight Unit</label>
-            <select id="f_weightUnit" class="form-select form-select-sm custom-select-single" data-placeholder="Select Weight Unit" asp-items="ViewBag.WeightUnits as SelectList">
-              <option value="">Select Weight Unit</option>
-            </select>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <select id="f_weightUnit" class="form-select form-select-sm custom-select-single" data-placeholder="Select Weight Unit" asp-items="ViewBag.WeightUnits as SelectList">
+                  <option value="">Select Weight Unit</option>
+                </select>
+              </div>
+              <button type="button" class="btn-quick-add" id="btnAddWeightUnit" title="Add Unit Type">+</button>
+            </div>
+          </div>
+          <div class="fld" data-f="material" style="grid-column:span 2">
+            <label for="f_material">Material Description</label>
+            <textarea id="f_material" rows="2"></textarea>
           </div>
         </div>
       </div>
@@ -1305,73 +1726,109 @@ table.grid tr.job-row.sel td{background:var(--soft)}
       <!-- Step 3: Logistics & Remarks -->
       <div class="step hidden" data-step="3">
         <div class="fgrid">
-          <div class="fld" data-f="fwdr" style="grid-column:span 2">
+          <div class="fld" data-f="fwdr">
             <label for="f_fwdr">FWDR (Shipping Agent)</label>
             <input type="text" id="f_fwdr">
           </div>
-          <div class="fld" data-f="eta">
-            <label for="f_eta">ETA / CTG Port</label>
-            <input type="text" id="f_eta" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
-          </div>
-          <div class="fld" data-f="dueDate">
-            <label for="f_dueDate">Required Delivery Date</label>
-            <input type="text" id="f_dueDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
-          </div>
           <div class="fld" data-f="vessel">
-            <label for="f_vessel">Vessel / Rotation No</label>
+            <label for="f_vessel">Vessel/Rott No</label>
             <input type="text" id="f_vessel">
           </div>
-          <div class="fld" data-f="loadPlace">
+
+          <!-- FF-Specific Fields (Step 3) -->
+          <div class="fld" data-f="ffDepartureDate" data-group="ff">
+            <label for="f_ffDepartureDate">Departure Date</label>
+            <input type="text" id="f_ffDepartureDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="ffArrivalDate" data-group="ff">
+            <label for="f_ffArrivalDate">Arrival Date</label>
+            <input type="text" id="f_ffArrivalDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="ffEtd" data-group="ff">
+            <label for="f_ffEtd">ETD</label>
+            <input type="text" id="f_ffEtd" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+
+          <!-- C&F-Specific Fields (Step 3) -->
+          <div class="fld" data-f="consoleNo" data-group="cnf">
+            <label for="f_consoleNo">Console No</label>
+            <input type="text" id="f_consoleNo">
+          </div>
+          <div class="fld" data-f="loadPlace" data-group="cnf">
             <label for="f_loadPlace">Place of Loading</label>
             <select id="f_loadPlace" class="form-select form-select-sm custom-select-single" data-placeholder="Select Place of Loading" asp-items="ViewBag.PlaceOfLoading as SelectList">
               <option value="">Select Place of Loading</option>
             </select>
           </div>
-          <div class="fld" data-f="etd">
+          <div class="fld" data-f="etd" data-group="cnf">
             <label for="f_etd">ETD Date</label>
             <input type="text" id="f_etd" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
-          <div class="fld" data-f="docBank">
-            <label for="f_docBank">Docs Bank Sign Date</label>
-            <input type="text" id="f_docBank" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          <div class="fld" data-f="etb" data-group="cnf">
+            <label for="f_etbDate">ETB Date</label>
+            <input type="text" id="f_etbDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
-          <div class="fld" data-f="rrNo">
-            <label for="f_rrNo">R/R No.</label>
-            <input type="text" id="f_rrNo">
+          <div class="fld" data-f="atb" data-group="cnf">
+            <label for="f_atbDate">ATB Date</label>
+            <input type="text" id="f_atbDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="unstuff" data-group="cnf">
+            <label for="f_unstuffDate">Un-Stuffing Date</label>
+            <input type="text" id="f_unstuffDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="clearence" data-group="cnf">
+            <label for="f_clearenceDate">Date OF Clearence</label>
+            <input type="text" id="f_clearenceDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="eta">
+            <label for="f_eta">ETA Date</label>
+            <input type="text" id="f_eta" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
           <div class="fld" data-f="actualDelivery">
-            <label for="f_actualDelivery">Actual Delivery Date</label>
+            <label for="f_actualDelivery">ATA Date</label>
             <input type="text" id="f_actualDelivery" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
           </div>
-          <div class="fld" data-f="shed">
+          <div class="fld" data-f="dueDate" data-group="cnf">
+            <label for="f_dueDate">Required Delivery Date</label>
+            <input type="text" id="f_dueDate" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="shed" data-group="cnf">
             <label for="f_shed">Shed / Yard</label>
             <select id="f_shed" class="form-select form-select-sm custom-select-single" data-placeholder="Select Shed / Yard" asp-items="ViewBag.ShedYard as SelectList">
               <option value="">Select Shed / Yard</option>
             </select>
           </div>
-          <div class="fld" data-f="hawb">
+          <div class="fld" data-f="docBank" data-group="cnf">
+            <label for="f_docBank">Docs Bank Sign Date</label>
+            <input type="text" id="f_docBank" class="form-control form-control-sm custom-datepicker caiCon" placeholder="DD/MM/YYYY" autocomplete="off">
+          </div>
+          <div class="fld" data-f="rrNo" data-group="cnf">
+            <label for="f_rrNo">R/R No.</label>
+            <input type="text" id="f_rrNo">
+          </div>
+          <div class="fld" data-f="hawb" data-group="cnf">
             <label for="f_hawb">HAWB / MAWB</label>
             <input type="text" id="f_hawb">
           </div>
-          <div class="fld" data-f="assessNo">
+          <div class="fld" data-f="assessNo" data-group="cnf">
             <label for="f_assessNo">Assessment No</label>
             <input type="text" id="f_assessNo">
           </div>
-          <div class="fld" data-f="riNo">
+          <div class="fld" data-f="riNo" data-group="cnf">
             <label for="f_riNo">R/I No / Client &amp; Station SL No</label>
             <input type="text" id="f_riNo">
           </div>
-          <div class="fld" data-f="freight">
+          <div class="fld" data-f="freight" data-group="cnf">
             <label for="f_freight">Freight Charge</label>
             <select id="f_freight" class="form-select form-select-sm custom-select-single" data-placeholder="Select Freight Charge" asp-items="ViewBag.FreightCharge as SelectList">
               <option value="">Select Freight Charge</option>
             </select>
           </div>
-          <div class="fld" data-f="term">
+          <div class="fld" data-f="term" data-group="cnf">
             <label for="f_term">Term</label>
             <input type="text" id="f_term">
           </div>
-          <div class="fld" data-f="receiptable">
+          <div class="fld" data-f="receiptable" data-group="cnf">
             <label for="f_receiptable">Is Receiptable Expense</label>
             <select id="f_receiptable" class="form-select form-select-sm custom-select-single" data-placeholder="Select Receiptable">
               <option value="No">No</option>
@@ -1427,6 +1884,193 @@ table.grid tr.job-row.sel td{background:var(--soft)}
 <div id="toasts"></div>
 
 <partial name="DeleteModal" />
+
+<!-- ===================== QUICK-ADD MASTER MODALS ===================== -->
+<div class="qa-overlay hidden" id="quickAddOverlay">
+  <!-- 1. Customer Delivery Address Modal -->
+  <div class="qa-modal hidden" id="modalAddDelivery">
+    <div class="qa-header">
+      <h5><i class="fas fa-map-marker-alt text-primary me-2"></i>Add Delivery Address</h5>
+      <button type="button" class="qa-close" data-qa-close>&times;</button>
+    </div>
+    <div class="qa-body">
+      <div class="qa-fld">
+        <label>Customer Name</label>
+        <input type="text" id="qa_del_custName" readonly class="form-control form-control-sm" style="background:#f1f5f9;" />
+        <input type="hidden" id="qa_del_custId" />
+      </div>
+      <div class="qa-fld">
+        <label>Delivery Address / Location <span class="req">*</span></label>
+        <textarea id="qa_del_address" rows="3" class="form-control form-control-sm" placeholder="Enter delivery location / address"></textarea>
+      </div>
+      <div class="qa-row">
+        <div class="qa-fld">
+          <label>Contact Person</label>
+          <input type="text" id="qa_del_contact" class="form-control form-control-sm" placeholder="Contact person" />
+        </div>
+        <div class="qa-fld">
+          <label>Phone Number</label>
+          <input type="text" id="qa_del_phone" class="form-control form-control-sm" placeholder="Phone number" />
+        </div>
+      </div>
+      <div class="qa-fld">
+        <label>Email Address</label>
+        <input type="email" id="qa_del_email" class="form-control form-control-sm" placeholder="email@domain.com" />
+      </div>
+    </div>
+    <div class="qa-footer">
+      <button type="button" class="btn sm" data-qa-close>Cancel</button>
+      <button type="button" class="btn sm primary" id="btnSaveQuickDelivery">Save &amp; Select</button>
+    </div>
+  </div>
+
+  <!-- 2. Port Name Modal -->
+  <div class="qa-modal hidden" id="modalAddPort">
+    <div class="qa-header">
+      <h5><i class="fas fa-anchor text-primary me-2"></i>Add Port Name</h5>
+      <button type="button" class="qa-close" data-qa-close>&times;</button>
+    </div>
+    <div class="qa-body">
+      <div class="qa-fld">
+        <label>Port Name <span class="req">*</span></label>
+        <input type="text" id="qa_port_name" class="form-control form-control-sm" placeholder="e.g. CTG SEAPORT, DHAKA AIRPORT" />
+      </div>
+      <div class="qa-row">
+        <div class="qa-fld">
+          <label>Short Name</label>
+          <input type="text" id="qa_port_short" class="form-control form-control-sm" placeholder="e.g. CTG-SEA, DAC-AIR" />
+        </div>
+        <div class="qa-fld">
+          <label>Port Type</label>
+          <select id="qa_port_type" class="form-select form-select-sm" asp-items="ViewBag.PortTypes as SelectList">
+            <option value="">Select Port Type</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="qa-footer">
+      <button type="button" class="btn sm" data-qa-close>Cancel</button>
+      <button type="button" class="btn sm primary" id="btnSaveQuickPort">Save &amp; Select</button>
+    </div>
+  </div>
+
+  <!-- 3. Unit Type Modal -->
+  <div class="qa-modal hidden" id="modalAddUnit">
+    <div class="qa-header">
+      <h5><i class="fas fa-balance-scale text-primary me-2"></i>Add Unit Type</h5>
+      <button type="button" class="qa-close" data-qa-close>&times;</button>
+    </div>
+    <div class="qa-body">
+      <div class="qa-fld">
+        <label>Unit Name <span class="req">*</span></label>
+        <input type="text" id="qa_unit_name" class="form-control form-control-sm" placeholder="e.g. Carton, KG, PCS, CBM, Rolls" />
+      </div>
+      <div class="qa-fld">
+        <label>Short Name / Symbol</label>
+        <input type="text" id="qa_unit_short" class="form-control form-control-sm" placeholder="e.g. CTN, KG, PCS" />
+      </div>
+    </div>
+    <div class="qa-footer">
+      <button type="button" class="btn sm" data-qa-close>Cancel</button>
+      <button type="button" class="btn sm primary" id="btnSaveQuickUnit">Save &amp; Select</button>
+    </div>
+  </div>
+
+  <!-- 4. Supplier / Importer Modal -->
+  <div class="qa-modal hidden" id="modalAddImporter">
+    <div class="qa-header">
+      <h5><i class="fas fa-truck-loading text-primary me-2"></i>Add Supplier / Importer</h5>
+      <button type="button" class="qa-close" data-qa-close>&times;</button>
+    </div>
+    <div class="qa-body">
+      <div class="qa-fld">
+        <label>Supplier / Importer Name <span class="req">*</span></label>
+        <input type="text" id="qa_imp_name" class="form-control form-control-sm" placeholder="e.g. H&amp;M, ZARA, UNICLO" />
+      </div>
+      <div class="qa-fld">
+        <label>Short Name</label>
+        <input type="text" id="qa_imp_short" class="form-control form-control-sm" placeholder="e.g. HM, ZR" />
+      </div>
+      <div class="qa-fld">
+        <label>Address</label>
+        <textarea id="qa_imp_address" rows="2" class="form-control form-control-sm" placeholder="Office / Factory address"></textarea>
+      </div>
+      <div class="qa-row">
+        <div class="qa-fld">
+          <label>Contact Person</label>
+          <input type="text" id="qa_imp_contact" class="form-control form-control-sm" placeholder="Contact person" />
+        </div>
+        <div class="qa-fld">
+          <label>Phone Number</label>
+          <input type="text" id="qa_imp_phone" class="form-control form-control-sm" placeholder="Phone or mobile number" />
+        </div>
+      </div>
+    </div>
+    <div class="qa-footer">
+      <button type="button" class="btn sm" data-qa-close>Cancel</button>
+      <button type="button" class="btn sm primary" id="btnSaveQuickImporter">Save &amp; Select</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== EMBEDDED SYSTEM MASTER MODAL ===================== -->
+<div class="master-modal-overlay hidden" id="masterModalOverlay">
+  <div class="master-modal-container">
+    <div class="master-modal-header">
+      <div class="master-modal-title">
+        <i class="fas fa-layer-group text-primary me-2" id="masterModalIcon"></i>
+        <span id="masterModalTitle">Master Information</span>
+      </div>
+      <div class="master-modal-actions">
+        <a href="#" target="_blank" id="masterModalExternalLink" class="btn btn-sm btn-outline-secondary me-2" title="Open in separate tab">
+          <i class="fas fa-external-link-alt me-1"></i> Open in New Tab
+        </a>
+        <button type="button" class="btn btn-sm btn-primary me-2" id="btnMasterModalSync">
+          <i class="fas fa-check-circle me-1"></i> Apply &amp; Select
+        </button>
+        <button type="button" class="btn btn-sm btn-light rounded-circle shadow-sm" id="btnMasterModalClose" aria-label="Close" style="width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+    <div class="master-modal-body">
+      <div class="master-modal-loading" id="masterModalLoading">
+        <div class="spinner-border text-primary" role="status"></div>
+        <span class="ms-2">Loading master page...</span>
+      </div>
+      <iframe id="masterModalIframe" src="about:blank"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SYSTEM ALERT MODAL ===================== -->
+<div class="system-alert-overlay hidden" id="systemAlertOverlay">
+  <div class="system-alert-card" role="dialog" aria-modal="true">
+    <div class="system-alert-icon-wrap success" id="sysAlertIconWrap">
+      <i class="fas fa-check" id="sysAlertIcon"></i>
+    </div>
+    <h4 class="system-alert-title" id="sysAlertTitle">Notification</h4>
+    <p class="system-alert-message" id="sysAlertMessage"></p>
+    <div class="system-alert-actions" id="sysAlertActions">
+      <button type="button" class="btn primary system-alert-btn" id="sysAlertOkBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SYSTEM CONFIRM MODAL ===================== -->
+<div class="system-alert-overlay hidden" id="systemConfirmOverlay">
+  <div class="system-alert-card" role="dialog" aria-modal="true">
+    <div class="system-alert-icon-wrap warn" id="sysConfirmIconWrap">
+      <i class="fas fa-exclamation-triangle" id="sysConfirmIcon"></i>
+    </div>
+    <h4 class="system-alert-title" id="sysConfirmTitle">Confirm Action</h4>
+    <p class="system-alert-message" id="sysConfirmMessage"></p>
+    <div class="system-alert-actions" id="sysConfirmActions">
+      <button type="button" class="btn btn-outline-secondary" id="sysConfirmCancelBtn" style="min-width:90px;">Cancel</button>
+      <button type="button" class="btn danger" id="sysConfirmOkBtn" style="min-width:100px;">Confirm</button>
+    </div>
+  </div>
+</div>
 
 @section Scripts {
     <script src="~/js/pages/sepdocumentation.js" asp-append-version="true"></script>

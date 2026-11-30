@@ -16,15 +16,163 @@
         return tokenInput ? tokenInput.value : '';
     }
 
-    function toast(msg, bad) {
-        const c = $('#toasts');
-        if (!c) return;
-        const t = document.createElement('div');
-        t.className = 'toast-msg' + (bad ? ' bad' : '');
-        t.textContent = msg;
-        c.appendChild(t);
-        setTimeout(() => t.remove(), 3200);
+    let alertModalCallback = null;
+    let confirmModalResolve = null;
+
+    function showModalAlert(msg, typeOrBad, title, callback) {
+        if (!msg) return;
+        const overlay = document.getElementById('systemAlertOverlay');
+        const iconWrap = document.getElementById('sysAlertIconWrap');
+        const iconEl = document.getElementById('sysAlertIcon');
+        const titleEl = document.getElementById('sysAlertTitle');
+        const msgEl = document.getElementById('sysAlertMessage');
+        const okBtn = document.getElementById('sysAlertOkBtn');
+
+        if (!overlay || !msgEl) {
+            window.alert(msg);
+            if (typeof callback === 'function') callback();
+            return;
+        }
+
+        alertModalCallback = (typeof callback === 'function') ? callback : null;
+
+        let type = 'success';
+        const msgStr = String(msg).toLowerCase();
+
+        if (typeOrBad === 1 || typeOrBad === true || typeOrBad === 'error' || typeOrBad === 'danger') {
+            type = 'error';
+        } else if (typeOrBad === 'warn' || typeOrBad === 'warning') {
+            type = 'warn';
+        } else if (typeOrBad === 'info') {
+            type = 'info';
+        } else if (msgStr.includes('fail') || msgStr.includes('error') || msgStr.includes('fill all required') || msgStr.includes('required')) {
+            type = msgStr.includes('fill all required') ? 'warn' : 'error';
+        } else if (msgStr.includes('select') || msgStr.includes('exceed') || msgStr.includes('attention') || msgStr.includes('no file')) {
+            type = 'warn';
+        }
+
+        // Set Icon & Theme
+        if (iconWrap) iconWrap.className = 'system-alert-icon-wrap ' + type;
+        if (type === 'success') {
+            if (iconEl) iconEl.className = 'fas fa-check';
+            if (titleEl) titleEl.textContent = title || 'Success';
+            if (okBtn) okBtn.className = 'btn primary system-alert-btn';
+        } else if (type === 'error') {
+            if (iconEl) iconEl.className = 'fas fa-times';
+            if (titleEl) titleEl.textContent = title || 'Error';
+            if (okBtn) okBtn.className = 'btn danger system-alert-btn';
+        } else if (type === 'warn') {
+            if (iconEl) iconEl.className = 'fas fa-exclamation-triangle';
+            if (titleEl) titleEl.textContent = title || 'Attention';
+            if (okBtn) okBtn.className = 'btn primary system-alert-btn';
+        } else {
+            if (iconEl) iconEl.className = 'fas fa-info';
+            if (titleEl) titleEl.textContent = title || 'Notification';
+            if (okBtn) okBtn.className = 'btn primary system-alert-btn';
+        }
+
+        msgEl.textContent = msg;
+        overlay.classList.remove('hidden');
+
+        setTimeout(() => {
+            if (okBtn) okBtn.focus();
+        }, 50);
     }
+
+    function closeAlertModal() {
+        const overlay = document.getElementById('systemAlertOverlay');
+        if (overlay) overlay.classList.add('hidden');
+        if (typeof alertModalCallback === 'function') {
+            const cb = alertModalCallback;
+            alertModalCallback = null;
+            cb();
+        }
+    }
+
+    function showModalConfirm(msg, title, confirmText, isDanger) {
+        return new Promise((resolve) => {
+            const overlay = document.getElementById('systemConfirmOverlay');
+            const iconWrap = document.getElementById('sysConfirmIconWrap');
+            const iconEl = document.getElementById('sysConfirmIcon');
+            const titleEl = document.getElementById('sysConfirmTitle');
+            const msgEl = document.getElementById('sysConfirmMessage');
+            const okBtn = document.getElementById('sysConfirmOkBtn');
+
+            if (!overlay || !msgEl) {
+                const res = window.confirm(msg);
+                resolve(res);
+                return;
+            }
+
+            confirmModalResolve = resolve;
+
+            if (titleEl) titleEl.textContent = title || 'Confirm Action';
+            msgEl.textContent = msg;
+            if (okBtn) {
+                okBtn.textContent = confirmText || 'Confirm';
+                okBtn.className = isDanger ? 'btn danger' : 'btn primary';
+            }
+            if (iconWrap) iconWrap.className = isDanger ? 'system-alert-icon-wrap error' : 'system-alert-icon-wrap warn';
+            if (iconEl) iconEl.className = isDanger ? 'fas fa-trash-alt' : 'fas fa-exclamation-triangle';
+
+            overlay.classList.remove('hidden');
+
+            setTimeout(() => {
+                if (okBtn) okBtn.focus();
+            }, 50);
+        });
+    }
+
+    function closeConfirmModal(result) {
+        const overlay = document.getElementById('systemConfirmOverlay');
+        if (overlay) overlay.classList.add('hidden');
+        if (typeof confirmModalResolve === 'function') {
+            const res = confirmModalResolve;
+            confirmModalResolve = null;
+            res(!!result);
+        }
+    }
+
+    function toast(msg, bad) {
+        showModalAlert(msg, bad);
+    }
+
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('#sysAlertOkBtn')) {
+            closeAlertModal();
+        } else if (e.target.closest('#sysConfirmOkBtn')) {
+            closeConfirmModal(true);
+        } else if (e.target.closest('#sysConfirmCancelBtn')) {
+            closeConfirmModal(false);
+        } else if (e.target.id === 'systemAlertOverlay') {
+            closeAlertModal();
+        } else if (e.target.id === 'systemConfirmOverlay') {
+            closeConfirmModal(false);
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        const alertOverlay = document.getElementById('systemAlertOverlay');
+        const confirmOverlay = document.getElementById('systemConfirmOverlay');
+        if (alertOverlay && !alertOverlay.classList.contains('hidden')) {
+            if (e.key === 'Escape' || e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeAlertModal();
+            }
+        } else if (confirmOverlay && !confirmOverlay.classList.contains('hidden')) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeConfirmModal(false);
+            }
+        }
+    });
+
+    // Route native window.alert to beautiful modal alert
+    window.alert = function(msg) {
+        showModalAlert(msg);
+    };
 
     function toIso(d) {
         if (!d) return '';
@@ -1102,9 +1250,24 @@
     function setFormDropdown(id, val, text) {
         const sel = document.getElementById(id);
         if (!sel) return;
+        if (id === 'f_shipmentModel' && val != null) {
+            const vStr = String(val).trim().toUpperCase();
+            if (vStr === 'IMP' || vStr === 'IM4') val = '001';
+            else if (vStr === 'EXE') val = '003';
+            else if (vStr === 'IM7') val = '002';
+            else if (vStr === 'EXNE') val = '004';
+            else if (vStr === 'LOCAL') val = '005';
+        }
         sel.value = val != null ? String(val) : '';
         if (!text && val != null && val !== '') {
-            const opt = Array.from(sel.options).find(o => o.value == val);
+            let opt = Array.from(sel.options).find(o => o.value == val);
+            if (!opt) {
+                opt = Array.from(sel.options).find(o => o.textContent.trim().toLowerCase() === String(val).trim().toLowerCase());
+                if (opt) {
+                    sel.value = opt.value;
+                    val = opt.value;
+                }
+            }
             text = opt ? opt.textContent.trim() : '';
         }
         if (typeof window.setCustomDropdownValue === 'function') {
@@ -1137,8 +1300,10 @@
 
         const stepEl = $(`.step[data-step="${currentStep}"]`);
         if (stepEl) {
-            const firstInput = stepEl.querySelector('input:not([readonly]):not([type=checkbox]):not([type=hidden]), select, textarea, .custom-dd-input');
-            if (firstInput) firstInput.focus();
+            const firstInput = stepEl.querySelector(
+                '.custom-dd-input, input:not([readonly]):not([type=checkbox]):not([type=hidden]):not([type=button]), textarea:not([readonly]):not([disabled]), select:not([disabled]):not([style*="display: none"]):not([style*="display:none"])'
+            );
+            if (firstInput && firstInput.offsetParent !== null) firstInput.focus();
         }
     }
 
@@ -1159,8 +1324,9 @@
         if (saveNewBtn) saveNewBtn.addEventListener('click', () => saveJob(true));
 
         if (clearBtn) {
-            clearBtn.addEventListener('click', () => {
-                if (confirm('Clear form fields?')) {
+            clearBtn.addEventListener('click', async () => {
+                const ok = await showModalConfirm('Are you sure you want to clear all form fields?', 'Clear Form', 'Yes, Clear');
+                if (ok) {
                     const tc = $('#f_tc').value;
                     resetForm();
                     $('#f_tc').value = tc;
@@ -1238,14 +1404,52 @@
                 invVal.value = e.target.value;
                 calcBdt();
             }
+            calcLcBdt();
         });
+
+        $('#f_lcRate')?.addEventListener('input', () => {
+            calcLcBdt();
+        });
+
+        const calcLcBdt = () => {
+            const val = parseFloat($('#f_lcValue')?.value) || 0;
+            const rate = parseFloat($('#f_lcRate')?.value) || 0;
+            const bdtEl = $('#f_lcBdtValue');
+            if (bdtEl) {
+                bdtEl.value = (val > 0 && rate > 0) ? (val * rate).toFixed(2) : '';
+            }
+        };
 
         $('#f_lcCur')?.addEventListener('change', e => {
             const invCur = $('#f_invCur');
             if (invCur && !invCur.value) {
                 setFormDropdown('f_invCur', e.target.value);
             }
+            if (e.target.value === 'BDT' || e.target.value === '001') {
+                if ($('#f_lcRate')) $('#f_lcRate').value = 1;
+            }
+            calcLcBdt();
         });
+
+        // Transport Expenses Toggle -> enable/disable transport expense type
+        const onTransportExpenseChange = () => {
+            const val = getFormDropdown('f_isTransportExpense') || $('#f_isTransportExpense')?.value || 'No';
+            const transSelect = $('#f_expenseTypeIdTransport');
+            if (transSelect) {
+                if (val === 'Yes') {
+                    transSelect.disabled = false;
+                } else {
+                    transSelect.disabled = true;
+                    setFormDropdown('f_expenseTypeIdTransport', '', '');
+                }
+                if (window.reinitCustomDropdownById) window.reinitCustomDropdownById('f_expenseTypeIdTransport');
+            }
+            applyServiceTypeConfig(getFormDropdown('f_mode'));
+        };
+        if (window.jQuery) {
+            window.jQuery(document).off('change.transport', '#f_isTransportExpense').on('change.transport', '#f_isTransportExpense', onTransportExpenseChange);
+        }
+        $('#f_isTransportExpense')?.addEventListener('change', onTransportExpenseChange);
 
         // Customer change -> fetch address and delivery addresses
         const loadCustomerInfo = async (custId) => {
@@ -1309,12 +1513,24 @@
             if (tc && tc !== '0') return;
             if (isCustom) return;
 
-            const modeId = getFormDropdown('f_mode');
+            const branchVal = getFormDropdown('f_branch');
+            const branchSel = document.getElementById('f_branch');
+            const branchText = branchSel && branchSel.selectedOptions && branchSel.selectedOptions[0] ? branchSel.selectedOptions[0].textContent.trim() : '';
+            const branchId = branchVal || branchText;
+
+            const modeVal = getFormDropdown('f_mode');
+            const modeSel = document.getElementById('f_mode');
+            const modeText = modeSel && modeSel.selectedOptions && modeSel.selectedOptions[0] ? modeSel.selectedOptions[0].textContent.trim() : '';
+            const modeId = modeVal || modeText;
+
+            const jobDate = $('#f_jobDate')?.value || '';
             const custId = getFormDropdown('f_customer');
-            if (!modeId || !custId) return;
+
+            if (!branchId || !modeId) return;
 
             try {
-                const res = await fetch(`/SepDocUpdate/GenerateJobNo?shipmentModeId=${encodeURIComponent(modeId)}&customerId=${encodeURIComponent(custId)}`);
+                const url = `/SepDocUpdate/GenerateJobNo?shipmentModeId=${encodeURIComponent(modeId)}&branchId=${encodeURIComponent(branchId)}&jobDate=${encodeURIComponent(jobDate)}&customerId=${encodeURIComponent(custId || '')}`;
+                const res = await fetch(url);
                 if (res.ok) {
                     const newJobNo = await res.json();
                     if (newJobNo) {
@@ -1327,6 +1543,22 @@
             }
         };
 
+        const onBranchChange = async () => {
+            await tryGenerateJobNo();
+        };
+        if (window.jQuery) {
+            window.jQuery(document).off('change.branch', '#f_branch').on('change.branch', '#f_branch', onBranchChange);
+        }
+        $('#f_branch')?.addEventListener('change', onBranchChange);
+
+        const onJobDateChange = async () => {
+            await tryGenerateJobNo();
+        };
+        if (window.jQuery) {
+            window.jQuery(document).off('change.jobDate', '#f_jobDate').on('change.jobDate', '#f_jobDate', onJobDateChange);
+        }
+        $('#f_jobDate')?.addEventListener('change', onJobDateChange);
+
         const onCustomerChange = () => {
             const custId = getFormDropdown('f_customer') || $('#f_customer')?.value || '';
             loadCustomerInfo(custId);
@@ -1336,8 +1568,12 @@
         }
         $('#f_customer')?.addEventListener('change', onCustomerChange);
 
-        // Shipment Mode change -> generate Job No if creating new
+        // Shipment Mode / Service Type change -> dynamic field configuration & generate Job No if creating new
         const onModeChange = async () => {
+            const modeVal = getFormDropdown('f_mode');
+            const modeSel = document.getElementById('f_mode');
+            const modeText = modeSel && modeSel.selectedOptions && modeSel.selectedOptions[0] ? modeSel.selectedOptions[0].textContent.trim() : '';
+            applyServiceTypeConfig(modeVal || modeText);
             await tryGenerateJobNo();
         };
         if (window.jQuery) {
@@ -1358,20 +1594,873 @@
             }
         });
 
-        // Keyboard navigation inside modal
+        // Keyboard navigation inside modal (Enter works like Tab)
+        function getFocusableElementsInStep(stepIndex) {
+            const stepEl = $(`.step[data-step="${stepIndex}"]`);
+            if (!stepEl) return [];
+
+            const candidates = Array.from(stepEl.querySelectorAll(
+                'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([readonly]):not([disabled]), ' +
+                'select:not([disabled]), ' +
+                'textarea:not([readonly]):not([disabled]), ' +
+                '.custom-dd-input'
+            ));
+
+            const result = [];
+            for (let el of candidates) {
+                if (el.tagName === 'SELECT') {
+                    const hasCustomWrapper = el.nextElementSibling?.classList.contains('custom-dd-wrapper') || el.closest('.custom-dd-wrapper');
+                    if (hasCustomWrapper || el.style.display === 'none' || el.offsetParent === null) {
+                        continue;
+                    }
+                }
+                if (el.offsetParent === null && !el.classList.contains('custom-dd-input')) {
+                    continue;
+                }
+                if (el.classList.contains('btn-quick-add') || el.type === 'button') {
+                    continue;
+                }
+                result.push(el);
+            }
+            return result;
+        }
+
         $('#mBody')?.addEventListener('keydown', e => {
-            if (e.key !== 'Enter' || e.target.tagName === 'TEXTAREA' || e.target.type === 'button') return;
+            if (e.key !== 'Enter') return;
+
+            // Buttons & links execute click
+            if (e.target.tagName === 'BUTTON' || e.target.type === 'button' || e.target.tagName === 'A' || e.target.classList.contains('btn')) return;
+
+            // Textarea: Shift + Enter or Ctrl + Enter inserts newline, Enter alone moves to next field
+            if (e.target.tagName === 'TEXTAREA' && (e.shiftKey || e.ctrlKey)) return;
+
             e.preventDefault();
-            const inputs = $$('.step:not(.hidden) input:not([readonly]), .step:not(.hidden) select, .step:not(.hidden) textarea, .step:not(.hidden) .custom-dd-input');
-            const idx = inputs.indexOf(e.target);
-            if (idx >= 0 && idx < inputs.length - 1) {
-                inputs[idx + 1].focus();
-            } else if (currentStep < STEPS_COUNT - 1) {
-                setStep(currentStep + 1);
+
+            // Close any active custom dropdown panel
+            const openDd = e.target.closest('.custom-dd-wrapper');
+            if (openDd) {
+                openDd.classList.remove('open');
+                const menu = openDd.querySelector('.custom-dd-menu');
+                if (menu) menu.style.display = 'none';
+            }
+
+            const current = e.target;
+            const focusables = getFocusableElementsInStep(currentStep);
+
+            let idx = focusables.indexOf(current);
+            if (idx === -1) {
+                idx = focusables.findIndex(el => el === current || el.contains(current) || (current.closest('.custom-dd-wrapper') && current.closest('.custom-dd-wrapper').contains(el)));
+            }
+
+            if (e.shiftKey) {
+                // Shift + Enter -> Navigate Backward
+                if (idx > 0) {
+                    const prevEl = focusables[idx - 1];
+                    prevEl.focus();
+                    if (typeof prevEl.select === 'function' && ['text', 'number', 'search'].includes(prevEl.type)) {
+                        try { prevEl.select(); } catch (_) { }
+                    }
+                } else if (currentStep > 0) {
+                    setStep(currentStep - 1);
+                    setTimeout(() => {
+                        const prevList = getFocusableElementsInStep(currentStep);
+                        if (prevList.length) {
+                            const lastEl = prevList[prevList.length - 1];
+                            lastEl.focus();
+                            if (typeof lastEl.select === 'function') {
+                                try { lastEl.select(); } catch (_) { }
+                            }
+                        }
+                    }, 50);
+                }
             } else {
-                $('#mSave')?.focus();
+                // Enter -> Navigate Forward
+                if (idx >= 0 && idx < focusables.length - 1) {
+                    const nextEl = focusables[idx + 1];
+                    nextEl.focus();
+                    if (typeof nextEl.select === 'function' && ['text', 'number', 'search'].includes(nextEl.type)) {
+                        try { nextEl.select(); } catch (_) { }
+                    }
+                } else if (currentStep < STEPS_COUNT - 1) {
+                    setStep(currentStep + 1);
+                    setTimeout(() => {
+                        const nextList = getFocusableElementsInStep(currentStep);
+                        if (nextList.length) {
+                            const firstEl = nextList[0];
+                            firstEl.focus();
+                            if (typeof firstEl.select === 'function') {
+                                try { firstEl.select(); } catch (_) { }
+                            }
+                        }
+                    }, 50);
+                } else {
+                    $('#mSave')?.focus();
+                }
             }
         });
+
+        initMasterModals();
+    }
+
+    /* =====================================================================
+       EMBEDDED SYSTEM MASTER MODAL (Iframe + Real System Masters)
+       ===================================================================== */
+    function initMasterModals() {
+        const masterOverlay = $('#masterModalOverlay');
+        const masterIframe = $('#masterModalIframe');
+        const masterLoading = $('#masterModalLoading');
+        const masterTitle = $('#masterModalTitle');
+        const masterIcon = $('#masterModalIcon');
+        const masterExtLink = $('#masterModalExternalLink');
+        const btnSync = $('#btnMasterModalSync');
+        const btnClose = $('#btnMasterModalClose');
+
+        if (!masterOverlay || !masterIframe) return;
+
+        let activeConfig = null;
+        let lastCreatedItem = null;
+        let hasSavedNewItem = false;
+        let activeResizeObserver = null;
+
+        function fitMasterModalHeight() {
+            try {
+                const iDoc = masterIframe.contentDocument || masterIframe.contentWindow?.document;
+                if (!iDoc || !iDoc.body) return;
+
+                const container = masterOverlay.querySelector('.master-modal-container');
+                if (!container) return;
+
+                // Find bottom-most element inside iframe body
+                let maxBottom = 0;
+                const relevantElements = iDoc.querySelectorAll('.card, .row, .dataTables_wrapper, table, .table-responsive, form, .dataTables_paginate, .dataTables_info, .dataTables_length, .card-body');
+                relevantElements.forEach(el => {
+                    const top = el.offsetTop || 0;
+                    const h = el.offsetHeight || 0;
+                    if (h > 0) {
+                        maxBottom = Math.max(maxBottom, top + h);
+                    }
+                });
+
+                const mainContent = iDoc.querySelector('.app-main-content') || iDoc.querySelector('main') || iDoc.querySelector('.content') || iDoc.body;
+                const scrollH = Math.max(mainContent.scrollHeight || 0, mainContent.offsetHeight || 0, iDoc.body.scrollHeight || 0);
+
+                let contentH = maxBottom > 200 ? maxBottom : scrollH;
+                if (contentH < 150) return;
+
+                const headerEl = masterOverlay.querySelector('.master-modal-header');
+                const headerH = headerEl ? headerEl.offsetHeight : 48;
+                const maxAllowed = Math.floor(window.innerHeight * 0.88);
+                const minAllowed = 380;
+
+                // Snug bottom padding: measured content + header + 16px bottom breathing room
+                const targetH = Math.min(maxAllowed, Math.max(minAllowed, contentH + headerH + 16));
+
+                container.style.height = targetH + 'px';
+                masterIframe.style.height = (targetH - headerH) + 'px';
+            } catch (err) {
+                console.log('fitMasterModalHeight note:', err);
+            }
+        }
+
+        function openMaster(config) {
+            const primaryId = Array.isArray(config.targetSelectId) ? config.targetSelectId[0] : config.targetSelectId;
+            const primarySel = document.getElementById(primaryId);
+            const prevSelectedVal = primarySel ? (primarySel.value || '') : '';
+            const knownExistingIds = new Set(Array.from(primarySel?.options || []).map(o => String(o.value)).filter(Boolean));
+
+            activeConfig = Object.assign({}, config, { prevSelectedVal, knownExistingIds });
+            lastCreatedItem = null;
+            hasSavedNewItem = false;
+
+            if (activeResizeObserver) {
+                activeResizeObserver.disconnect();
+                activeResizeObserver = null;
+            }
+
+            if (masterTitle) masterTitle.textContent = config.title || 'Master Information';
+            if (masterIcon) masterIcon.className = config.icon || 'fas fa-layer-group text-primary me-2';
+            if (masterExtLink) masterExtLink.href = config.externalUrl || config.url.replace(/([?&])embedded=1&?/, '$1').replace(/[?&]$/, '');
+
+            const defaultH = Math.min(Math.floor(window.innerHeight * 0.72), 520);
+            const container = masterOverlay.querySelector('.master-modal-container');
+            if (container) {
+                container.style.height = defaultH + 'px';
+            }
+            if (masterIframe) {
+                masterIframe.style.height = (defaultH - 48) + 'px';
+            }
+
+            masterLoading?.classList.remove('hidden');
+            masterOverlay.classList.remove('hidden');
+
+            const iframeUrl = config.url.includes('?') ? `${config.url}&embedded=1` : `${config.url}?embedded=1`;
+            masterIframe.src = iframeUrl;
+        }
+
+        function closeMaster() {
+            if (activeResizeObserver) {
+                activeResizeObserver.disconnect();
+                activeResizeObserver = null;
+            }
+            masterOverlay.classList.add('hidden');
+            masterIframe.src = 'about:blank';
+            activeConfig = null;
+            lastCreatedItem = null;
+            hasSavedNewItem = false;
+        }
+
+        masterIframe.addEventListener('load', () => {
+            masterLoading?.classList.add('hidden');
+            try {
+                const iDoc = masterIframe.contentDocument || masterIframe.contentWindow?.document;
+                if (iDoc) {
+                    // Inject clean styling to remove sidebar margins and naturalize height inside iframe
+                    let styleEl = iDoc.getElementById('embeddedMasterStyle');
+                    if (!styleEl) {
+                        styleEl = iDoc.createElement('style');
+                        styleEl.id = 'embeddedMasterStyle';
+                        styleEl.textContent = `
+                            .app-sidebar, #app-sidebar, .sidebar, .sidebar-header, .app-topnav, .navbar, header, #header, #left_menu, .bottom-nav, .footer, footer, .main-footer, .breadcrumb-wrapper, .breadcrumb, .content-header, ol.breadcrumb, .topbar, #sidebar-toggle {
+                                display: none !important;
+                            }
+                            html, body {
+                                margin: 0 !important;
+                                padding: 0 !important;
+                                width: 100% !important;
+                                min-width: 0 !important;
+                                height: auto !important;
+                                min-height: 0 !important;
+                                background: #ffffff !important;
+                                overflow-x: hidden !important;
+                            }
+                            #app-wrapper {
+                                display: block !important;
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                height: auto !important;
+                                min-height: 0 !important;
+                                margin: 0 !important;
+                                padding: 0 !important;
+                                overflow: visible !important;
+                                background: #ffffff !important;
+                            }
+                            .app-content-wrapper,
+                            #app-wrapper .app-content-wrapper,
+                            #app-wrapper.sidebar-collapsed .app-content-wrapper {
+                                display: block !important;
+                                margin: 0 !important;
+                                margin-left: 0 !important;
+                                margin-bottom: 0 !important;
+                                padding: 0 !important;
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                min-width: 0 !important;
+                                height: auto !important;
+                                min-height: 0 !important;
+                                overflow: visible !important;
+                                background: #ffffff !important;
+                            }
+                            .app-main-content,
+                            main,
+                            .main-content,
+                            .page-wrapper,
+                            .content-wrapper,
+                            .consistent-look,
+                            section.content {
+                                margin: 0 !important;
+                                margin-left: 0 !important;
+                                margin-bottom: 0 !important;
+                                padding: 8px 14px 10px 14px !important;
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                height: auto !important;
+                                min-height: 0 !important;
+                                overflow: visible !important;
+                                background: #ffffff !important;
+                            }
+                            .card, .table-responsive, .dataTables_wrapper {
+                                width: 100% !important;
+                                margin-bottom: 4px !important;
+                            }
+                        `;
+                        iDoc.head.appendChild(styleEl);
+                    }
+
+                    fitMasterModalHeight();
+                    setTimeout(fitMasterModalHeight, 150);
+                    setTimeout(fitMasterModalHeight, 400);
+                    setTimeout(fitMasterModalHeight, 800);
+
+                    if (window.ResizeObserver && iDoc.body) {
+                        activeResizeObserver = new ResizeObserver(() => {
+                            fitMasterModalHeight();
+                        });
+                        activeResizeObserver.observe(iDoc.body);
+                    }
+
+                    // Intercept AJAX success inside iframe to track newly created codes/ids
+                    const iWin = masterIframe.contentWindow;
+                    if (iWin && iWin.jQuery) {
+                        iWin.jQuery(iDoc).off('ajaxSuccess.masterCatch').on('ajaxSuccess.masterCatch', function(event, xhr, settings) {
+                            try {
+                                const json = JSON.parse(xhr.responseText);
+                                if (json && (json.isSuccess === true || json.success === true)) {
+                                    hasSavedNewItem = true;
+                                    const code = json.lastCode || json.id || json.code;
+                                    if (code) {
+                                        lastCreatedItem = {
+                                            id: String(code),
+                                            name: json.name || json.supplierName || json.portName || json.unitTypeName || ''
+                                        };
+                                    }
+                                }
+                            } catch (_) {}
+                        });
+                    }
+                }
+            } catch (err) {
+                console.log('Master iframe styling note:', err);
+            }
+        });
+
+        async function syncAndClose(forceSync = false) {
+            if (!activeConfig) {
+                closeMaster();
+                return;
+            }
+
+            const cfg = activeConfig;
+
+            // If user simply closed modal without adding/saving anything, just close without altering selection!
+            if (!forceSync && !hasSavedNewItem) {
+                closeMaster();
+                return;
+            }
+
+            if (btnSync) {
+                btnSync.disabled = true;
+                btnSync.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Syncing...';
+            }
+
+            try {
+                const reloadUrl = typeof cfg.reloadUrl === 'function' ? cfg.reloadUrl() : cfg.reloadUrl;
+                const res = await fetch(reloadUrl);
+                if (res.ok) {
+                    const list = await res.json();
+                    if (Array.isArray(list)) {
+                        const targetIds = Array.isArray(cfg.targetSelectId) ? cfg.targetSelectId : [cfg.targetSelectId];
+
+                        // Find if there is an actual newly added item
+                        let newlyAddedItem = null;
+
+                        if (lastCreatedItem && lastCreatedItem.id) {
+                            const matched = list.find(x => String(x.id != null ? x.id : x.value) === String(lastCreatedItem.id));
+                            if (matched) {
+                                newlyAddedItem = {
+                                    id: String(matched.id != null ? matched.id : matched.value),
+                                    name: String(matched.name != null ? matched.name : (matched.text || matched.id))
+                                };
+                            }
+                        }
+
+                        if (!newlyAddedItem && cfg.knownExistingIds) {
+                            // Find any item in the new list that did NOT exist previously
+                            const fresh = list.find(x => {
+                                const xId = String(x.id != null ? x.id : x.value);
+                                return xId && !cfg.knownExistingIds.has(xId);
+                            });
+                            if (fresh) {
+                                newlyAddedItem = {
+                                    id: String(fresh.id != null ? fresh.id : fresh.value),
+                                    name: String(fresh.name != null ? fresh.name : (fresh.text || fresh.id))
+                                };
+                            }
+                        }
+
+                        targetIds.forEach(tId => {
+                            const sel = document.getElementById(tId);
+                            if (sel) {
+                                const placeholder = sel.getAttribute('data-placeholder') || 'Select';
+
+                                sel.innerHTML = `<option value="">${placeholder}</option>`;
+                                list.forEach(item => {
+                                    const itemId = String(item.id != null ? item.id : (item.value != null ? item.value : ''));
+                                    const itemName = String(item.name != null ? item.name : (item.text != null ? item.text : itemId));
+                                    const opt = new Option(itemName, itemId);
+                                    sel.add(opt);
+                                });
+
+                                if (window.reinitCustomDropdownById) {
+                                    window.reinitCustomDropdownById(tId);
+                                }
+
+                                // ONLY select if a new item was actually added!
+                                if (newlyAddedItem) {
+                                    setFormDropdown(tId, newlyAddedItem.id, newlyAddedItem.name);
+                                } else if (cfg.prevSelectedVal) {
+                                    // Retain existing previous value
+                                    setFormDropdown(tId, cfg.prevSelectedVal);
+                                } else {
+                                    // Keep empty!
+                                    setFormDropdown(tId, '', '');
+                                }
+                            }
+                        });
+
+                        if (newlyAddedItem) {
+                            toast(`${cfg.title || 'Master'} added and selected successfully!`);
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Error syncing master data', err);
+            } finally {
+                if (btnSync) {
+                    btnSync.disabled = false;
+                    btnSync.innerHTML = '<i class="fas fa-check-circle me-1"></i> Apply &amp; Select';
+                }
+                closeMaster();
+            }
+        }
+
+        // Apply button: explicitly triggers sync
+        btnSync?.addEventListener('click', () => syncAndClose(true));
+
+        // Close button: only syncs if an item was actually saved, otherwise just closes!
+        btnClose?.addEventListener('click', () => {
+            if (hasSavedNewItem) {
+                syncAndClose(true);
+            } else {
+                closeMaster();
+            }
+        });
+
+        masterOverlay.addEventListener('mousedown', e => {
+            if (e.target === masterOverlay) {
+                if (hasSavedNewItem) {
+                    syncAndClose(true);
+                } else {
+                    closeMaster();
+                }
+            }
+        });
+
+        // 1. Supplier / Importer (+) -> https://localhost:44300/SupplierInformation
+        $('#btnAddImporter')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Supplier Information Master',
+                icon: 'fas fa-truck-loading text-primary me-2',
+                url: '/SupplierInformation?embedded=1',
+                externalUrl: '/SupplierInformation',
+                targetSelectId: 'f_importer',
+                reloadUrl: '/SepDocUpdate/GetSuppliers'
+            });
+        });
+
+        // 2. Port Name (+) -> https://localhost:44300/PortName
+        $('#btnAddPortName')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Port Name Master',
+                icon: 'fas fa-anchor text-primary me-2',
+                url: '/PortName?embedded=1',
+                externalUrl: '/PortName',
+                targetSelectId: 'f_portName',
+                reloadUrl: '/SepDocUpdate/GetPortNames'
+            });
+        });
+
+        // 3. Unit Type (+) -> https://localhost:44300/UnitType
+        $('#btnAddUnit')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Unit Type Master',
+                icon: 'fas fa-balance-scale text-primary me-2',
+                url: '/UnitType?embedded=1',
+                externalUrl: '/UnitType',
+                targetSelectId: ['f_qtyUnit', 'f_weightUnit'],
+                reloadUrl: '/SepDocUpdate/GetUnitTypes'
+            });
+        });
+
+        $('#btnAddWeightUnit')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Unit Type Master',
+                icon: 'fas fa-balance-scale text-primary me-2',
+                url: '/UnitType?embedded=1',
+                externalUrl: '/UnitType',
+                targetSelectId: ['f_weightUnit', 'f_qtyUnit'],
+                reloadUrl: '/SepDocUpdate/GetUnitTypes'
+            });
+        });
+
+        // 4. Customer Delivery Address (+) -> https://localhost:44300/SalesCustomer
+        $('#btnAddDelivery')?.addEventListener('click', () => {
+            const custId = getFormDropdown('f_customer') || $('#f_customer')?.value;
+            const baseUrl = custId ? `/SalesCustomer?id=${encodeURIComponent(custId)}#delivery` : '/SalesCustomer';
+            const embedUrl = custId ? `/SalesCustomer?id=${encodeURIComponent(custId)}&embedded=1#delivery` : '/SalesCustomer?embedded=1';
+            openMaster({
+                title: 'Customer & Delivery Location Master',
+                icon: 'fas fa-map-marker-alt text-primary me-2',
+                url: embedUrl,
+                externalUrl: baseUrl,
+                targetSelectId: 'f_delivery',
+                reloadUrl: () => {
+                    const cId = getFormDropdown('f_customer') || $('#f_customer')?.value;
+                    return cId ? `/SepDocUpdate/GetDeliveryAddresses?customerId=${encodeURIComponent(cId)}` : '/SepDocUpdate/GetDeliveryAddresses';
+                }
+            });
+        });
+
+        // 5. Shipper (+) -> /ExporterInfo
+        $('#btnAddShipper')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Exporter / Shipper Information',
+                icon: 'fas fa-plane-departure text-primary me-2',
+                url: '/ExporterInfo?embedded=1',
+                externalUrl: '/ExporterInfo',
+                targetSelectId: 'f_ffShipper',
+                reloadUrl: '/SepDocUpdate/GetShippers'
+            });
+        });
+
+        // 6. Consignee (+) -> /ImporterInfo
+        $('#btnAddConsignee')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Importer / Consignee Information',
+                icon: 'fas fa-plane-arrival text-primary me-2',
+                url: '/ImporterInfo?embedded=1',
+                externalUrl: '/ImporterInfo',
+                targetSelectId: 'f_ffConsignee',
+                reloadUrl: '/SepDocUpdate/GetConsignees'
+            });
+        });
+
+        // 7. Notify Party (+) -> /ImporterInfo
+        $('#btnAddNotifyParty')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Notify Party Information',
+                icon: 'fas fa-bell text-primary me-2',
+                url: '/ImporterInfo?embedded=1',
+                externalUrl: '/ImporterInfo',
+                targetSelectId: 'f_ffNotifyParty',
+                reloadUrl: '/SepDocUpdate/GetConsignees'
+            });
+        });
+
+        // 8. Freight Terms (+) -> /PaymentTerms
+        $('#btnAddFreightTerms')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Freight / Payment Terms',
+                icon: 'fas fa-file-invoice-dollar text-primary me-2',
+                url: '/PaymentTerms?embedded=1',
+                externalUrl: '/PaymentTerms',
+                targetSelectId: 'f_ffFreightTerms',
+                reloadUrl: '/SepDocUpdate/GetFreightTerms'
+            });
+        });
+
+        // 9. Port Of Loading (+) -> /PortName
+        $('#btnAddPol')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Port Name Master',
+                icon: 'fas fa-anchor text-primary me-2',
+                url: '/PortName?embedded=1',
+                externalUrl: '/PortName',
+                targetSelectId: 'f_ffPol',
+                reloadUrl: '/SepDocUpdate/GetPortNames'
+            });
+        });
+
+        // 10. Gross Weight Unit (+) -> /UnitType
+        $('#btnAddGrossWeightUnit')?.addEventListener('click', () => {
+            openMaster({
+                title: 'Unit Type Master',
+                icon: 'fas fa-balance-scale text-primary me-2',
+                url: '/UnitType?embedded=1',
+                externalUrl: '/UnitType',
+                targetSelectId: ['f_ffGrossWeightUnit', 'f_weightUnit', 'f_qtyUnit'],
+                reloadUrl: '/SepDocUpdate/GetUnitTypes'
+            });
+        });
+    }
+
+    // =========================================================================
+    // DYNAMIC SERVICE TYPE CONFIGURATION REGISTRY
+    // =========================================================================
+    const STANDARD_REQUIRED_FIELDS = [
+        { id: 'f_branch', step: 0, name: 'Branch', isDropdown: true },
+        { id: 'f_mode', step: 0, name: 'Service Type', isDropdown: true },
+        { id: 'f_isTransportExpense', step: 0, name: 'Is Transport Expenses', isDropdown: true },
+        { id: 'f_shipmentModel', step: 0, name: 'Shipment Model', isDropdown: true },
+        { id: 'f_customer', step: 0, name: 'Customer Name', isDropdown: true },
+        { id: 'f_delivery', step: 0, name: 'Delivery Address', isDropdown: true },
+        { id: 'f_portName', step: 1, name: 'Port Name', isDropdown: true },
+        { id: 'f_shipmentType', step: 2, name: 'Shipment Type', isDropdown: true }
+    ];
+
+    const SERVICE_TYPE_CONFIGS = {
+        // C&F Service-ICD Import (0039 / CnF-ICDI)
+        '0039': {
+            name: 'C&F Service-ICD Import',
+            shortName: 'CnF-ICDI',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '001',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-ICD Export (0040 / CnF-ICDE)
+        '0040': {
+            name: 'C&F Service-ICD Export',
+            shortName: 'CnF-ICDE',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-Ocean Export (0049 / CnF-OE)
+        '0049': {
+            name: 'C&F Service-Ocean Export',
+            shortName: 'CnF-OE',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-Ocean Import (0045 / CnF-OI)
+        '0045': {
+            name: 'C&F Service-Ocean Import',
+            shortName: 'CnF-OI',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '001',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-Air Import (0046 / CnF-AI)
+        '0046': {
+            name: 'C&F Service-Air Import',
+            shortName: 'CnF-AI',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '001',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-Air Export (0050 / CnF-AE)
+        '0050': {
+            name: 'C&F Service-Air Export',
+            shortName: 'CnF-AE',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-Land Port-Import (0051 / CnF-LPI)
+        '0051': {
+            name: 'C&F Service-Land Port-Import',
+            shortName: 'CnF-LPI',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '001',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-Land Port-Export (0052 / CnF-LPE)
+        '0052': {
+            name: 'C&F Service-Land Port-Export',
+            shortName: 'CnF-LPE',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-EPZs-Import from Local Market (0053 / CnF-EILM)
+        '0053': {
+            name: 'C&F Service-EPZs-Import from Local Market',
+            shortName: 'CnF-EILM',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '001',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-EPZs-Export to Local Market (0054 / CnF-EELM)
+        '0054': {
+            name: 'C&F Service-EPZs-Export to Local Market',
+            shortName: 'CnF-EELM',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // C&F Service-EPZs-Local Inter Bond & R&M (0044 / CnF-ELIB)
+        '0044': {
+            name: 'C&F Service-EPZs-Local Inter Bond & R&M',
+            shortName: 'CnF-ELIB',
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // Freight Forwarding Service-Air Import (0035 / FF-AI)
+        '0035': {
+            name: 'Freight Forwarding Service-Air Import',
+            shortName: 'FF-AI',
+            isFF: true,
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '001',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // Freight Forwarding Service-Air Export (0036 / FF-AE)
+        '0036': {
+            name: 'Freight Forwarding Service-Air Export',
+            shortName: 'FF-AE',
+            isFF: true,
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // Freight Forwarding Service-Ocean Import (0037 / FF-OI)
+        '0037': {
+            name: 'Freight Forwarding Service-Ocean Import',
+            shortName: 'FF-OI',
+            isFF: true,
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '001',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // Freight Forwarding Service-Ocean Export (0038 / FF-OE)
+        '0038': {
+            name: 'Freight Forwarding Service-Ocean Export',
+            shortName: 'FF-OE',
+            isFF: true,
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // Freight Forwarding Service-Sea-Air-Import (0042 / FF-SAI)
+        '0042': {
+            name: 'Freight Forwarding Service-Sea-Air-Import',
+            shortName: 'FF-SAI',
+            isFF: true,
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '001',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        // Freight Forwarding Service-Sea-Air-Export (0043 / FF-SAE)
+        '0043': {
+            name: 'Freight Forwarding Service-Sea-Air-Export',
+            shortName: 'FF-SAE',
+            isFF: true,
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        },
+        'DEFAULT': {
+            requiredFields: STANDARD_REQUIRED_FIELDS,
+            defaultShipmentModel: '003',
+            defaultShipmentType: 'LCL',
+            defaultIsTransport: 'No'
+        }
+    };
+
+    let activeServiceTypeConfig = SERVICE_TYPE_CONFIGS['DEFAULT'];
+
+    function applyServiceTypeConfig(serviceTypeId) {
+        const modeSel = document.getElementById('f_mode');
+        const selectedText = modeSel && modeSel.selectedOptions && modeSel.selectedOptions[0] ? modeSel.selectedOptions[0].textContent.trim() : '';
+        const effectiveIdOrName = serviceTypeId || selectedText;
+
+        let config = SERVICE_TYPE_CONFIGS[effectiveIdOrName];
+        if (!config && effectiveIdOrName) {
+            for (let k of Object.keys(SERVICE_TYPE_CONFIGS)) {
+                if (SERVICE_TYPE_CONFIGS[k].name === effectiveIdOrName || SERVICE_TYPE_CONFIGS[k].shortName === effectiveIdOrName) {
+                    config = SERVICE_TYPE_CONFIGS[k];
+                    break;
+                }
+            }
+        }
+        if (!config && selectedText) {
+            for (let k of Object.keys(SERVICE_TYPE_CONFIGS)) {
+                if (SERVICE_TYPE_CONFIGS[k].name === selectedText || SERVICE_TYPE_CONFIGS[k].shortName === selectedText) {
+                    config = SERVICE_TYPE_CONFIGS[k];
+                    break;
+                }
+            }
+        }
+        if (!config && effectiveIdOrName) {
+            const isExp = /export|oe|ae|icde|lpe/i.test(effectiveIdOrName) || /export/i.test(selectedText);
+            const isFfService = /freight forwarding|ff-/i.test(effectiveIdOrName) || /freight forwarding/i.test(selectedText);
+            config = {
+                name: effectiveIdOrName,
+                shortName: effectiveIdOrName,
+                isFF: isFfService,
+                requiredFields: STANDARD_REQUIRED_FIELDS,
+                defaultShipmentModel: isExp ? '003' : '001',
+                defaultShipmentType: 'LCL',
+                defaultIsTransport: 'No'
+            };
+        }
+        activeServiceTypeConfig = config || SERVICE_TYPE_CONFIGS['DEFAULT'];
+
+        const isFF = !!activeServiceTypeConfig.isFF ||
+                     /0035|0036|0037|0038|0042|0043/i.test(effectiveIdOrName || '') ||
+                     /freight forwarding/i.test(activeServiceTypeConfig.name || effectiveIdOrName || '') ||
+                     /freight forwarding/i.test(selectedText) ||
+                     /ff-/i.test(activeServiceTypeConfig.shortName || effectiveIdOrName || '');
+
+        $$('#mBody .fld[data-group="ff"]').forEach(el => {
+            el.style.display = isFF ? '' : 'none';
+        });
+        $$('#mBody .fld[data-group="cnf"]').forEach(el => {
+            el.style.display = isFF ? 'none' : '';
+        });
+
+        const step1Title = document.querySelector('.stp[data-s="1"]');
+        if (step1Title) {
+            step1Title.innerHTML = isFF ? '<b>2</b> Port &amp; Forwarding Docs' : '<b>2</b> Port &amp; Import Docs';
+        }
+        const step2Title = document.querySelector('.stp[data-s="2"]');
+        if (step2Title) {
+            step2Title.innerHTML = isFF ? '<b>3</b> Cargo &amp; Flight / Waybill' : '<b>3</b> Invoice &amp; Cargo';
+        }
+
+        const reqSet = new Set(activeServiceTypeConfig.requiredFields.map(f => f.id));
+        const isTransport = getFormDropdown('f_isTransportExpense') || $('#f_isTransportExpense')?.value || 'No';
+        if (isTransport === 'Yes') {
+            reqSet.add('f_expenseTypeIdTransport');
+        }
+
+        $$('#mBody .fld').forEach(fld => {
+            const inp = fld.querySelector('input, select, textarea');
+            if (!inp) return;
+            const lbl = fld.querySelector('label');
+            if (!lbl) return;
+            let reqEl = lbl.querySelector('.req');
+            if (reqSet.has(inp.id)) {
+                if (!reqEl) {
+                    reqEl = document.createElement('span');
+                    reqEl.className = 'req';
+                    reqEl.textContent = ' *';
+                    lbl.appendChild(reqEl);
+                }
+            } else {
+                if (reqEl && inp.id !== 'f_mode' && inp.id !== 'f_branch') {
+                    reqEl.remove();
+                }
+            }
+        });
+
+        const tc = $('#f_tc')?.value;
+        if (!tc || tc === '0') {
+            if (activeServiceTypeConfig.defaultShipmentModel) {
+                setFormDropdown('f_shipmentModel', activeServiceTypeConfig.defaultShipmentModel);
+            }
+            if (activeServiceTypeConfig.defaultShipmentType && !getFormDropdown('f_shipmentType')) {
+                setFormDropdown('f_shipmentType', activeServiceTypeConfig.defaultShipmentType);
+            }
+        }
     }
 
     function resetForm() {
@@ -1397,10 +2486,30 @@
         setFormDate('f_jobDate', new Date());
         setFormDropdown('f_status', 'Pending', 'Pending');
         setFormDropdown('f_receiptable', 'No', 'No');
-        if ($('#f_jobNo')) $('#f_jobNo').readOnly = true;
+        setFormDropdown('f_isTransportExpense', 'No', 'No');
+        setFormDropdown('f_expenseTypeIdTransport', '', '');
+        const transSelect = $('#f_expenseTypeIdTransport');
+        if (transSelect) transSelect.disabled = true;
+        setFormDropdown('f_shipmentModel', '003', 'EXE');
+        setFormDropdown('f_shipmentType', 'LCL', 'LCL');
+        setFormDropdown('f_docType', '', '');
+        setFormDropdown('f_ffShipper', '', '');
+        setFormDropdown('f_ffConsignee', '', '');
+        setFormDropdown('f_ffNotifyParty', '', '');
+        setFormDropdown('f_ffFreightTerms', '', '');
+        setFormDropdown('f_ffPol', '', '');
+        setFormDropdown('f_ffPod', '', '');
+        setFormDropdown('f_ffPodeliver', '', '');
+        setFormDropdown('f_ffGrossWeightUnit', '', '');
+        if ($('#f_jobNo')) {
+            $('#f_jobNo').value = '';
+            $('#f_jobNo').readOnly = true;
+        }
         if ($('#mJobNo')) $('#mJobNo').textContent = '—';
         $$('#mBody .fld').forEach(e => e.classList.remove('err'));
         $$('.stp').forEach(e => e.classList.remove('bad'));
+
+        applyServiceTypeConfig(getFormDropdown('f_mode') || '0049');
     }
 
     async function openJob(tc) {
@@ -1451,6 +2560,29 @@
         setFormDropdown('f_status', d.shipmentStatus || d.jobStatus || 'Pending');
         $('#f_address').value = d.customerAddress || '';
 
+        setFormDropdown('f_isTransportExpense', d.isTransportExpenses || 'No');
+        const transSelect = $('#f_expenseTypeIdTransport');
+        if (transSelect) {
+            transSelect.disabled = (d.isTransportExpenses !== 'Yes');
+        }
+        setFormDropdown('f_expenseTypeIdTransport', d.expenseTypeIdTransport || '');
+        setFormDropdown('f_shipmentModel', d.shipmentModelId || d.shipmentModel || '003');
+        setFormDropdown('f_docType', d.documentTypeId || '');
+        setFormDropdown('f_shipmentType', d.containerLoadingTypeId || d.shipmentType || 'LCL');
+        if ($('#f_undertakingNo')) $('#f_undertakingNo').value = d.undertakingNo || '';
+        if ($('#f_poNo')) $('#f_poNo').value = d.poNo || '';
+        if ($('#f_consoleNo')) $('#f_consoleNo').value = d.consoleNo || '';
+        setFormDate('f_etbDate', d.etb);
+        setFormDate('f_atbDate', d.atb || d.flightArrivalDate);
+        setFormDate('f_unstuffDate', d.unStuffingLocationDate || d.unstuffDischargeDate);
+        setFormDate('f_clearenceDate', d.dateOfClearence || d.actualDeliveryDate);
+        if ($('#f_lcRate')) $('#f_lcRate').value = d.lcRate || d.bdtRate || '';
+        const lcRateVal = parseFloat(d.lcRate || d.bdtRate || 0);
+        const lcVal = parseFloat(d.lcValue || 0);
+        if ($('#f_lcBdtValue')) {
+            $('#f_lcBdtValue').value = (lcVal > 0 && lcRateVal > 0) ? (lcVal * lcRateVal).toFixed(2) : (d.lcBdtValue || '');
+        }
+
         // If delivery locations exist, fetch and populate
         if (d.customerId) {
             fetch(`/SepDocUpdate/CustomerInfo?customerId=${encodeURIComponent(d.customerId)}`)
@@ -1487,7 +2619,13 @@
         setFormDate('f_bbDate', d.beDate || d.bbDate);
         $('#f_ipNo').value = d.ipNo || '';
         setFormDate('f_ipDate', d.ipDate);
-        $('#f_importer').value = d.importerID || d.customerID_Importer || '';
+        if ($('#f_importer')) {
+            if ($('#f_importer').tagName === 'SELECT') {
+                setFormDropdown('f_importer', d.importerID || d.customerID_Importer || d.supplierId || '');
+            } else {
+                $('#f_importer').value = d.importerID || d.customerID_Importer || d.supplierId || '';
+            }
+        }
         setFormDate('f_rotDate', d.rotDate);
 
         $('#f_invNo').value = d.invoiceNo || '';
@@ -1533,6 +2671,29 @@
         $('#f_term').value = d.term || '';
         setFormDropdown('f_receiptable', d.isReceiptableExpense || 'No');
         $('#f_remarks').value = d.remarks || '';
+
+        // Freight Forwarding Fields
+        setFormDropdown('f_ffShipper', d.ffshipperCode || d.ffShipper || '');
+        setFormDropdown('f_ffConsignee', d.ffconsigneeCodeImporter || d.ffConsignee || '');
+        setFormDropdown('f_ffNotifyParty', d.ffnotifyPartyCode || d.ffNotifyParty || '');
+        setFormDropdown('f_ffFreightTerms', d.fffrieightTermsCode || d.ffFreightTerms || '');
+        setFormDropdown('f_ffPol', d.ffpolcode || d.ffPol || '');
+        setFormDropdown('f_ffPod', d.ffpodcode || d.ffPod || '');
+        setFormDropdown('f_ffPodeliver', d.ffpodeliverCode || d.ffPodeliver || '');
+        if ($('#f_ffGrossWeight')) $('#f_ffGrossWeight').value = d.ffgrossWeight || d.ffGrossWeight || '';
+        setFormDropdown('f_ffGrossWeightUnit', d.ffgrossWeightUnit || d.ffGrossWeightUnit || '');
+        if ($('#f_ffCbm')) $('#f_ffCbm').value = d.ffcbm || d.ffCbm || '';
+        if ($('#f_ffMawb')) $('#f_ffMawb').value = d.ffmawb || d.ffMawb || '';
+        if ($('#f_ffHawb')) $('#f_ffHawb').value = d.ffhawb || d.ffHawb || '';
+        setFormDate('f_ffHawbDate', d.ffhawbdate || d.ffHawbDate);
+        if ($('#f_ffCarrierName')) $('#f_ffCarrierName').value = d.ffcarrierName || d.ffCarrierName || '';
+        if ($('#f_ffCommodity')) $('#f_ffCommodity').value = d.ffcommodity || d.ffCommodity || '';
+        setFormDate('f_ffDepartureDate', d.ffdepartureDate || d.ffDepartureDate);
+        setFormDate('f_ffArrivalDate', d.ffarrivalDate || d.ffArrivalDate);
+        setFormDate('f_ffEtd', d.ffetd || d.ffEtd);
+        if ($('#f_ffEtd') && !$('#f_ffEtd').value) $('#f_ffEtd').value = d.ffetd || d.ffEtd || '';
+
+        applyServiceTypeConfig(d.shipmentModeId);
     }
 
     function validateJobForm() {
@@ -1540,16 +2701,13 @@
         $$('#mBody .fld').forEach(e => e.classList.remove('err'));
         $$('.stp').forEach(e => e.classList.remove('bad'));
 
-        const requiredFields = [
-            { id: 'f_mode', step: 0, name: 'Shipment Mode', isDropdown: true },
-            { id: 'f_jobDate', step: 0, name: 'Job Date', isDate: true },
-            { id: 'f_branch', step: 0, name: 'Branch', isDropdown: true },
-            { id: 'f_customer', step: 0, name: 'Customer', isDropdown: true },
-            { id: 'f_delivery', step: 0, name: 'Delivery Address', isDropdown: true },
-            { id: 'f_portName', step: 1, name: 'Port Name', isDropdown: true }
-        ];
+        const reqList = [...(activeServiceTypeConfig?.requiredFields || [])];
+        const isTransport = getFormDropdown('f_isTransportExpense') || $('#f_isTransportExpense')?.value || 'No';
+        if (isTransport === 'Yes') {
+            reqList.push({ id: 'f_expenseTypeIdTransport', step: 0, name: 'Transport Expense Type', isDropdown: true });
+        }
 
-        requiredFields.forEach(f => {
+        reqList.forEach(f => {
             let val = '';
             if (f.isDate) val = getFormDate(f.id);
             else if (f.isDropdown) val = getFormDropdown(f.id);
@@ -1597,6 +2755,21 @@
         formData.append('CustomerAddress', $('#f_address')?.value || '');
         formData.append('DeliveryLocationCode', getFormDropdown('f_delivery'));
 
+        formData.append('IsTransportExpenses', getFormDropdown('f_isTransportExpense') || $('#f_isTransportExpense')?.value || 'No');
+        formData.append('ExpenseTypeIdTransport', getFormDropdown('f_expenseTypeIdTransport') || '');
+        formData.append('ShipmentModelId', getFormDropdown('f_shipmentModel') || '');
+        formData.append('DocumentTypeId', getFormDropdown('f_docType') || '');
+        formData.append('ContainerLoadingTypeId', getFormDropdown('f_shipmentType') || '');
+        formData.append('UndertakingNo', $('#f_undertakingNo')?.value || '');
+        formData.append('PONo', $('#f_poNo')?.value || '');
+        formData.append('ConsoleNo', $('#f_consoleNo')?.value || '');
+        formData.append('Etb', getFormDate('f_etbDate'));
+        formData.append('Atb', getFormDate('f_atbDate'));
+        formData.append('UnStuffingLocationDate', getFormDate('f_unstuffDate'));
+        formData.append('DateOfClearence', getFormDate('f_clearenceDate'));
+        formData.append('LcRate', $('#f_lcRate')?.value || '');
+        formData.append('LcBdtValue', $('#f_lcBdtValue')?.value || '');
+
         formData.append('PortNameId', getFormDropdown('f_portName'));
         formData.append('PortType', getFormDropdown('f_portType'));
         formData.append('DocReceivedDate', getFormDate('f_docRecv'));
@@ -1609,7 +2782,8 @@
         formData.append('BEDate', getFormDate('f_bbDate'));
         formData.append('IPNo', $('#f_ipNo')?.value || '');
         formData.append('IPDate', getFormDate('f_ipDate'));
-        formData.append('ImporterID', $('#f_importer')?.value || '');
+        formData.append('ImporterID', getFormDropdown('f_importer') || $('#f_importer')?.value || '');
+        formData.append('SupplierId', getFormDropdown('f_importer') || $('#f_importer')?.value || '');
         formData.append('RotDate', getFormDate('f_rotDate'));
 
         formData.append('InvoiceNo', $('#f_invNo')?.value || '');
@@ -1646,6 +2820,26 @@
         formData.append('Term', $('#f_term')?.value || '');
         formData.append('IsReceiptableExpense', getFormDropdown('f_receiptable') || 'No');
         formData.append('Remarks', $('#f_remarks')?.value || '');
+
+        // Freight Forwarding Fields
+        formData.append('FfshipperCode', getFormDropdown('f_ffShipper') || '');
+        formData.append('FfconsigneeCodeImporter', getFormDropdown('f_ffConsignee') || '');
+        formData.append('FfnotifyPartyCode', getFormDropdown('f_ffNotifyParty') || '');
+        formData.append('FffrieightTermsCode', getFormDropdown('f_ffFreightTerms') || '');
+        formData.append('Ffpolcode', getFormDropdown('f_ffPol') || '');
+        formData.append('Ffpodcode', getFormDropdown('f_ffPod') || '');
+        formData.append('FfpodeliverCode', getFormDropdown('f_ffPodeliver') || '');
+        formData.append('FfgrossWeight', $('#f_ffGrossWeight')?.value || '');
+        formData.append('FfgrossWeightUnit', getFormDropdown('f_ffGrossWeightUnit') || '');
+        formData.append('Ffcbm', $('#f_ffCbm')?.value || '');
+        formData.append('Ffmawb', $('#f_ffMawb')?.value || '');
+        formData.append('Ffhawb', $('#f_ffHawb')?.value || '');
+        formData.append('Ffhawbdate', getFormDate('f_ffHawbDate'));
+        formData.append('FfcarrierName', $('#f_ffCarrierName')?.value || '');
+        formData.append('Ffcommodity', $('#f_ffCommodity')?.value || '');
+        formData.append('FfdepartureDate', getFormDate('f_ffDepartureDate'));
+        formData.append('FfarrivalDate', getFormDate('f_ffArrivalDate'));
+        formData.append('Ffetd', getFormDate('f_ffEtd') || $('#f_ffEtd')?.value || '');
 
         const token = getAntiForgeryToken();
         try {
@@ -2057,7 +3251,8 @@
             return;
         }
 
-        if (!confirm(`Delete ${checked.length} document(s)?`)) return;
+        const ok = await showModalConfirm(`Are you sure you want to delete ${checked.length} document(s)?`, 'Delete Documents', 'Yes, Delete', true);
+        if (!ok) return;
 
         const token = getAntiForgeryToken();
         try {

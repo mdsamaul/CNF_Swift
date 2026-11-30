@@ -202,4 +202,56 @@ public partial class SepDocumentation
     public string FreightForwarderPhoneNo { get; set; }
 
     public string BranchCode { get; set; }
+
+    public string FfshipperCode { get; set; }
+
+    public string FfconsigneeCodeImporter { get; set; }
+
+    public string FfconsigneeCodeExporter { get; set; }
+
+    public string FfnotifyPartyCode { get; set; }
+
+    public string FffrieightTermsCode { get; set; }
+
+    public string Ffpolcode { get; set; }
+
+    public string Ffpodcode { get; set; }
+
+    public string FfgrossWeight { get; set; }
+
+    public string FfgrossWeightUnit { get; set; }
+
+    public string Ffcbm { get; set; }
+
+    public string Ffmawb { get; set; }
+
+    public string Ffhawb { get; set; }
+
+    public DateTime? Ffhawbdate { get; set; }
+
+    public DateTime? FfdepartureDate { get; set; }
+
+    public DateTime? FfarrivalDate { get; set; }
+
+    public string Ffcommodity { get; set; }
+
+    public string FfcarrierName { get; set; }
+
+    public string Ffetd { get; set; }
+
+    public string FfpodeliverCode { get; set; }
+
+    public string IsTransportExpenses { get; set; }
+
+    public string Cv { get; set; }
+
+    public string VatcurrentAccount { get; set; }
+
+    public string VatcurrentAccountOnCf { get; set; }
+
+    public string ExpenseTypeIdTransport { get; set; }
+
+    public string ShipmentModelId { get; set; }
+
+    public string ContainerLoadingTypeId { get; set; }
 }
