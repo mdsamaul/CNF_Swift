@@ -81,6 +81,7 @@ using GCTL.Service.RequisitionSummaryReport;
 using GCTL.Service.SepDocumentation;
 using GCTL.Service.Services;
 using GCTL.Service.ShipmentMode;
+using GCTL.Service.ShipmentModel;
 using GCTL.Service.ShipmentModeLedgerSetup;
 using GCTL.Service.SupplierCategory;
 using GCTL.Service.SupplierInformation;
@@ -221,6 +222,7 @@ namespace GCTL.Framework.Extensions
             services.AddScoped<ICountryService, CountryService>();
             services.AddScoped<IHRMCompanyWeekEndService, HRMCompanyWeekEndService>();
             services.AddScoped<IPortTypeService, PortTypeService>();
+            services.AddScoped<IShipmentModelService, ShipmentModelService>();
             //services.AddScoped<IVendorPrefixService, VendorPrefixService>();
             services.AddScoped<IPortNameService, PortNameService>();
             services.AddScoped<ITransportInformationService, TransportInformationService>();

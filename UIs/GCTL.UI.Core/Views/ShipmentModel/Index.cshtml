@@ -1,0 +1,119 @@
+@model GCTL.UI.Core.ViewModels.ShipmentModel.ShipmentModelPageViewModel
+
+@{
+    Model.PageTitle = ViewBag.Title;
+    ViewBag.Title = "Shipment Model";
+    Model.Breadcrumb = "Shipment Model";
+}
+
+<style>
+    /* Side-by-side flex layout for all screens:
+       - Left: Setup Form (50% width)
+       - Right: Table Grid (50% width)
+       - Form Inputs: 2 per row (50% each inside form card)
+    */
+    .sm-layout-form-col {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+
+    .sm-layout-grid-col {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+
+    .sm-field-col {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+
+    .sm-toolbar-col {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+
+    .dataTables_filter {
+        margin-right: 0px;
+    }
+</style>
+
+<!-- Content Header (Page header) -->
+<partial name="_PageHeader" model="Model" />
+
+<section class="content consistent-look">
+    <div class="">
+        <div class="row g-2">
+
+            <!-- Left Setup Form Column (50% side-by-side) -->
+            <div class="col-12 col-md-6 sm-layout-form-col">
+                <div class="card rounded shadow-sm">
+                    <div class="card-header p-0">
+                        @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+                        {
+                            Title = "Shipment Model",
+                            SaveBtnClass = "js-ShipmentModel-save",
+                            DeleteBtnClass = "js-ShipmentModel-delete-confirm",
+                            ClearBtnClass = "js-ShipmentModel-clear",
+                            ShowSave = true,
+                            ShowDelete = true,
+                            ShowClear = true,
+                            ShowPrint = true,
+                            ShowFavorite = true
+                        })
+                    </div>
+                    <div class="card-body px-2">
+                        <form asp-action="Setup" method="post" id="ShipmentModel-form" asp-controller="ShipmentModel">
+                            <div class="js-ShipmentModel-form-container">
+                                <partial name="_Setup" model="Model.Setup" />
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Table Grid Column (50% side-by-side) -->
+            <div class="col-12 col-md-6 sm-layout-grid-col">
+                <div class="js-ShipmentModel-grid-container">
+                    @await Html.PartialAsync("_CustomGrid", new GCTL.UI.Core.ViewModels.GridModel
+                    {
+                        GridId = "ShipmentModel-grid",
+                        AjaxUrl = "/ShipmentModel/GetTableData",
+                        AjaxMethod = "GET",
+                        ServerSide = false,
+                        ShowCheckbox = true,
+                        CheckColumnData = "shipmentModelId",
+                        CheckAllId = "ShipmentModel-check-all",
+                        DefaultSortColumn = "shipmentModelId",
+                        DefaultSortDirection = "desc",
+                        Columns = new()
+                        {
+                            new() { Data = "shipmentModelId", Header = "ID", Width = "10%", IsEditLink = true, EditSelectorClass = "js-ShipmentModel-edit", IdField = "shipmentModelId" },
+                            new() { Data = "shipmentModelName", Header = "Shipment Model", Width = "90%", Align = "center"}
+                        }
+                    })
+                </div>
+            </div>
+
+        </div>
+
+        <partial name="_BottomNavigation" />
+    </div>
+</section>
+
+<partial name="DeleteModal" />
+
+@section Scripts {
+    <script src="~/js/app.input.validation.js" defer asp-append-version="true"></script>
+    <script src="~/js/pages/shipmentModel.js" defer asp-append-version="true"></script>
+    <script type="text/javascript">
+        (function waitForJQuery() {
+            if (window.jQuery && typeof $.shipmentModel === "function") {
+                var options = { baseUrl: '@Url.Action("", "ShipmentModel")' };
+                options.load = () => { };
+                $.shipmentModel(options);
+            } else {
+                setTimeout(waitForJQuery, 30);
+            }
+        })();
+    </script>
+}
