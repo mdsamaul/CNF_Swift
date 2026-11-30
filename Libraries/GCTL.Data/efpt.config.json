@@ -227,6 +227,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[CF_ShipmentModel]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[CF_ShipmentStatus]",
          "ObjectType": 0
       },

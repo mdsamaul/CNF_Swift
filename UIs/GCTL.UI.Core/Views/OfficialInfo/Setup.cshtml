@@ -1,4 +1,4 @@
-﻿@model GCTL.Core.ViewModels.HrmEmployeeOfficialInfo.HrmEmployeeOfficialInfoSetupViewModel
+@model GCTL.Core.ViewModels.HrmEmployeeOfficialInfo.HrmEmployeeOfficialInfoSetupViewModel
 @using GCTL.UI.Core.ViewModels
 
 @{
@@ -686,37 +686,27 @@
                                 }
 
                                 <div class="form-group row mt-2">
-                                    <div class="col-12 d-flex">
+                                    <div class="col-12 d-flex justify-content-between align-items-center">
                                        <div class="col-6">
                                             <a href='@Url.Action("Index")' class="btn btn-default btn-common btn-circle">
                                                 <i class="fas fa-arrow-alt-circle-left">&nbsp;</i>Back To List
                                             </a>
                                        </div>
-                                      
 
-                                        @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
-                                        {
-                                            Title = "",
-                                            SaveBtnClass = "js-officialInfo-save",
-                                            ShowClear = false,
-                                            ShowDelete = false,
-                                            ShowFavorite = false,
-                                            ShowPrint = false,
-                                            IsPlain = true,
-                                            ReserveActionSlot = true,
-                                            Style="border-bottom:0px !important;"
-                                        })
-                                        @* <button type="button" class="btn btn-default btn-common js-officialInfo-save btn-circle float-right">
-                                            <i class="fas fa-save"></i>
-                                            @if (ViewBag.IsEditMode != null && (bool)ViewBag.IsEditMode)
+                                        <div class="col-6 d-flex justify-content-end">
+                                            @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
                                             {
-                                                <text>Update</text>
-                                            }
-                                            else
-                                            {
-                                                <text>Save</text>
-                                            }
-                                        </button> *@
+                                                Title = "",
+                                                SaveBtnClass = "js-officialInfo-save",
+                                                ShowClear = false,
+                                                ShowDelete = false,
+                                                ShowFavorite = false,
+                                                ShowPrint = false,
+                                                IsPlain = true,
+                                                ReserveActionSlot = true,
+                                                Style="border-bottom:0px !important;"
+                                            })
+                                        </div>
                                     </div>
                                 </div>
 

@@ -115,6 +115,8 @@ public partial class GCTL_ERP_DBContext : DbContext
 
     public virtual DbSet<CfPaymentReceiveEntry> CfPaymentReceiveEntries { get; set; }
 
+    public virtual DbSet<CfShipmentModel> CfShipmentModels { get; set; }
+
     public virtual DbSet<CfShipmentStatus> CfShipmentStatuses { get; set; }
 
     public virtual DbSet<CfTransportServiceLedgerSetup> CfTransportServiceLedgerSetups { get; set; }
@@ -332,8 +334,6 @@ public partial class GCTL_ERP_DBContext : DbContext
         modelBuilder.Entity<AccCashFlowType>(entity =>
         {
             entity.HasKey(e => e.AutoId);
-
-            entity.ToTable("Acc_CashFlowType");
 
             entity.ToTable("Acc_CashFlowType");
 
@@ -759,6 +759,8 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ApprovedBy).HasMaxLength(50);
             entity.Property(e => e.ApprovedDate).HasColumnType("datetime");
             entity.Property(e => e.BranchCode).HasMaxLength(50);
+            entity.Property(e => e.CheckedBy).HasMaxLength(50);
+            entity.Property(e => e.CheckedDate).HasColumnType("datetime");
             entity.Property(e => e.CompanyCode).HasMaxLength(50);
             entity.Property(e => e.CostCenterCodeNo)
                 .IsRequired()
@@ -1578,6 +1580,10 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.Terms).HasMaxLength(200);
             entity.Property(e => e.VatCurrAccCf).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.VatCurrAccTransport).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.VatOnCnfAdjust).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.VatOnTransportAdjust).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.VatcurrentAccount).HasColumnName("VATCurrentAccount");
+            entity.Property(e => e.VatcurrentAccountOnCf).HasColumnName("VATCurrentAccountOnCF");
             entity.Property(e => e.WunitTypeId)
                 .HasMaxLength(50)
                 .HasColumnName("WUnitTypeID");
@@ -1922,9 +1928,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.EntryType)
                 .HasMaxLength(50)
                 .IsUnicode(false);
-            entity.Property(e => e.ExpenseHead)
-                .HasMaxLength(50)
-                .IsUnicode(false);
+            entity.Property(e => e.ExpenseHead).HasMaxLength(250);
             entity.Property(e => e.ExpenseHeadId)
                 .IsRequired()
                 .HasMaxLength(50)
@@ -1965,9 +1969,15 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ExpenseTypeId)
                 .HasMaxLength(50)
                 .HasColumnName("ExpenseTypeID");
-            entity.Property(e => e.AdvanceLedgerCode).HasMaxLength(50);
-            entity.Property(e => e.ExpenseLedgerCodeNo).HasMaxLength(50);
+            entity.Property(e => e.AdvanceLedgerCode).HasMaxLength(200);
+            entity.Property(e => e.ExpenseLedgerCodeNo).HasMaxLength(200);
             entity.Property(e => e.ExpenseType).HasMaxLength(100);
+            entity.Property(e => e.IsActive)
+                .HasMaxLength(200)
+                .HasColumnName("isActive");
+            entity.Property(e => e.IsTransportExpense)
+                .HasMaxLength(200)
+                .HasColumnName("isTransportExpense");
             entity.Property(e => e.Ldate)
                 .HasColumnType("datetime")
                 .HasColumnName("LDate");
@@ -1981,7 +1991,7 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("LUser");
             entity.Property(e => e.ModifyDate).HasColumnType("datetime");
-            entity.Property(e => e.RevenueLedgerCodeNo).HasMaxLength(50);
+            entity.Property(e => e.RevenueLedgerCodeNo).HasMaxLength(200);
             entity.Property(e => e.ShortName).HasMaxLength(50);
             entity.Property(e => e.Tc)
                 .ValueGeneratedOnAdd()
@@ -2156,8 +2166,6 @@ public partial class GCTL_ERP_DBContext : DbContext
 
             entity.HasIndex(e => e.JobNo, "IX_OpFundReq_JobNo");
 
-            entity.HasIndex(e => new { e.JobNo, e.ExpenseHeadId, e.ServiceTypeId }, "UC_CF_OperationalFundRequisitionDetails").IsUnique();
-
             entity.Property(e => e.Tc)
                 .ValueGeneratedOnAdd()
                 .HasColumnType("numeric(18, 0)")
@@ -2166,7 +2174,11 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.AdjustApprovalAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.AdjustDetailsBankAccount).HasMaxLength(50);
             entity.Property(e => e.AdjustDetailsCashBank).HasMaxLength(50);
+            entity.Property(e => e.AdjustForwardAmount).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.AdjustPaidAs).HasMaxLength(50);
+            entity.Property(e => e.AdjustPaidTo).HasMaxLength(50);
             entity.Property(e => e.AdjustUser).HasMaxLength(50);
+            entity.Property(e => e.AdvanceEmployeeId).HasMaxLength(50);
             entity.Property(e => e.BillAdjustAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.CompanyCode)
                 .IsRequired()
@@ -2175,6 +2187,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.DetailsCashBank).HasMaxLength(50);
             entity.Property(e => e.DifferentAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.DifferentAmount2).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.DueVendorId).HasMaxLength(50);
             entity.Property(e => e.EmployeeId)
                 .IsRequired()
                 .HasMaxLength(50)
@@ -2183,6 +2196,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ExpenseHeadId)
                 .HasMaxLength(50)
                 .HasColumnName("ExpenseHeadID");
+            entity.Property(e => e.ForwardAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.JobNo).HasMaxLength(50);
             entity.Property(e => e.Ldate)
                 .HasColumnType("datetime")
@@ -2205,6 +2219,8 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasColumnName("OFRNo");
+            entity.Property(e => e.PaidAs).HasMaxLength(50);
+            entity.Property(e => e.PaidTo).HasMaxLength(50);
             entity.Property(e => e.ServiceTypeId)
                 .HasMaxLength(50)
                 .HasColumnName("ServiceTypeID");
@@ -2276,12 +2292,13 @@ public partial class GCTL_ERP_DBContext : DbContext
 
             entity.HasIndex(e => e.Ofrdate, "IX_CF_OFREntry_OFRDate_Report").HasFillFactor(95);
 
-            entity.HasIndex(e => e.JobNo, "UQ__CF_Opera__056568B0B53DCD8B").IsUnique();
-
             entity.Property(e => e.Tc)
                 .ValueGeneratedOnAdd()
                 .HasColumnType("numeric(18, 0)")
                 .HasColumnName("TC");
+            entity.Property(e => e.AccountantId)
+                .HasMaxLength(100)
+                .HasColumnName("AccountantID");
             entity.Property(e => e.ApprovedDate).HasColumnType("datetime");
             entity.Property(e => e.ApprovedModifyDate).HasColumnType("datetime");
             entity.Property(e => e.ApprovedUser).HasMaxLength(50);
@@ -2291,11 +2308,21 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.BillAdjustApprovalUser).HasMaxLength(50);
             entity.Property(e => e.BillAdjustApproveDate).HasColumnType("datetime");
             entity.Property(e => e.BillAdjustApproveModifyDate).HasColumnType("datetime");
+            entity.Property(e => e.BillAdjustDate).HasColumnType("datetime");
+            entity.Property(e => e.BillAdjustUser).HasMaxLength(50);
             entity.Property(e => e.CashBank).HasMaxLength(50);
             entity.Property(e => e.CashBank2).HasMaxLength(50);
+            entity.Property(e => e.CheckForwardApprovalBy).HasMaxLength(50);
+            entity.Property(e => e.CheckForwardApprovalDateTime).HasColumnType("datetime");
+            entity.Property(e => e.CheckForwardApprovalStatus).HasMaxLength(50);
+            entity.Property(e => e.CheckForwardIsReviewed).HasMaxLength(50);
+            entity.Property(e => e.CheckForwardRemarks).HasMaxLength(50);
             entity.Property(e => e.CompanyCode)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.CustomerId).HasMaxLength(100);
+            entity.Property(e => e.DeliveryDate).HasColumnType("datetime");
+            entity.Property(e => e.DisburseEmployeeId).HasMaxLength(50);
             entity.Property(e => e.DutyByChallanCharge).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.EmployeeId)
                 .IsRequired()
@@ -2304,7 +2331,17 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ExpenseTypeId)
                 .HasMaxLength(50)
                 .HasColumnName("ExpenseTypeID");
+            entity.Property(e => e.FinalApprovalIsReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsAdjustCheckForwareReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsAdjustFinalReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsBillAdjustReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsReviewed).HasMaxLength(50);
+            entity.Property(e => e.IsVoucherCheckReviewd).HasMaxLength(50);
+            entity.Property(e => e.IsVoucherCheckReviewdFromAdjust).HasMaxLength(50);
             entity.Property(e => e.JobNo).HasMaxLength(50);
+            entity.Property(e => e.LabTestBrtccharge)
+                .HasColumnType("decimal(18, 2)")
+                .HasColumnName("LabTestBRTCCharge");
             entity.Property(e => e.Ldate)
                 .HasColumnType("datetime")
                 .HasColumnName("LDate");
@@ -2318,16 +2355,88 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("LUser");
             entity.Property(e => e.ModifyDate).HasColumnType("datetime");
+            entity.Property(e => e.Noccharges)
+                .HasColumnType("decimal(18, 2)")
+                .HasColumnName("NOCCharges");
+            entity.Property(e => e.OffDockDeliveryCharge).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OffDockKeepDownCharge).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OfradjustCheckForwareApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustCheckForwareApprovalStatus");
+            entity.Property(e => e.OfradjustCheckForwareBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustCheckForwareBy");
+            entity.Property(e => e.OfradjustCheckForwareDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRAdjustCheckForwareDateTime");
+            entity.Property(e => e.OfradjustCheckForwareRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustCheckForwareRemarks");
+            entity.Property(e => e.OfradjustDisburseAccountApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustDisburseAccountApprovalStatus");
+            entity.Property(e => e.OfradjustDisburseAccountBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustDisburseAccountBy");
+            entity.Property(e => e.OfradjustDisburseAccountDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRAdjustDisburseAccountDateTime");
+            entity.Property(e => e.OfradjustDisburseAccountRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustDisburseAccountRemarks");
+            entity.Property(e => e.OfradjustFinalApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustFinalApprovalStatus");
+            entity.Property(e => e.OfradjustFinalBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustFinalBy");
+            entity.Property(e => e.OfradjustFinalDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRAdjustFinalDateTime");
+            entity.Property(e => e.OfradjustFinalRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRAdjustFinalRemarks");
             entity.Property(e => e.Ofrdate)
                 .HasColumnType("datetime")
                 .HasColumnName("OFRDate");
+            entity.Property(e => e.OfrdisbursApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRDisbursApprovalStatus");
+            entity.Property(e => e.OfrdisbursBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRDisbursBy");
+            entity.Property(e => e.OfrdisbursDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRDisbursDateTime");
+            entity.Property(e => e.OfrdisbursRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRDisbursRemarks");
+            entity.Property(e => e.OfrfinalApprovalBy)
+                .HasMaxLength(50)
+                .HasColumnName("OFRFinalApprovalBy");
+            entity.Property(e => e.OfrfinalApprovalDateTime)
+                .HasColumnType("datetime")
+                .HasColumnName("OFRFinalApprovalDateTime");
+            entity.Property(e => e.OfrfinalApprovalRemarks)
+                .HasMaxLength(50)
+                .HasColumnName("OFRFinalApprovalRemarks");
+            entity.Property(e => e.OfrfinalApprovalStatus)
+                .HasMaxLength(50)
+                .HasColumnName("OFRFinalApprovalStatus");
             entity.Property(e => e.Ofrno)
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasColumnName("OFRNo");
+            entity.Property(e => e.OtherReceiptsCharge).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PortCharge).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.PortDemurrage).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PrifixId).HasMaxLength(50);
+            entity.Property(e => e.ServiceTypeId)
+                .HasMaxLength(50)
+                .HasColumnName("ServiceTypeID");
             entity.Property(e => e.ShippingCharge).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.ShippingLineDemurrage).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.TransportCost).HasColumnType("decimal(18, 2)");
         });
 
         modelBuilder.Entity<CfPaymentReceiveEntry>(entity =>
@@ -2379,6 +2488,40 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ReceiveDate).HasColumnType("datetime");
             entity.Property(e => e.ReceivedAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Remarks).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<CfShipmentModel>(entity =>
+        {
+            entity.HasKey(e => e.AutoId).HasName("PK__CF_Shipm__385EFE48EAE3110A");
+
+            entity.ToTable("CF_ShipmentModel");
+
+            entity.Property(e => e.AutoId)
+                .ValueGeneratedOnAdd()
+                .HasColumnType("numeric(18, 0)")
+                .HasColumnName("autoId");
+            entity.Property(e => e.CompanyCode)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(e => e.EmployeeId).HasMaxLength(50);
+            entity.Property(e => e.Ldate)
+                .HasColumnType("smalldatetime")
+                .HasColumnName("LDate");
+            entity.Property(e => e.Lip)
+                .HasMaxLength(50)
+                .HasColumnName("LIP");
+            entity.Property(e => e.Lmac)
+                .HasMaxLength(50)
+                .HasColumnName("LMAC");
+            entity.Property(e => e.Luser)
+                .HasMaxLength(50)
+                .HasColumnName("LUser");
+            entity.Property(e => e.ShipmentModelId)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.ShipmentModelName)
+                .IsRequired()
+                .HasMaxLength(50);
         });
 
         modelBuilder.Entity<CfShipmentStatus>(entity =>
@@ -6406,6 +6549,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.CommOnInvoiceValue).HasColumnType("decimal(18, 5)");
             entity.Property(e => e.CompanyCode).HasMaxLength(50);
             entity.Property(e => e.ConsoleNo).HasMaxLength(50);
+            entity.Property(e => e.ContainerLoadingTypeId).HasMaxLength(50);
             entity.Property(e => e.CurrencyId).HasMaxLength(50);
             entity.Property(e => e.CustomerId)
                 .HasMaxLength(50)
@@ -6413,6 +6557,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.CustomerIdImporter)
                 .HasMaxLength(50)
                 .HasColumnName("CustomerID_Importer");
+            entity.Property(e => e.Cv).HasColumnName("CV");
             entity.Property(e => e.Date).HasColumnType("datetime");
             entity.Property(e => e.DateOfClearence).HasColumnType("datetime");
             entity.Property(e => e.DeliveryLocationCode).HasMaxLength(50);
@@ -6447,9 +6592,51 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.ExpenseTypeId)
                 .HasMaxLength(50)
                 .HasColumnName("ExpenseTypeID");
+            entity.Property(e => e.ExpenseTypeIdTransport).HasMaxLength(50);
             entity.Property(e => e.ExporterId)
                 .HasMaxLength(50)
                 .HasColumnName("ExporterID");
+            entity.Property(e => e.FfarrivalDate)
+                .HasColumnType("datetime")
+                .HasColumnName("FFArrivalDate");
+            entity.Property(e => e.FfcarrierName).HasColumnName("FFCarrierName");
+            entity.Property(e => e.Ffcbm).HasColumnName("FFCBM");
+            entity.Property(e => e.Ffcommodity).HasColumnName("FFCommodity");
+            entity.Property(e => e.FfconsigneeCodeExporter)
+                .HasMaxLength(50)
+                .HasColumnName("FFConsigneeCodeExporter");
+            entity.Property(e => e.FfconsigneeCodeImporter)
+                .HasMaxLength(50)
+                .HasColumnName("FFConsigneeCodeImporter");
+            entity.Property(e => e.FfdepartureDate)
+                .HasColumnType("datetime")
+                .HasColumnName("FFDepartureDate");
+            entity.Property(e => e.Ffetd).HasColumnName("FFETD");
+            entity.Property(e => e.FffrieightTermsCode).HasColumnName("FFFrieightTermsCode");
+            entity.Property(e => e.FfgrossWeight)
+                .HasMaxLength(50)
+                .HasColumnName("FFGrossWeight");
+            entity.Property(e => e.FfgrossWeightUnit)
+                .HasMaxLength(50)
+                .HasColumnName("FFGrossWeightUnit");
+            entity.Property(e => e.Ffhawb).HasColumnName("FFHAWB");
+            entity.Property(e => e.Ffhawbdate)
+                .HasColumnType("datetime")
+                .HasColumnName("FFHAWBDate");
+            entity.Property(e => e.Ffmawb).HasColumnName("FFMAWB");
+            entity.Property(e => e.FfnotifyPartyCode)
+                .HasMaxLength(50)
+                .HasColumnName("FFNotifyPartyCode");
+            entity.Property(e => e.Ffpodcode)
+                .HasMaxLength(50)
+                .HasColumnName("FFPODCode");
+            entity.Property(e => e.FfpodeliverCode).HasColumnName("FFPODeliverCode");
+            entity.Property(e => e.Ffpolcode)
+                .HasMaxLength(50)
+                .HasColumnName("FFPOLCode");
+            entity.Property(e => e.FfshipperCode)
+                .HasMaxLength(50)
+                .HasColumnName("FFShipperCode");
             entity.Property(e => e.FinalIgmRecDate).HasColumnType("datetime");
             entity.Property(e => e.FreightCharge).HasMaxLength(50);
             entity.Property(e => e.FreightForwarderPhoneNo).HasMaxLength(100);
@@ -6457,7 +6644,7 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasMaxLength(100)
                 .HasColumnName("FWDR_ShippingAgent");
             entity.Property(e => e.Hawb)
-                .HasMaxLength(100)
+                .HasMaxLength(300)
                 .HasColumnName("HAWB");
             entity.Property(e => e.ImporterId)
                 .HasMaxLength(50)
@@ -6475,6 +6662,7 @@ public partial class GCTL_ERP_DBContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("IPNo");
             entity.Property(e => e.IsCustomJobNo).HasMaxLength(50);
+            entity.Property(e => e.IsTransportExpenses).HasMaxLength(50);
             entity.Property(e => e.JobNo).HasMaxLength(50);
             entity.Property(e => e.Lcano).HasColumnName("LCANo");
             entity.Property(e => e.Lcdate)
@@ -6527,6 +6715,7 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.Shiparriveddate)
                 .HasColumnType("datetime")
                 .HasColumnName("SHIPARRIVEDDATE");
+            entity.Property(e => e.ShipmentModelId).HasMaxLength(50);
             entity.Property(e => e.SupplierId).HasMaxLength(150);
             entity.Property(e => e.Term).HasMaxLength(100);
             entity.Property(e => e.TransportCost).HasColumnType("decimal(18, 2)");
@@ -6536,6 +6725,8 @@ public partial class GCTL_ERP_DBContext : DbContext
             entity.Property(e => e.UndertakingNo).HasMaxLength(50);
             entity.Property(e => e.Unit1).HasMaxLength(20);
             entity.Property(e => e.Unit2).HasMaxLength(20);
+            entity.Property(e => e.VatcurrentAccount).HasColumnName("VATCurrentAccount");
+            entity.Property(e => e.VatcurrentAccountOnCf).HasColumnName("VATCurrentAccountOnCF");
             entity.Property(e => e.Vehicle).HasMaxLength(100);
             entity.Property(e => e.VehicleId)
                 .HasMaxLength(50)
