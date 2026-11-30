@@ -635,6 +635,40 @@ namespace GCTL.Service.GPAnalysisReport
             return pct == 0 ? "0" : $"{pct:F2}%";
         }
 
+        private async Task<(string CompanyName, string CompanyAddress)> GetCompanyInfoAsync(string? branchCode = null)
+        {
+            try
+            {
+                using var conn = new SqlConnection(_connectionString);
+                var comp = await conn.QueryFirstOrDefaultAsync<dynamic>(
+                    "SELECT TOP 1 CompanyName, Address1, Address2, City, Country FROM Core_Company");
+
+                string compName = comp?.CompanyName ?? "Swift Logistic Services Ltd";
+                string addr = string.Join(", ", new[] { (string?)comp?.Address1, (string?)comp?.Address2, (string?)comp?.City, (string?)comp?.Country }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+                if (!string.IsNullOrWhiteSpace(branchCode) && !branchCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+                {
+                    var branch = await conn.QueryFirstOrDefaultAsync<dynamic>(
+                        "SELECT BranchName, Address FROM Core_Branch WHERE BranchCode = @BranchCode", new { BranchCode = branchCode });
+                    if (branch != null && !string.IsNullOrWhiteSpace((string?)branch.Address))
+                    {
+                        addr = (string)branch.Address;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(addr))
+                {
+                    addr = "21, Hazaribagh, Dhaka-1209";
+                }
+
+                return (compName, addr);
+            }
+            catch
+            {
+                return ("Swift Logistic Services Ltd", "21, Hazaribagh, Dhaka-1209");
+            }
+        }
+
         public async Task<byte[]> GeneratePdfReportAsync(GPAnalysisReportFilter filter)
         {
             QuestPDF.Settings.License = LicenseType.Community;
@@ -649,6 +683,7 @@ namespace GCTL.Service.GPAnalysisReport
                 ? $"{filter.FromDate} - {filter.ToDate}" : "All Dates";
 
             var logoBytes = GetLogoBytes();
+            var (companyName, companyAddress) = await GetCompanyInfoAsync(filter.BranchCode);
 
             var doc = Document.Create(container =>
             {
@@ -670,8 +705,8 @@ namespace GCTL.Service.GPAnalysisReport
                             // Center: company name / address / report title / date
                             row.RelativeItem().Column(c =>
                             {
-                                c.Item().AlignCenter().Text("Swift Logistic Services Ltd").FontSize(13).Bold();
-                                c.Item().AlignCenter().Text("21, Hazaribagh, Dhaka-1209").FontSize(8.5f).FontColor(Colors.Grey.Darken2);
+                                c.Item().AlignCenter().Text(companyName).FontSize(13).Bold();
+                                c.Item().AlignCenter().Text(companyAddress).FontSize(8.5f).FontColor(Colors.Grey.Darken2);
                                 c.Item().AlignCenter().Text("GP Analysis Report").FontSize(10.5f).Bold().Underline();
                                 c.Item().AlignCenter().PaddingTop(3f).Text($"Date : {dateRangeStr}").FontSize(8f).SemiBold();
                             });
@@ -699,12 +734,12 @@ namespace GCTL.Service.GPAnalysisReport
                             {
                                 table.ColumnsDefinition(cols =>
                                 {
-                                    cols.RelativeColumn(0.6f); // 1. SN.
+                                    cols.RelativeColumn(0.8f); // 1. SN.
                                     cols.RelativeColumn(1.5f); // 2. Billing Date
-                                    cols.RelativeColumn(2.8f); // 3. Bill No
-                                    cols.RelativeColumn(1.8f); // 4. Total Bill
+                                    cols.RelativeColumn(2.2f); // 3. Bill No
+                                    cols.RelativeColumn(1.7f); // 4. Total Bill
                                     cols.RelativeColumn(1.6f); // 5. Comm.
-                                    cols.RelativeColumn(1.7f); // 6. Others
+                                    cols.RelativeColumn(1.5f); // 6. Others
                                     cols.RelativeColumn(1.7f); // 7. TOT (C&F)
                                     cols.RelativeColumn(1.4f); // 8. Transport
                                     cols.RelativeColumn(1.7f); // 9. TOT Bill
@@ -718,9 +753,9 @@ namespace GCTL.Service.GPAnalysisReport
                                     cols.RelativeColumn(1.6f); // 17. C & F
                                     cols.RelativeColumn(1.5f); // 18. TRANS
                                     cols.RelativeColumn(1.6f); // 19. TOT
-                                    cols.RelativeColumn(1.1f); // 20. C & F %
+                                    cols.RelativeColumn(1.5f); // 20. C & F %
                                     cols.RelativeColumn(1.0f); // 21. TRANS %
-                                    cols.RelativeColumn(1.0f); // 22. G. GP %
+                                    cols.RelativeColumn(1.5f); // 22. G. GP %
                                 });
 
                                 table.Header(header =>
@@ -865,30 +900,30 @@ namespace GCTL.Service.GPAnalysisReport
                             {
                                 table.ColumnsDefinition(cols =>
                                 {
-                                    cols.RelativeColumn(0.6f);
-                                    cols.RelativeColumn(1.5f);
-                                    cols.RelativeColumn(2.8f);
-                                    cols.RelativeColumn(1.8f);
-                                    cols.RelativeColumn(1.6f);
-                                    cols.RelativeColumn(1.7f);
-                                    cols.RelativeColumn(1.7f);
-                                    cols.RelativeColumn(1.4f);
-                                    cols.RelativeColumn(1.7f);
-                                    cols.RelativeColumn(1.7f);
-                                    cols.RelativeColumn(1.6f);
-                                    cols.RelativeColumn(1.7f);
-                                    cols.RelativeColumn(1.2f);
-                                    cols.RelativeColumn(1.4f);
-                                    cols.RelativeColumn(1.4f);
-                                    cols.RelativeColumn(1.7f);
-                                    cols.RelativeColumn(1.6f);
-                                    cols.RelativeColumn(1.5f);
-                                    cols.RelativeColumn(1.6f);
-                                    cols.RelativeColumn(1.1f);
-                                    cols.RelativeColumn(1.0f);
-                                    cols.RelativeColumn(1.0f);
+                                    cols.RelativeColumn(0.8f); // 1. SN.
+                                    cols.RelativeColumn(1.5f); // 2. Billing Date
+                                    cols.RelativeColumn(2.2f); // 3. Bill No
+                                    cols.RelativeColumn(1.7f); // 4. Total Bill
+                                    cols.RelativeColumn(1.6f); // 5. Comm.
+                                    cols.RelativeColumn(1.5f); // 6. Others
+                                    cols.RelativeColumn(1.7f); // 7. TOT (C&F)
+                                    cols.RelativeColumn(1.4f); // 8. Transport
+                                    cols.RelativeColumn(1.7f); // 9. TOT Bill
+                                    cols.RelativeColumn(1.7f); // 10. Rece
+                                    cols.RelativeColumn(1.6f); // 11. NON Rece
+                                    cols.RelativeColumn(1.7f); // 12. TOT Cost
+                                    cols.RelativeColumn(1.2f); // 13. Swift
+                                    cols.RelativeColumn(1.4f); // 14. Hair
+                                    cols.RelativeColumn(1.4f); // 15. TOT
+                                    cols.RelativeColumn(1.7f); // 16. TOT Cost
+                                    cols.RelativeColumn(1.6f); // 17. C & F
+                                    cols.RelativeColumn(1.5f); // 18. TRANS
+                                    cols.RelativeColumn(1.6f); // 19. TOT
+                                    cols.RelativeColumn(1.5f); // 20. C & F %
+                                    cols.RelativeColumn(1.0f); // 21. TRANS %
+                                    cols.RelativeColumn(1.5f); // 22. G. GP %
                                 });
-
+                                
                                 table.Cell().ColumnSpan(3).Element(GrandTotalCell).AlignRight().Text("Grand Total:").Bold();
                                 table.Cell().Element(GrandTotalCell).AlignRight().Text(FormatPdfAmt(gTotalBill)).Bold();
                                 table.Cell().Element(GrandTotalCell).AlignRight().Text(FormatPdfAmt(gComm)).Bold();
@@ -978,16 +1013,18 @@ namespace GCTL.Service.GPAnalysisReport
             string dateRangeStr = !string.IsNullOrWhiteSpace(filter.FromDate) && !string.IsNullOrWhiteSpace(filter.ToDate)
                 ? $"{filter.FromDate} - {filter.ToDate}" : "All Dates";
 
+            var (companyName, companyAddress) = await GetCompanyInfoAsync(filter.BranchCode);
+
             using var workbook = new XLWorkbook();
             var ws = workbook.Worksheets.Add("GP Analysis Report");
 
             // Page title block
-            ws.Cell(1, 1).Value = "Swift Logistic Services Ltd";
+            ws.Cell(1, 1).Value = companyName;
             ws.Range(1, 1, 1, 22).Merge().Style.Font.Bold = true;
             ws.Range(1, 1, 1, 22).Style.Font.FontSize = 14;
             ws.Range(1, 1, 1, 22).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
-            ws.Cell(2, 1).Value = "21, Hazaribagh, Dhaka-1209";
+            ws.Cell(2, 1).Value = companyAddress;
             ws.Range(2, 1, 2, 22).Merge().Style.Font.FontSize = 10;
             ws.Range(2, 1, 2, 22).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
@@ -1313,11 +1350,12 @@ namespace GCTL.Service.GPAnalysisReport
         {
             filter ??= new GPAnalysisReportFilter();
             var data = await ExecuteStoredProcedureAsync(filter);
+            var (companyName, companyAddress) = await GetCompanyInfoAsync(filter.BranchCode);
 
             using var memoryStream = new MemoryStream();
             using (var writer = new StreamWriter(memoryStream, new System.Text.UTF8Encoding(true)))
             {
-                await WriteGpAnalysisCsvAsync(writer, data, filter);
+                await WriteGpAnalysisCsvAsync(writer, data, filter, companyName, companyAddress);
                 await writer.FlushAsync();
             }
             return memoryStream.ToArray();
@@ -1389,7 +1427,7 @@ namespace GCTL.Service.GPAnalysisReport
 
         private static string FormatAmt(decimal value) => value == 0 ? "0" : value.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
-        private static async Task WriteGpAnalysisCsvAsync(StreamWriter writer, List<GPAnalysisReportDTO> data, GPAnalysisReportFilter filter)
+        private static async Task WriteGpAnalysisCsvAsync(StreamWriter writer, List<GPAnalysisReportDTO> data, GPAnalysisReportFilter filter, string companyName, string companyAddress)
         {
             var headers = new[]
             {
@@ -1610,7 +1648,11 @@ namespace GCTL.Service.GPAnalysisReport
             int totalTableWidth = colWidths.Sum() + (totalCols - 1);
 
             // Centered Company & Report Headers (same as JobStatusReport)
-            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("Swift Logistic Services Ltd", totalCols, totalTableWidth));
+            await writer.WriteLineAsync(BuildCenteredCsvHeaderRow(companyName, totalCols, totalTableWidth));
+            if (!string.IsNullOrWhiteSpace(companyAddress))
+            {
+                await writer.WriteLineAsync(BuildCenteredCsvHeaderRow(companyAddress, totalCols, totalTableWidth));
+            }
             await writer.WriteLineAsync(BuildCenteredCsvHeaderRow("GP Analysis Report", totalCols, totalTableWidth));
 
             string dateRangeStr = !string.IsNullOrWhiteSpace(filter.FromDate) && !string.IsNullOrWhiteSpace(filter.ToDate)

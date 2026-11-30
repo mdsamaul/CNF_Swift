@@ -29,6 +29,7 @@ namespace GCTL.UI.Core.Controllers
         private readonly IRepository<Country> _countryRepository;
         private readonly IRepository<SalesContactPerson> _contactPersionRepository;
         private readonly IRepository<CustomerHandilingCharge> _handlingChargeRepository;
+        private readonly IRepository<CoreBranch>? _branchRepository;
 
         public JobBillEntryController(
             IBillService billService,
@@ -45,7 +46,8 @@ namespace GCTL.UI.Core.Controllers
             IRepository<SalesCustomer> customerRepository,
             IRepository<Country> countryRepository,
             IRepository<SalesContactPerson> contactPersionRepository,
-            IRepository<CustomerHandilingCharge> handlingChargeRepository)
+            IRepository<CustomerHandilingCharge> handlingChargeRepository,
+            IRepository<CoreBranch>? branchRepository = null)
         {
             _billService = billService;
             _sepDocumentationService = sepDocumentationService;
@@ -62,6 +64,7 @@ namespace GCTL.UI.Core.Controllers
             _countryRepository = countryRepository;
             _contactPersionRepository = contactPersionRepository;
             _handlingChargeRepository = handlingChargeRepository;
+            _branchRepository = branchRepository;
         }
 
         [ModulePermission]
@@ -113,8 +116,22 @@ namespace GCTL.UI.Core.Controllers
             ViewBag.CustomerList = new SelectList(_customerRepository.All().Select(e => new { id = e.CustomerCode, name = e.CustomerName }), "id", "name");
             ViewBag.ContactP = new SelectList(_contactPersionRepository.All().Select(e => new { id = e.Cpid, name = e.ContactPersonName }), "id", "name");
             ViewBag.Head = new SelectList(_handlingChargeRepository.All().Select(e => new { id = e.Tc, name = e.Chchead }), "id", "name");
+            ViewBag.BranchList = _branchRepository != null
+                ? new SelectList(_branchRepository.All().OrderBy(b => b.BranchCode).Select(b => new { id = b.BranchCode, name = b.BranchName }), "id", "name")
+                : new SelectList(Enumerable.Empty<object>(), "id", "name");
+            ViewBag.BillNoPrefixList = new SelectList(new[]
+            {
+                new { id = "0001", name = "SLSL" }
+            }, "id", "name", "0001");
 
             return View();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetNextBillNo(string? prefixId = "0001")
+        {
+            var nextBillNo = await _billService.GetNextBillNoAsync(prefixId);
+            return Json(new { success = true, billNo = nextBillNo });
         }
 
         [HttpPost]

@@ -32,4 +32,8 @@ public partial class CfDefExpenseType
     public string AdvanceLedgerCode { get; set; }
 
     public string TransportModeTypeId { get; set; }
+
+    public string IsActive { get; set; }
+
+    public string IsTransportExpense { get; set; }
 }

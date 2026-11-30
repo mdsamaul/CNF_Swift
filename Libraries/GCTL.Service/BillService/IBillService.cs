@@ -21,5 +21,6 @@ namespace GCTL.Service.BillService
         Task<CommonReturnViewModel> SaveBillAsync(SaveBillRequestDto request, UserInfoViewModel? userInfo);
         Task<CommonReturnViewModel> DeleteBillsAsync(List<string> billNos, UserInfoViewModel? userInfo);
         Task<byte[]> GenerateBillPdfAsync(string billNo);
+        Task<string> GetNextBillNoAsync(string? prefixId = null);
     }
 }

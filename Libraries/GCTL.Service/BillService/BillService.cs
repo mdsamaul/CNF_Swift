@@ -264,7 +264,9 @@ namespace GCTL.Service.BillService
                 BeDate = job.Bedate.HasValue ? job.Bedate.Value.ToString("yyyy-MM-dd") : string.Empty,
                 BeNo = job.Beno ?? string.Empty,
                 BillDate = existingBill?.BillDate.HasValue == true ? existingBill.BillDate.Value.ToString("yyyy-MM-dd") : string.Empty,
-                BillNo = existingBill != null ? (existingBill.BillNo ?? job.JobNo ?? string.Empty) : (job.JobNo ?? string.Empty),
+                BillNo = existingBill != null ? (existingBill.BillNo ?? string.Empty) : string.Empty,
+                PrifixId = existingBill?.PrifixId ?? "0001",
+                BranchCode = existingBill?.BranchCode ?? job.BranchCode ?? string.Empty,
                 BlDate = job.Bldate.HasValue ? job.Bldate.Value.ToString("yyyy-MM-dd") : string.Empty,
                 BlNo = job.BillNo ?? string.Empty,
                 ConsoleNo = job.ConsoleNo ?? string.Empty,
@@ -275,7 +277,7 @@ namespace GCTL.Service.BillService
                 CustomerDeliveryAddress = job.DeliveryLocationCode ?? string.Empty,
                 CustomerId = job.CustomerId,
                 CustomerName = job.CustomerId ?? string.Empty,
-                DestinationId = string.Empty,
+                DestinationId = existingBill?.Destination ?? string.Empty,
                 DischargeDate = job.Dischargedate.HasValue ? job.Dischargedate.Value.ToString("yyyy-MM-dd") : string.Empty,
                 DocReceivedDate = job.DocReceivedDate.HasValue ? job.DocReceivedDate.Value.ToString("yyyy-MM-dd") : string.Empty,
                 DocsReceivedDate = job.DocReceivedDate.HasValue ? job.DocReceivedDate.Value.ToString("yyyy-MM-dd") : string.Empty,
@@ -300,32 +302,38 @@ namespace GCTL.Service.BillService
                 LcValCurrencyId = !string.IsNullOrEmpty(existingBill?.LcurrencyId) ? existingBill.LcurrencyId : (job.CurrencyId ?? string.Empty),
                 LcValue = existingBill?.Lcvalue ?? job.Lcvalue,
                 MaterialDescription = job.MaterialDescription ?? string.Empty,
-                OnInvVal = job.CommOnInvoiceValue,
+                OnInvVal = existingBill?.OnInvoiceValue ?? job.CommOnInvoiceValue,
                 PortId = job.PortId,
                 Quantity = job.Quntity1,
                 QuantityUnitId = job.Unit1,
-                Remarks = job.Remarks ?? string.Empty,
+                Remarks = existingBill?.Remarks ?? job.Remarks ?? string.Empty,
                 ShipmentMode = job.ExpenseTypeId ?? string.Empty,
                 ShipmentModeId = job.ExpenseTypeId,
-                UpdatedAt = job.ModifyDate ?? job.Ldate,
+                UpdatedAt = existingBill?.ModifyDate ?? job.ModifyDate ?? job.Ldate,
                 VesselRottNo = job.VesselRottNo ?? string.Empty,
                 Weight = job.Quntity2,
                 WeightUnitId = job.Unit2,
 
                 InvBdtRate = existingBill?.AssessableRate ?? job.AssessableRate,
                 InvBdtTotal = existingBill?.AssessableValue ?? job.AssessableValue ?? ((existingBill?.InvoiceValue ?? job.InvoiceValue ?? 0m) * (existingBill?.AssessableRate ?? job.AssessableRate ?? 0m)),
-                NoTransport = null,
-                DemarageDay = null,
-                UndertakingNo = job.UndertakingNo,
-                ArrivalDate = job.Ata.HasValue ? job.Ata.Value.ToString("yyyy-MM-dd") : (job.Shiparriveddate.HasValue ? job.Shiparriveddate.Value.ToString("yyyy-MM-dd") : string.Empty),
-                EfrNo = string.Empty,
-                EfrDate = string.Empty,
-                RotNo = job.VesselRottNo ?? string.Empty,
+                NoTransport = existingBill?.NumberOfTransport,
+                DemarageDay = existingBill?.NumberOfDemerageDay,
+                UndertakingNo = existingBill?.UndertakingNo ?? job.UndertakingNo,
+                ArrivalDate = existingBill?.ArrivalDate.HasValue == true ? existingBill.ArrivalDate.Value.ToString("yyyy-MM-dd") : (job.Ata.HasValue ? job.Ata.Value.ToString("yyyy-MM-dd") : (job.Shiparriveddate.HasValue ? job.Shiparriveddate.Value.ToString("yyyy-MM-dd") : string.Empty)),
+                EfrNo = existingBill?.Efrno ?? string.Empty,
+                EfrDate = existingBill?.Efrdate.HasValue == true ? existingBill.Efrdate.Value.ToString("yyyy-MM-dd") : string.Empty,
+                RotNo = existingBill?.Rotno ?? job.VesselRottNo ?? string.Empty,
+                PoNo = job.Pono ?? string.Empty,
                 Hawb = job.Hawb ?? string.Empty,
                 PackQty = job.PackingQuantity,
                 PackQtyUnitId = job.PackingUnitType ?? string.Empty,
+                EtaDate = job.Eta.HasValue ? job.Eta.Value.ToString("yyyy-MM-dd") : string.Empty,
+                AtaDate = job.Ata.HasValue ? job.Ata.Value.ToString("yyyy-MM-dd") : string.Empty,
+                EtbDate = job.Etb.HasValue ? job.Etb.Value.ToString("yyyy-MM-dd") : string.Empty,
+                AtbDate = job.Atb.HasValue ? job.Atb.Value.ToString("yyyy-MM-dd") : string.Empty,
+                DateOfClearence = job.DateOfClearence.HasValue ? job.DateOfClearence.Value.ToString("yyyy-MM-dd") : string.Empty,
                 EtaDeliveryDate = job.Eta.HasValue ? job.Eta.Value.ToString("yyyy-MM-dd") : string.Empty,
-                ActualDeliveryDate = job.DateOfClearence.HasValue ? job.DateOfClearence.Value.ToString("yyyy-MM-dd") : (job.Ata.HasValue ? job.Ata.Value.ToString("yyyy-MM-dd") : string.Empty),
+                ActualDeliveryDate = existingBill?.DeliveryDate.HasValue == true ? existingBill.DeliveryDate.Value.ToString("yyyy-MM-dd") : (job.DateOfClearence.HasValue ? job.DateOfClearence.Value.ToString("yyyy-MM-dd") : (job.Ata.HasValue ? job.Ata.Value.ToString("yyyy-MM-dd") : string.Empty)),
                 UnstuffingDate = job.UnStuffingLocationDate.HasValue ? job.UnStuffingLocationDate.Value.ToString("yyyy-MM-dd") : string.Empty,
                 PlaceOfLoadingId = job.PlaceOfLoadingId ?? string.Empty,
                 EtdDate = job.Etddate.HasValue ? job.Etddate.Value.ToString("yyyy-MM-dd") : string.Empty,
@@ -940,6 +948,34 @@ namespace GCTL.Service.BillService
             };
         }
 
+        public async Task<string> GetNextBillNoAsync(string? prefixId = null)
+        {
+            string prefixCode = string.IsNullOrWhiteSpace(prefixId) ? "0001" : prefixId.Trim();
+            string prefixText = prefixCode == "0001" ? "SLSL" : prefixCode;
+
+            var existingBills = await _billEntryRepository.All().AsNoTracking()
+                .Where(b => b.BillNo != null && b.BillNo.StartsWith(prefixText + "_"))
+                .Select(b => b.BillNo!)
+                .ToListAsync();
+
+            long maxSeq = 0;
+            foreach (var bNo in existingBills)
+            {
+                var idx = bNo.IndexOf('_');
+                if (idx >= 0 && idx + 1 < bNo.Length)
+                {
+                    var numPart = bNo.Substring(idx + 1).Trim();
+                    if (long.TryParse(numPart, out long seq))
+                    {
+                        if (seq > maxSeq) maxSeq = seq;
+                    }
+                }
+            }
+
+            long nextSeq = maxSeq + 1;
+            return $"{prefixText}_{nextSeq:D7}";
+        }
+
         public async Task<CommonReturnViewModel> SaveBillAsync(SaveBillRequestDto request, UserInfoViewModel? userInfo)
         {
             if (request == null || string.IsNullOrWhiteSpace(request.JobNo))
@@ -1006,27 +1042,14 @@ namespace GCTL.Service.BillService
                     // Generate new BillNo if not provided or doesn't exist
                     if (string.IsNullOrWhiteSpace(billNo))
                     {
-                        var maxBillNo = await _billEntryRepository.All()
-                            .Where(b => b.BillNo != null)
-                            .Select(b => b.BillNo)
-                            .OrderByDescending(b => b)
-                            .FirstOrDefaultAsync();
-
-                        long nextSeq = 1;
-                        if (!string.IsNullOrEmpty(maxBillNo))
-                        {
-                            var digits = new string(maxBillNo.Where(char.IsDigit).ToArray());
-                            if (long.TryParse(digits, out long parsedNum))
-                            {
-                                nextSeq = parsedNum + 1;
-                            }
-                        }
-                        billNo = $"BILL-{now:yyyyMMdd}-{nextSeq:D4}";
+                        billNo = await GetNextBillNoAsync(request.PrifixId);
                     }
 
                     bill = new CfBillEntry
                     {
                         BillNo = billNo,
+                        PrifixId = !string.IsNullOrWhiteSpace(request.PrifixId) ? request.PrifixId : "0001",
+                        BranchCode = !string.IsNullOrWhiteSpace(request.BranchCode) ? request.BranchCode : doc.BranchCode,
                         BillDate = billDate,
                         JobNo = doc.JobNo,
                         ExpenseTypeId = !string.IsNullOrWhiteSpace(request.ShipmentModeId) ? request.ShipmentModeId : doc.ExpenseTypeId,
@@ -1042,6 +1065,9 @@ namespace GCTL.Service.BillService
                         Ipno = doc.Ipno,
                         Ipdate = doc.Ipdate,
                         DocRecvDate = doc.DocReceivedDate,
+                        ArrivalDate = doc.Ata ?? doc.Shiparriveddate,
+                        DeliveryDate = doc.DateOfClearence,
+                        UndertakingNo = doc.UndertakingNo,
                         CompanyCode = companyCode,
                         EmployeeId = empId,
                         MinimumAgencyCommission = request.AgComm,
@@ -1061,6 +1087,11 @@ namespace GCTL.Service.BillService
                         InvoiceValue = request.InvoiceValue ?? doc.InvoiceValue,
                         AssessableRate = request.AssessableRate ?? doc.AssessableRate,
                         AssessableValue = request.AssessableValue ?? doc.AssessableValue,
+                        AdvanceAmount = request.AdvanceAmount,
+                        Itc = request.Itc,
+                        Cv = request.Cv,
+                        VatCurrAccTransport = request.VatCurrAccTransport,
+                        VatCurrAccCf = request.VatCurrAccCf,
                         Rotno = doc.VesselRottNo,
                         BranchCode = !string.IsNullOrWhiteSpace(request.BranchCode) ? request.BranchCode : (doc.BranchCode ?? string.Empty),
                         Itc = request.Itc,
@@ -1094,6 +1125,11 @@ namespace GCTL.Service.BillService
                     bill.OnInvoiceValue = request.OnInvVal;
                     bill.BillAmount = request.Amount;
                     bill.SpecialDiscount = request.SpecialDiscount;
+                    bill.AdvanceAmount = request.AdvanceAmount;
+                    bill.Itc = request.Itc;
+                    bill.Cv = request.Cv;
+                    bill.VatCurrAccTransport = request.VatCurrAccTransport;
+                    bill.VatCurrAccCf = request.VatCurrAccCf;
                     if (request.LcValue.HasValue) bill.Lcvalue = request.LcValue;
                     if (!string.IsNullOrWhiteSpace(request.LcValCurrencyId)) bill.LcurrencyId = request.LcValCurrencyId;
                     if (request.InvoiceValue.HasValue) bill.InvoiceValue = request.InvoiceValue;

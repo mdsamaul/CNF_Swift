@@ -239,6 +239,33 @@ $(document).ready(function () {
     });
     //#endregion
 
+    function fetchNextBillNo(prefixId) {
+        var pId = prefixId || $('#prifixId').val() || '0001';
+        $.ajax({
+            url: '/JobBillEntry/GetNextBillNo',
+            type: 'GET',
+            data: { prefixId: pId },
+            success: function (res) {
+                if (res && res.success && res.billNo) {
+                    $('#billNo').val(res.billNo);
+                }
+            }
+        });
+    }
+
+    $('#btnGetBillNo').on('click', function (e) {
+        e.preventDefault();
+        fetchNextBillNo($('#prifixId').val());
+    });
+
+    $(document).on('change', '#prifixId', function () {
+        if (window._isPopulatingBillForm) return;
+        var currentBillNo = $('#billNo').val();
+        if (!currentBillNo || currentBillNo.indexOf('_') !== -1) {
+            fetchNextBillNo($(this).val());
+        }
+    });
+
     //#region Submit
     $('#saveBillEntryBtn').on('click', function (e) {
         e.preventDefault();
@@ -316,6 +343,8 @@ $(document).ready(function () {
 
         var requestData = {
             billNo: $('#billNo').val() || '',
+            prifixId: $('#prifixId').val() || '0001',
+            branchCode: $('#branchCode').val() || '',
             billDate: $('#billDate').val() || '',
             jobNo: jobNo,
             branchCode: $('#branchCode').val() || '',
@@ -340,6 +369,11 @@ $(document).ready(function () {
             invValCurrencyId: $('#invValCurrencyId').val() || '',
             assessableRate: parseFloat($('#invBdtRate').val()) || null,
             assessableValue: assessableVal,
+            advanceAmount: parseFloat($('#advanceAmount').val()) || null,
+            itc: parseFloat($('#itc').val()) || null,
+            cv: parseFloat($('#cv').val()) || null,
+            vatCurrAccTransport: parseFloat($('#vatCurrAccTransport').val()) || null,
+            vatCurrAccCf: parseFloat($('#vatCurrAccCf').val()) || null,
             chcItems: chcItems,
             expenseItems: expenseItems
         };
@@ -720,6 +754,14 @@ function clearForm() {
     $('#creationDate').text('');
     $('#lastUpdateDate').text('');
     $('#billNo').val('');
+    $('#prifixId').val('0001').trigger('change');
+    $('#branchCode').val('').trigger('change');
+    $('#poNo').val('');
+    $('#advanceAmount').val('');
+    $('#itc').val('');
+    $('#cv').val('');
+    $('#vatCurrAccTransport').val('');
+    $('#vatCurrAccCf').val('');
     $('#customerAddress').val('');
     $('#lcNo').val('');
     $('#bdtRate').val('');
@@ -768,8 +810,13 @@ function clearForm() {
         setDate('#actualDeliveryDate', '', true);
         setDate('#unstuffingDate', '', true);
         setDate('#etdDate', '', true);
+        setDate('#etaDate', '', true);
+        setDate('#ataDate', '', true);
+        setDate('#etbDate', '', true);
+        setDate('#atbDate', '', true);
+        setDate('#dateOfClearence', '', true);
     } else {
-        $('#billDate, #jobDate, #docsReceivedDate, #expDate, #lcDate, #invoiceDate, #ipDate, #arrivalDate, #blDate, #beDate, #efrDate, #etaDeliveryDate, #actualDeliveryDate, #unstuffingDate, #etdDate').val('');
+        $('#billDate, #jobDate, #docsReceivedDate, #expDate, #lcDate, #invoiceDate, #ipDate, #arrivalDate, #blDate, #beDate, #efrDate, #etaDeliveryDate, #actualDeliveryDate, #unstuffingDate, #etdDate, #etaDate, #ataDate, #etbDate, #atbDate, #dateOfClearence').val('');
     }
 
     // Dropdowns
@@ -846,6 +893,14 @@ function populateForm(data) {
 
     // Text & Numeric inputs
     $('#billNo').val(data.billNo || '').prop('readonly', true);
+    $('#prifixId').val(data.prifixId || '0001').trigger('change');
+    $('#branchCode').val(data.branchCode || '').trigger('change');
+    $('#poNo').val(data.poNo || '');
+    $('#advanceAmount').val(data.advanceAmount != null ? data.advanceAmount : '');
+    $('#itc').val(data.itc != null ? data.itc : '');
+    $('#cv').val(data.cv != null ? data.cv : '');
+    $('#vatCurrAccTransport').val(data.vatCurrAccTransport != null ? data.vatCurrAccTransport : '');
+    $('#vatCurrAccCf').val(data.vatCurrAccCf != null ? data.vatCurrAccCf : '');
     $('#customerAddress').val(data.customerAddress || '');
     $('#lcNo').val(data.lcNo || '');
     $('#lcValCurrencyId').val(data.lcValCurrencyId || '').trigger('change');
@@ -896,6 +951,11 @@ function populateForm(data) {
         setDate('#actualDeliveryDate', data.actualDeliveryDate || '', true);
         setDate('#unstuffingDate', data.unstuffingDate || '', true);
         setDate('#etdDate', data.etdDate || '', true);
+        setDate('#etaDate', data.etaDate || '', true);
+        setDate('#ataDate', data.ataDate || '', true);
+        setDate('#etbDate', data.etbDate || '', true);
+        setDate('#atbDate', data.atbDate || '', true);
+        setDate('#dateOfClearence', data.dateOfClearence || '', true);
     } else {
         $('#billDate').val(targetBillDate);
         $('#jobDate').val(data.jobDate || '');
@@ -913,6 +973,11 @@ function populateForm(data) {
         $('#actualDeliveryDate').val(data.actualDeliveryDate || '');
         $('#unstuffingDate').val(data.unstuffingDate || '');
         $('#etdDate').val(data.etdDate || '');
+        $('#etaDate').val(data.etaDate || '');
+        $('#ataDate').val(data.ataDate || '');
+        $('#etbDate').val(data.etbDate || '');
+        $('#atbDate').val(data.atbDate || '');
+        $('#dateOfClearence').val(data.dateOfClearence || '');
     }
 
     window._isPopulatingBillForm = true;
@@ -1071,7 +1136,7 @@ function populateChargeTblFunc(jobId, billNo, customerId, shipmentModeId) {
             }
         },
         error: function () {
-            alert('Error loading charge details');
+            toastr.error('Error loading charge details');
         }
     });
 }
@@ -1087,7 +1152,7 @@ function PopulateExpDetailsTable(jobId, billNo) {
             }
         },
         error: function () {
-            alert('Error loading expense details');
+            toastr.error('Error loading expense details');
         }
     });
 }
@@ -1098,17 +1163,27 @@ function PopulateTheForm(jobId) {
         data: { id: jobId },
         success: function (data) {
             clearForm();
-            // showDev(data);
             populateForm(data);
-            if (data.jobNo) {
-                $('#billNo').val(data.billNo || data.jobNo);
+            if (data.billNo) {
+                $('#billNo').val(data.billNo);
+            } else {
+                $.ajax({
+                    url: '/JobBillEntry/GetNextBillNo',
+                    type: 'GET',
+                    data: { prefixId: data.prifixId || '0001' },
+                    success: function (res) {
+                        if (res && res.success && res.billNo) {
+                            $('#billNo').val(res.billNo);
+                        }
+                    }
+                });
             }
 
-            PopulateExpDetailsTable(jobId);
-            populateChargeTblFunc(jobId);
+            PopulateExpDetailsTable(jobId, data.billNo || '');
+            populateChargeTblFunc(jobId, data.billNo || '');
         },
         error: function () {
-            alert('Error loading job details');
+            toastr.error('Error loading job details');
         }
     });
 }
