@@ -40,6 +40,7 @@ namespace GCTL.Service.BillService
         private readonly IRepository<AccVoucherEntry>? _voucherEntryRepo;
         private readonly IRepository<AccVoucherEntryDetail>? _voucherDetailRepo;
         private readonly IRepository<AccVoucherInvoicePaymentReceived>? _voucherPaymentRepo;
+        private readonly IRepository<CoreBranch>? _branchRepository;
 
         public BillService(
             IRepository<GCTL.Data.Models.SepDocumentation> sepDocumentationRepository,
@@ -61,7 +62,8 @@ namespace GCTL.Service.BillService
             IRepository<CaDefCurrency>? currencyRepository = null,
             IRepository<AccVoucherEntry>? voucherEntryRepo = null,
             IRepository<AccVoucherEntryDetail>? voucherDetailRepo = null,
-            IRepository<AccVoucherInvoicePaymentReceived>? voucherPaymentRepo = null)
+            IRepository<AccVoucherInvoicePaymentReceived>? voucherPaymentRepo = null,
+            IRepository<CoreBranch>? branchRepository = null)
         {
             _sepDocumentationRepository = sepDocumentationRepository;
             _billEntryRepository = billEntryRepository;
@@ -83,6 +85,7 @@ namespace GCTL.Service.BillService
             _voucherEntryRepo = voucherEntryRepo;
             _voucherDetailRepo = voucherDetailRepo;
             _voucherPaymentRepo = voucherPaymentRepo;
+            _branchRepository = branchRepository;
         }
 
         public async Task<PaginationResponse<JobDto>> GetBillPagedAsync(PaginationRequest request, string? customerName, string? shipmentMode, string? dateFrom, string? dateTo)
@@ -232,10 +235,7 @@ namespace GCTL.Service.BillService
                     h.Etddate,
                     h.ShedYardId,
                     h.FreightCharge,
-                    h.BranchCode,
-                    h.Pono,
-                    h.Etb,
-                    h.Atb
+                    h.BranchCode
                 })
                 .FirstOrDefaultAsync();
 
@@ -246,6 +246,14 @@ namespace GCTL.Service.BillService
                 .Where(b => b.JobNo == job.JobNo)
                 .OrderByDescending(b => b.Tc)
                 .FirstOrDefaultAsync();
+
+            var branchCode = existingBill?.BranchCode ?? job.BranchCode ?? string.Empty;
+            string branchName = string.Empty;
+            if (!string.IsNullOrWhiteSpace(branchCode) && _branchRepository != null)
+            {
+                var br = await _branchRepository.All().AsNoTracking().FirstOrDefaultAsync(b => b.BranchCode == branchCode);
+                branchName = br?.BranchName ?? branchCode;
+            }
 
             return new BillEntryJobVM
             {
@@ -315,14 +323,14 @@ namespace GCTL.Service.BillService
                 EfrNo = existingBill?.Efrno ?? string.Empty,
                 EfrDate = existingBill?.Efrdate.HasValue == true ? existingBill.Efrdate.Value.ToString("yyyy-MM-dd") : string.Empty,
                 RotNo = existingBill?.Rotno ?? job.VesselRottNo ?? string.Empty,
-                PoNo = job.Pono ?? string.Empty,
+                //PoNo = job.Pono ?? string.Empty,
                 Hawb = job.Hawb ?? string.Empty,
                 PackQty = job.PackingQuantity,
                 PackQtyUnitId = job.PackingUnitType ?? string.Empty,
                 EtaDate = job.Eta.HasValue ? job.Eta.Value.ToString("yyyy-MM-dd") : string.Empty,
                 AtaDate = job.Ata.HasValue ? job.Ata.Value.ToString("yyyy-MM-dd") : string.Empty,
-                EtbDate = job.Etb.HasValue ? job.Etb.Value.ToString("yyyy-MM-dd") : string.Empty,
-                AtbDate = job.Atb.HasValue ? job.Atb.Value.ToString("yyyy-MM-dd") : string.Empty,
+                //EtbDate = job.Etb.HasValue ? job.Etb.Value.ToString("yyyy-MM-dd") : string.Empty,
+                //AtbDate = job.Atb.HasValue ? job.Atb.Value.ToString("yyyy-MM-dd") : string.Empty,
                 DateOfClearence = job.DateOfClearence.HasValue ? job.DateOfClearence.Value.ToString("yyyy-MM-dd") : string.Empty,
                 EtaDeliveryDate = job.Eta.HasValue ? job.Eta.Value.ToString("yyyy-MM-dd") : string.Empty,
                 ActualDeliveryDate = existingBill?.DeliveryDate.HasValue == true ? existingBill.DeliveryDate.Value.ToString("yyyy-MM-dd") : (job.DateOfClearence.HasValue ? job.DateOfClearence.Value.ToString("yyyy-MM-dd") : (job.Ata.HasValue ? job.Ata.Value.ToString("yyyy-MM-dd") : string.Empty)),
@@ -331,12 +339,13 @@ namespace GCTL.Service.BillService
                 EtdDate = job.Etddate.HasValue ? job.Etddate.Value.ToString("yyyy-MM-dd") : string.Empty,
                 ShedYardId = job.ShedYardId ?? string.Empty,
                 FreightChargeId = job.FreightCharge ?? string.Empty,
-                AdvanceAmount = existingBill?.AdvanceAmount,
+                //BranchCode = branchCode,
+                BranchName = branchName,
                 Itc = existingBill?.Itc,
                 Cv = existingBill?.Cv,
-                VatCurrAccTransport = existingBill?.VatCurrAccTransport,
                 VatCurrAccCf = existingBill?.VatCurrAccCf,
-                SpecialDiscount = existingBill?.SpecialDiscount
+                VatCurrAccTransport = existingBill?.VatCurrAccTransport,
+                AdvanceAmount = existingBill?.AdvanceAmount
             };
         }
 
@@ -845,6 +854,14 @@ namespace GCTL.Service.BillService
                     .FirstOrDefaultAsync(d => d.JobNo == bill.JobNo);
             }
 
+            var branchCode = bill.BranchCode ?? doc?.BranchCode ?? string.Empty;
+            string branchName = string.Empty;
+            if (!string.IsNullOrWhiteSpace(branchCode) && _branchRepository != null)
+            {
+                var br = await _branchRepository.All().AsNoTracking().FirstOrDefaultAsync(b => b.BranchCode == branchCode);
+                branchName = br?.BranchName ?? branchCode;
+            }
+
             return new BillEntryJobVM
             {
                 Id = (int)(doc?.Tc ?? bill.Tc),
@@ -921,19 +938,13 @@ namespace GCTL.Service.BillService
                 EtdDate = doc?.Etddate.HasValue == true ? doc.Etddate.Value.ToString("yyyy-MM-dd") : string.Empty,
                 ShedYardId = doc?.ShedYardId ?? string.Empty,
                 FreightChargeId = doc?.FreightCharge ?? string.Empty,
-                PrifixId = bill.PrifixId ?? "0001",
-                BranchCode = bill.BranchCode ?? doc?.BranchCode ?? string.Empty,
-                PoNo = doc?.Pono ?? string.Empty,
-                EtaDate = doc?.Eta.HasValue == true ? doc.Eta.Value.ToString("yyyy-MM-dd") : string.Empty,
-                AtaDate = doc?.Ata.HasValue == true ? doc.Ata.Value.ToString("yyyy-MM-dd") : string.Empty,
-                EtbDate = doc?.Etb.HasValue == true ? doc.Etb.Value.ToString("yyyy-MM-dd") : string.Empty,
-                AtbDate = doc?.Atb.HasValue == true ? doc.Atb.Value.ToString("yyyy-MM-dd") : string.Empty,
-                DateOfClearence = bill.DeliveryDate.HasValue ? bill.DeliveryDate.Value.ToString("yyyy-MM-dd") : (doc?.DateOfClearence.HasValue == true ? doc.DateOfClearence.Value.ToString("yyyy-MM-dd") : string.Empty),
-                AdvanceAmount = bill.AdvanceAmount,
+                BranchCode = branchCode,
+                BranchName = branchName,
                 Itc = bill.Itc,
                 Cv = bill.Cv,
+                VatCurrAccCf = bill.VatCurrAccCf,
                 VatCurrAccTransport = bill.VatCurrAccTransport,
-                VatCurrAccCf = bill.VatCurrAccCf
+                AdvanceAmount = bill.AdvanceAmount
             };
         }
 
@@ -1082,6 +1093,12 @@ namespace GCTL.Service.BillService
                         VatCurrAccTransport = request.VatCurrAccTransport,
                         VatCurrAccCf = request.VatCurrAccCf,
                         Rotno = doc.VesselRottNo,
+                        //BranchCode = !string.IsNullOrWhiteSpace(request.BranchCode) ? request.BranchCode : (doc.BranchCode ?? string.Empty),
+                        //Itc = request.Itc,
+                        //Cv = request.Cv,
+                        //VatCurrAccCf = request.VatCurrAccCf,
+                        //VatCurrAccTransport = request.VatCurrAccTransport,
+                        //AdvanceAmount = request.AdvanceAmount,
                         Luser = username,
                         Ldate = now,
                         Lip = ip,
@@ -1094,8 +1111,12 @@ namespace GCTL.Service.BillService
                 {
                     // Update existing
                     bill.BillDate = billDate;
-                    if (!string.IsNullOrWhiteSpace(request.PrifixId)) bill.PrifixId = request.PrifixId;
                     if (!string.IsNullOrWhiteSpace(request.BranchCode)) bill.BranchCode = request.BranchCode;
+                    bill.Itc = request.Itc;
+                    bill.Cv = request.Cv;
+                    bill.VatCurrAccCf = request.VatCurrAccCf;
+                    bill.VatCurrAccTransport = request.VatCurrAccTransport;
+                    bill.AdvanceAmount = request.AdvanceAmount;
                     if (!string.IsNullOrWhiteSpace(request.ShipmentModeId)) bill.ExpenseTypeId = request.ShipmentModeId;
                     if (!string.IsNullOrWhiteSpace(request.CustomerId)) bill.CustomerId = request.CustomerId;
                     bill.Remarks = request.Remarks;
