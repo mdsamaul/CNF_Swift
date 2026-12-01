@@ -97,11 +97,14 @@
             };
             window.gctlRenderers.renderBillList = window.gctlRenderers.renderBillListPopover;
 
-            if (!window.gctlRenderers.renderStatusBadge) {
-                window.gctlRenderers.renderStatusBadge = function (data) {
-                    return '<span class="text-success fw-semibold" style="font-size:12px;">' + (data || 'Approved') + '</span>';
-                };
-            }
+            window.gctlRenderers.renderStatusBadge = function (data) {
+                var status = (data && String(data).trim()) ? String(data).trim() : 'Pending';
+                var isApproved = status.toLowerCase() === 'approved';
+                if (isApproved) {
+                    return '<span class="text-success fw-semibold" style="font-size:12px;">Approved</span>';
+                }
+                return '<span class="fw-semibold" style="font-size:12px; color:#d97706;">' + status + '</span>';
+            };
             if (!window.gctlRenderers.renderAITChallan) {
                 window.gctlRenderers.renderAITChallan = function (data, type, row) {
                     var fileUrl = data || (row ? (row.aitChallanUpload || row.AITChallanUpload) : '');
@@ -335,7 +338,8 @@
                 if (!$.fn.DataTable || !$.fn.DataTable.isDataTable(settings.receivedGridSelector)) {
                     var fDate = $('#filterFromDate').val();
                     var tDate = $('#filterToDate').val();
-                    var recUrl = base + `/SearchPaymentReceived?fromDate=${encodeURIComponent(fDate)}&toDate=${encodeURIComponent(tDate)}`;
+                    var cId = $('#filterCustomerId').val() || '';
+                    var recUrl = base + `/SearchPaymentReceived?fromDate=${encodeURIComponent(fDate)}&toDate=${encodeURIComponent(tDate)}` + (cId ? `&customerId=${encodeURIComponent(cId)}` : '');
                     $.gctlGrid.initFromModel({
                         gridId: settings.receivedGridId,
                         ajaxUrl: recUrl
@@ -353,6 +357,7 @@
             // Initialize custom-select-single (customDropdownSingle from custom-select-2.js)
             if (window.initCustomDropdowns) {
                 window.initCustomDropdowns(settings.formContainer || document, false);
+                window.initCustomDropdowns('.pre-filter-bar', false);
             }
 
             // Clear any hardcoded inline width on Against/Bill List so CSS layout takes full width
@@ -1331,9 +1336,124 @@
             }
             //#endregion
 
-            //#region Bottom Filter By: Auto reload on date change (debounced)
+            //#region Bottom Filter By: Quick Range & Auto reload on date change (debounced)
             var filterDebounceTimer = null;
             var lastFilterUrl = '';
+            var isProgrammaticDateUpdate = false;
+            var isSilentQuickRangeUpdate = false;
+
+            function silentSetQuickRange(value, label) {
+                var el = document.getElementById('filterQuickRange');
+                if (!el) return;
+                isSilentQuickRangeUpdate = true;
+                try {
+                    var $el = $(el);
+                    var optText = label;
+                    if (!optText && value) {
+                        optText = $el.find('option[value="' + value + '"]').text() || value;
+                    }
+                    $el.val(value || '');
+
+                    var inst = $el.data('customDdInstance');
+                    if (inst && typeof inst.setValue === 'function') {
+                        inst.setValue(value || '', optText || '');
+                    } else if (typeof window.setCustomDropdownValue === 'function') {
+                        window.setCustomDropdownValue('filterQuickRange', value || '', optText || '');
+                    } else if (typeof window.reinitCustomDropdownById === 'function') {
+                        window.reinitCustomDropdownById('filterQuickRange');
+                    }
+
+                    // Ensure visible custom dropdown input reflects the label immediately
+                    var $wrapper = $el.next('.custom-dd-wrapper');
+                    if ($wrapper.length && optText) {
+                        var $ddInput = $wrapper.find('.custom-dd-input');
+                        if ($ddInput.length && $ddInput.val() !== optText) {
+                            $ddInput.val(optText);
+                        }
+                        $wrapper.find('.custom-dd-clear-icon, .custom-dd-clear').show();
+                    }
+                } finally {
+                    isSilentQuickRangeUpdate = false;
+                }
+            }
+
+            function getFilterDateVal(selector) {
+                var $el = $(selector);
+                if (!$el.length) return '';
+
+                var fp = $el.data('customFpInstance') || ($el[0] ? $el[0]._flatpickr : null);
+                if (fp && fp.selectedDates && fp.selectedDates.length > 0) {
+                    var d = fp.selectedDates[0];
+                    if (!isNaN(d.getTime())) {
+                        var y = d.getFullYear();
+                        var m = ('0' + (d.getMonth() + 1)).slice(-2);
+                        var day = ('0' + d.getDate()).slice(-2);
+                        return y + '-' + m + '-' + day;
+                    }
+                }
+
+                var rawVal = ($el.val() || '').trim();
+                if (!rawVal && fp && fp.altInput) {
+                    rawVal = (fp.altInput.value || '').trim();
+                }
+                var dmyMatch = rawVal.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+                if (dmyMatch) {
+                    return dmyMatch[3] + '-' + ('0' + dmyMatch[2]).slice(-2) + '-' + ('0' + dmyMatch[1]).slice(-2);
+                }
+                return rawVal;
+            }
+
+            function applyQuickRange(code) {
+                if (!code || code === 'custom') return;
+
+                var today = new Date();
+                var from = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                var to = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+                switch (code) {
+                    case 'today':
+                        break;
+                    case '7d':
+                        from.setDate(today.getDate() - 7);
+                        break;
+                    case '30d':
+                        from.setDate(today.getDate() - 30);
+                        break;
+                    case 'this_month':
+                        from = new Date(today.getFullYear(), today.getMonth(), 1);
+                        break;
+                    case 'last_month':
+                        from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                        to = new Date(today.getFullYear(), today.getMonth(), 0);
+                        break;
+                    case '3m':
+                        from.setMonth(today.getMonth() - 3);
+                        break;
+                    case '6m':
+                        from.setMonth(today.getMonth() - 6);
+                        break;
+                    case 'this_year':
+                        from = new Date(today.getFullYear(), 0, 1);
+                        break;
+                    case '1y':
+                        from.setFullYear(today.getFullYear() - 1);
+                        break;
+                    default:
+                        return;
+                }
+
+                window._preFilterUserInteracted = true;
+                isProgrammaticDateUpdate = true;
+                try {
+                    setDatepickerVal('#filterFromDate', from);
+                    setDatepickerVal('#filterToDate', to);
+                } finally {
+                    isProgrammaticDateUpdate = false;
+                }
+
+                reloadReceivedGridWithDates(true);
+            }
+
             function reloadReceivedGridWithDates(immediate) {
                 if (filterDebounceTimer) {
                     clearTimeout(filterDebounceTimer);
@@ -1341,10 +1461,11 @@
                 }
 
                 var doReload = function () {
-                    var fromDate = $('#filterFromDate').val();
-                    var toDate = $('#filterToDate').val();
+                    var fromDate = getFilterDateVal('#filterFromDate');
+                    var toDate = getFilterDateVal('#filterToDate');
+                    var customerId = $('#filterCustomerId').val() || '';
                     if (!fromDate || !toDate) return;
-                    var newUrl = base + `/SearchPaymentReceived?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`;
+                    var newUrl = base + `/SearchPaymentReceived?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}` + (customerId ? `&customerId=${encodeURIComponent(customerId)}` : '');
                     if (newUrl === lastFilterUrl) return;
                     lastFilterUrl = newUrl;
 
@@ -1365,24 +1486,84 @@
                 }
             }
 
-            // Auto reload when date changes
-            $('#filterFromDate, #filterToDate').on('change', function () {
-                reloadReceivedGridWithDates();
+            // Quick Range dropdown change (native & custom-select-2)
+            $(document).off('change.preQuickRange', '#filterQuickRange').on('change.preQuickRange', '#filterQuickRange', function () {
+                if (isSilentQuickRangeUpdate) return;
+                var val = $(this).val();
+                if (val) {
+                    applyQuickRange(val);
+                }
             });
 
-            // Also support flatpickr altInput change
-            setTimeout(function () {
+            $('.pre-filter-bar').off('click.preQuickRange', '#filterQuickRange ~ .custom-dd-wrapper .custom-dd-option')
+                .on('click.preQuickRange', '#filterQuickRange ~ .custom-dd-wrapper .custom-dd-option', function () {
+                    var val = $(this).data('value') || $(this).attr('data-id');
+                    setTimeout(function () {
+                        if (isSilentQuickRangeUpdate) return;
+                        var currentVal = $('#filterQuickRange').val() || val;
+                        if (currentVal) {
+                            applyQuickRange(currentVal);
+                        }
+                    }, 30);
+                });
+
+            // Customer dropdown change / clear (native & custom-select-2)
+            $(document).off('change.preCustomerFilter', '#filterCustomerId').on('change.preCustomerFilter', '#filterCustomerId', function () {
+                reloadReceivedGridWithDates(true);
+            });
+
+            $('.pre-filter-bar').off('click.preCustomerFilter', '#filterCustomerId ~ .custom-dd-wrapper .custom-dd-option, #filterCustomerId ~ .custom-dd-wrapper .custom-dd-clear, #filterCustomerId ~ .custom-dd-wrapper .custom-dd-clear-icon')
+                .on('click.preCustomerFilter', '#filterCustomerId ~ .custom-dd-wrapper .custom-dd-option, #filterCustomerId ~ .custom-dd-wrapper .custom-dd-clear, #filterCustomerId ~ .custom-dd-wrapper .custom-dd-clear-icon', function () {
+                    setTimeout(function () {
+                        reloadReceivedGridWithDates(true);
+                    }, 30);
+                });
+
+            // Auto reload when manual date changes -> switch Quick Range to Custom & filter
+            function handleManualDateChange() {
+                if (!isProgrammaticDateUpdate) {
+                    window._preFilterUserInteracted = true;
+                    silentSetQuickRange('custom', 'Custom');
+                }
+                reloadReceivedGridWithDates();
+            }
+
+            $(document).off('change.preDateFilter', '#filterFromDate, #filterToDate')
+                .on('change.preDateFilter', '#filterFromDate, #filterToDate', function () {
+                    handleManualDateChange();
+                });
+
+            $('.pre-filter-bar').off('change.preDateAltFilter', 'input.flatpickr-alt-input')
+                .on('change.preDateAltFilter', 'input.flatpickr-alt-input', function () {
+                    handleManualDateChange();
+                });
+
+            // Also support flatpickr onChange (attach reliably after init)
+            function bindFilterDatepickerHooks() {
                 $('#filterFromDate, #filterToDate').each(function () {
-                    var fp = $(this).data('customFpInstance');
-                    if (fp) {
-                        var origChange = fp.config.onChange;
-                        fp.config.onChange = function (selectedDates, dateStr, instance) {
-                            if (origChange) origChange(selectedDates, dateStr, instance);
-                            reloadReceivedGridWithDates();
+                    var $this = $(this);
+                    if ($this.data('preFpHooked')) return;
+                    var fp = $this.data('customFpInstance') || this._flatpickr;
+                    if (fp && fp.config) {
+                        $this.data('preFpHooked', true);
+                        var onDatePicked = function () {
+                            handleManualDateChange();
                         };
+                        if (Array.isArray(fp.config.onChange)) {
+                            fp.config.onChange.push(onDatePicked);
+                        } else {
+                            var origChange = fp.config.onChange;
+                            fp.config.onChange = function (selectedDates, dateStr, instance) {
+                                if (typeof origChange === 'function') origChange(selectedDates, dateStr, instance);
+                                onDatePicked();
+                            };
+                        }
                     }
                 });
-            }, 300);
+            }
+            bindFilterDatepickerHooks();
+            setTimeout(bindFilterDatepickerHooks, 150);
+            setTimeout(bindFilterDatepickerHooks, 500);
             //#endregion
 
             //#region Edit (Load from Bottom Grid)
@@ -1731,10 +1912,11 @@
             }
 
             function reloadReceivedGrid() {
-                var fromDate = $('#filterFromDate').val();
-                var toDate = $('#filterToDate').val();
+                var fromDate = getFilterDateVal('#filterFromDate');
+                var toDate = getFilterDateVal('#filterToDate');
+                var customerId = $('#filterCustomerId').val() || '';
                 if (fromDate && toDate && $.fn.DataTable && $.fn.DataTable.isDataTable(settings.receivedGridSelector)) {
-                    var newUrl = base + `/SearchPaymentReceived?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`;
+                    var newUrl = base + `/SearchPaymentReceived?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}` + (customerId ? `&customerId=${encodeURIComponent(customerId)}` : '');
                     $(settings.receivedGridSelector).DataTable().ajax.url(newUrl).load(null, false);
                 } else if ($.gctlGrid) {
                     $.gctlGrid.reload(settings.receivedGridId);
