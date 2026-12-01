@@ -288,6 +288,117 @@
         color: #0b5ed7 !important;
         font-weight: 700 !important;
     }
+
+    /* Bottom Filter Bar matching inline Quick Range & Customer screenshot */
+    .payment-receive-page .pre-filter-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        position: relative;
+        z-index: 100;
+        overflow: visible !important;
+    }
+
+    .payment-receive-page .pre-filter-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e3a8a;
+        margin: 0;
+        white-space: nowrap;
+        flex: 0 0 auto;
+        padding-right: 2px;
+        user-select: none;
+    }
+
+    .payment-receive-page .pre-filter-item {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+    }
+
+    .payment-receive-page .pre-filter-item.date-item input.form-control-sm,
+    .payment-receive-page .pre-filter-item.date-item input.custom-datepicker,
+    .payment-receive-page .pre-filter-item.date-item input.flatpickr-input {
+        width: 132px !important;
+    }
+
+    .payment-receive-page .pre-filter-item.range-item {
+        width: 158px;
+    }
+
+    .payment-receive-page .pre-filter-item.customer-item .custom-dd-wrapper,
+    .payment-receive-page .pre-filter-item.customer-item select.form-select-sm {
+        width: 230px !important;
+        min-width: 200px !important;
+    }
+
+    .payment-receive-page .pre-filter-item label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        margin: 0;
+        line-height: 1.2;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .payment-receive-page .pre-filter-item input.form-control-sm,
+    .payment-receive-page .pre-filter-item input.custom-datepicker,
+    .payment-receive-page .pre-filter-item input.flatpickr-input,
+    .payment-receive-page .pre-filter-item select.form-select-sm {
+        height: 31px !important;
+        min-height: 31px !important;
+        font-size: 12px !important;
+        border-radius: 6px !important;
+        border: 1px solid #cbd5e1 !important;
+        background-color: #ffffff !important;
+        padding: 3px 8px !important;
+        color: #1e293b !important;
+    }
+
+    .payment-receive-page .pre-filter-item input.custom-datepicker,
+    .payment-receive-page .pre-filter-item input.caiCon,
+    .payment-receive-page .pre-filter-item input.flatpickr-input {
+        background-image: url('@Url.Content("~/images/icons/calender.svg")') !important;
+        background-repeat: no-repeat !important;
+        background-position: right 8px center !important;
+        background-size: 14px 14px !important;
+        padding-right: 26px !important;
+        cursor: pointer;
+    }
+
+    .payment-receive-page .pre-filter-item .custom-dd-wrapper {
+        width: 100% !important;
+        position: relative !important;
+    }
+
+    .payment-receive-page .pre-filter-item .custom-dd-box {
+        height: 31px !important;
+        min-height: 31px !important;
+        max-height: 31px !important;
+        border-radius: 6px !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 0 8px !important;
+        background-color: #ffffff !important;
+    }
+
+    .payment-receive-page .pre-filter-item .custom-dd-input {
+        font-size: 12px !important;
+        height: 29px !important;
+        line-height: 29px !important;
+        padding: 0 !important;
+        color: #1e293b !important;
+    }
+
+    .payment-receive-page .pre-filter-item .custom-dd-panel {
+        z-index: 1050 !important;
+    }
 </style>
 
 <!-- Content Header (Page header) -->
@@ -414,20 +525,64 @@
         <div class="card rounded shadow-sm mb-3">
             <div class="card-body p-2">
                 <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                    <div class="d-flex justify-content-start align-items-center gap-2 flex-wrap">
-                        <span class="label-text fw-bold text-secondary" style="font-size: 13px;">Filter By:</span>
-                        <div class="input-group input-group-sm" style="width: 340px;">
-                            <span class="input-group-text">Date From</span>
-                            <input type="text" class="form-control custom-datepicker" id="filterFromDate"
-                                   value="@(new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1).ToString("yyyy-MM-dd"))"
-                                   data-default-date="@(new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1).ToString("yyyy-MM-dd"))" placeholder="DD/MM/YYYY" />
-                            <span class="input-group-text">To</span>
-                            <input type="text" class="form-control custom-datepicker" id="filterToDate"
+                    <div class="pre-filter-bar">
+                        <span class="pre-filter-title">
+                            <i class="fas fa-filter"></i> Filter By:
+                        </span>
+
+                        <!-- From Date -->
+                        <div class="pre-filter-item date-item">
+                            <label for="filterFromDate">From</label>
+                            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="filterFromDate"
+                                   value="@(DateTime.Now.AddMonths(-3).ToString("yyyy-MM-dd"))"
+                                   data-default-date="@(DateTime.Now.AddMonths(-3).ToString("yyyy-MM-dd"))"
+                                   placeholder="DD/MM/YYYY" autocomplete="off" />
+                        </div>
+
+                        <!-- To Date -->
+                        <div class="pre-filter-item date-item">
+                            <label for="filterToDate">To</label>
+                            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="filterToDate"
                                    value="@(DateTime.Now.ToString("yyyy-MM-dd"))"
-                                   data-default-date="@(DateTime.Now.ToString("yyyy-MM-dd"))" placeholder="DD/MM/YYYY" />
+                                   data-default-date="@(DateTime.Now.ToString("yyyy-MM-dd"))"
+                                   placeholder="DD/MM/YYYY" autocomplete="off" />
+                        </div>
+
+                        <!-- Quick Range -->
+                        <div class="pre-filter-item range-item">
+                            <select id="filterQuickRange" class="form-select form-select-sm custom-select-single" data-placeholder="Quick Range">
+                                <option value="3m" selected>Last 3 Months</option>
+                                <option value="today">Today</option>
+                                <option value="7d">Last 7 Days</option>
+                                <option value="30d">Last 30 Days</option>
+                                <option value="this_month">This Month</option>
+                                <option value="last_month">Last Month</option>
+                                <option value="6m">Last 6 Months</option>
+                                <option value="this_year">This Year</option>
+                                <option value="1y">Last 1 Year</option>
+                            </select>
+                        </div>
+
+                        <!-- Customers -->
+                        <div class="pre-filter-item customer-item">
+                            <label for="filterCustomerId">Customers</label>
+                            <select id="filterCustomerId" class="form-select form-select-sm custom-select-single" data-placeholder="-- Select Customer --">
+                                <option value="">-- Select Customer --</option>
+                                @if (Model?.CustomerList != null)
+                                {
+                                    foreach (var c in Model.CustomerList
+                                        .Where(x => !string.IsNullOrWhiteSpace(x.CustomerId))
+                                        .GroupBy(x => x.CustomerId.Trim())
+                                        .Select(g => g.First())
+                                        .OrderBy(x => x.CustomerName))
+                                    {
+                                        <option value="@c.CustomerId">@c.CustomerName</option>
+                                    }
+                                }
+                            </select>
                         </div>
                     </div>
-                    <span class="text-muted small fst-italic">Grid reloads automatically when dates change</span>
+                    <span class="text-muted small fst-italic">Grid reloads automatically when filters change</span>
                 </div>
 
                 <!-- Bottom Grid for Filtered Payment Received -->
@@ -436,7 +591,7 @@
                     @await Html.PartialAsync("_CustomGrid", new GridModel
                     {
                         GridId = "PaymentReceivedHistory-grid",
-                        AjaxUrl = $"/PaymentReceiveEntry/SearchPaymentReceived?fromDate={new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1):yyyy-MM-dd}&toDate={DateTime.Now:yyyy-MM-dd}",
+                        AjaxUrl = $"/PaymentReceiveEntry/SearchPaymentReceived?fromDate={DateTime.Now.AddMonths(-3):yyyy-MM-dd}&toDate={DateTime.Now:yyyy-MM-dd}",
                         AjaxMethod = "GET",
                         ServerSide = false,
                         ShowCheckbox = true,
@@ -537,7 +692,10 @@
             var ymd = y + '-' + m + '-' + d; // e.g. "2026-09-21"
 
             var isEdit = ($('#Tc').val() && parseInt($('#Tc').val()) > 0);
-            var targets = isEdit ? ['#filterToDate'] : ['#PaymentReceiveDate', '#MrDate', '#filterToDate'];
+            var targets = isEdit ? [] : ['#PaymentReceiveDate', '#MrDate'];
+            if (!window._preFilterUserInteracted) {
+                targets.push('#filterToDate');
+            }
 
             targets.forEach(function (sel) {
                 var $inp = $(sel);

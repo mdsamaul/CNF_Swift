@@ -365,11 +365,11 @@ namespace GCTL.UI.Core.Controllers
 
         #region Search Payment Received (prc_LoadGridPaymentReceived)
         [HttpGet]
-        public async Task<IActionResult> SearchPaymentReceived(string? fromDate, string? toDate)
+        public async Task<IActionResult> SearchPaymentReceived(string? fromDate, string? toDate, string? customerId = null)
         {
             try
             {
-                DateTime dtFrom = DateTime.Now.AddMonths(-1);
+                DateTime dtFrom = DateTime.Now.AddMonths(-3);
                 DateTime dtTo = DateTime.Now;
 
                 string[] formats = { "dd/MM/yyyy", "yyyy-MM-dd", "yyyy/MM/dd", "MM/dd/yyyy" };
@@ -391,6 +391,12 @@ namespace GCTL.UI.Core.Controllers
                 }
 
                 var list = await _paymentReceiveService.GetGridPaymentReceivedAsync(dtFrom, dtTo);
+                if (!string.IsNullOrWhiteSpace(customerId))
+                {
+                    var trimmedCustomerId = customerId.Trim();
+                    list = list.Where(x => string.Equals(x.CustomerId?.Trim(), trimmedCustomerId, StringComparison.OrdinalIgnoreCase)).ToList();
+                }
+
                 return Json(new { data = list });
             }
             catch (Exception ex)
