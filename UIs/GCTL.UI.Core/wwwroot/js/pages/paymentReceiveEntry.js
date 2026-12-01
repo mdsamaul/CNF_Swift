@@ -97,11 +97,14 @@
             };
             window.gctlRenderers.renderBillList = window.gctlRenderers.renderBillListPopover;
 
-            if (!window.gctlRenderers.renderStatusBadge) {
-                window.gctlRenderers.renderStatusBadge = function (data) {
-                    return '<span class="text-success fw-semibold" style="font-size:12px;">' + (data || 'Approved') + '</span>';
-                };
-            }
+            window.gctlRenderers.renderStatusBadge = function (data) {
+                var status = (data && String(data).trim()) ? String(data).trim() : 'Pending';
+                var isApproved = status.toLowerCase() === 'approved';
+                if (isApproved) {
+                    return '<span class="text-success fw-semibold" style="font-size:12px;">Approved</span>';
+                }
+                return '<span class="fw-semibold" style="font-size:12px; color:#d97706;">' + status + '</span>';
+            };
             if (!window.gctlRenderers.renderAITChallan) {
                 window.gctlRenderers.renderAITChallan = function (data, type, row) {
                     var fileUrl = data || (row ? (row.aitChallanUpload || row.AITChallanUpload) : '');

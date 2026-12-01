@@ -34,7 +34,18 @@ BEGIN
         ISNULL(p.BankFeeOnlineCharge, 0.00) AS BankCharge,
         COALESCE(NULLIF(p.AgainstBillList, ''), da.AggBillList, '') AS BillList,
         ISNULL(NULLIF(LTRIM(RTRIM(CONCAT(emp.FirstName, ' ', ISNULL(emp.LastName, '')))), ''), ISNULL(p.Receivedby, '')) AS Receivedby,
-        'Approved' AS [Status],
+        CASE
+            WHEN UPPER(LTRIM(RTRIM(ISNULL(p.IsChequeVerified, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                 OR EXISTS (
+                     SELECT 1
+                     FROM Acc_VoucherEntry v WITH (NOLOCK)
+                     WHERE v.Reference = p.PaymentReceiveID
+                       AND ISNULL(v.IsActive, '1') <> '0'
+                       AND UPPER(LTRIM(RTRIM(ISNULL(v.IsApproved, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                 )
+            THEN 'Approved'
+            ELSE 'Pending'
+        END AS [Status],
         ISNULL(p.AIT, 0.00) AS AIT,
         ISNULL(p.AITChallanNo, '') AS AITChallanNo,
         ISNULL(p.AITInvoiceNo, '') AS AITInvoiceNo,

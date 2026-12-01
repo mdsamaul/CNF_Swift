@@ -124,8 +124,16 @@ BEGIN
         ISNULL(RTRIM(LTRIM(ISNULL(ba.AccountName, '') + CASE WHEN ba.AccountNO IS NOT NULL AND ba.AccountNO <> '' THEN ' - ' + ba.AccountNO ELSE '' END)), ISNULL(pr.DepositedACNo, '')) AS DepositBankAccount,
         CASE WHEN pr.ChequeDate IS NOT NULL THEN CONVERT(VARCHAR(10), pr.ChequeDate, 103) ELSE '' END AS MaturityDate,
         CASE 
-            WHEN pr.IsChequeVerified = '1' OR pr.IsChequeVerified = 'True' THEN 'Approved'
-            ELSE 'Approved'
+            WHEN UPPER(LTRIM(RTRIM(ISNULL(pr.IsChequeVerified, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                 OR EXISTS (
+                     SELECT 1
+                     FROM dbo.Acc_VoucherEntry v WITH (NOLOCK)
+                     WHERE v.Reference = pr.PaymentReceiveID
+                       AND ISNULL(v.IsActive, '1') <> '0'
+                       AND UPPER(LTRIM(RTRIM(ISNULL(v.IsApproved, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                 )
+            THEN 'Approved'
+            ELSE 'Pending'
         END AS PaymentStatus
     FROM #FilteredPR pr
     LEFT JOIN dbo.Sales_Customer c WITH (NOLOCK) ON pr.CustomerID = c.CustomerID
@@ -135,6 +143,21 @@ BEGIN
     LEFT JOIN dbo.Sales_Def_PaymentMode pm WITH (NOLOCK) ON pr.PaymentModeCode = pm.PaymentModeID
     LEFT JOIN dbo.Core_BankAccountInformation ba WITH (NOLOCK) ON pr.DepositedACNo = ba.AccInfoID
     LEFT JOIN #InvoicesAgg inv ON pr.PaymentReceiveID = inv.PaymentReceiveID
+    WHERE @PaymentStatus IS NULL
+       OR (
+           CASE
+               WHEN UPPER(LTRIM(RTRIM(ISNULL(pr.IsChequeVerified, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                    OR EXISTS (
+                        SELECT 1
+                        FROM dbo.Acc_VoucherEntry v WITH (NOLOCK)
+                        WHERE v.Reference = pr.PaymentReceiveID
+                          AND ISNULL(v.IsActive, '1') <> '0'
+                          AND UPPER(LTRIM(RTRIM(ISNULL(v.IsApproved, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                    )
+               THEN 'Approved'
+               ELSE 'Pending'
+           END
+       ) = @PaymentStatus
     ORDER BY pr.PaymentReceiveDate DESC, pr.AutoID DESC;
 
     DROP TABLE IF EXISTS #InvoicesAgg;

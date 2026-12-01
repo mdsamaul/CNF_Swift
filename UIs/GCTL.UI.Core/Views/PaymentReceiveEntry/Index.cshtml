@@ -565,7 +565,7 @@
 
                         <!-- Customers -->
                         <div class="pre-filter-item customer-item">
-                            <label for="filterCustomerId">Customers</label>
+                            <label for="filterCustomerId">Customer</label>
                             <select id="filterCustomerId" class="form-select form-select-sm custom-select-single" data-placeholder="-- Select Customer --">
                                 <option value="">-- Select Customer --</option>
                                 @if (Model?.CustomerList != null)
@@ -671,7 +671,12 @@
         window.gctlRenderers.renderBillList = window.gctlRenderers.renderBillListPopover;
 
         window.gctlRenderers.renderStatusBadge = function (data) {
-            return '<span class="text-success fw-semibold" style="font-size:12px;">' + (data || 'Approved') + '</span>';
+            var status = (data && String(data).trim()) ? String(data).trim() : 'Pending';
+            var isApproved = status.toLowerCase() === 'approved';
+            if (isApproved) {
+                return '<span class="text-success fw-semibold" style="font-size:12px;">Approved</span>';
+            }
+            return '<span class="fw-semibold" style="font-size:12px; color:#d97706;">' + status + '</span>';
         };
 
         window.gctlRenderers.renderAITChallan = function (data, type, row) {
