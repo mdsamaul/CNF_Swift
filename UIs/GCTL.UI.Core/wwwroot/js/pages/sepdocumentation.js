@@ -502,7 +502,9 @@
                 btn.addEventListener('click', () => {
                     const type = btn.dataset.exp;
                     if (type === 'print') {
-                        window.print();
+                        const q = buildQueryParams();
+                        q.append('preview', 'true');
+                        window.open('/SepDocUpdate/ExportPdf?' + q.toString(), '_blank');
                     } else if (type === 'pdf') {
                         const q = buildQueryParams();
                         window.open('/SepDocUpdate/ExportPdf?' + q.toString(), '_blank');
@@ -1464,14 +1466,19 @@
                 return;
             }
             try {
-                const res = await fetch(`/SepDocUpdate/CustomerInfo?customerId=${encodeURIComponent(custId)}`);
+                const res = await fetch(`/SepDocUpdate/CustomerInfo?customerId=${encodeURIComponent(custId)}`, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
                 if (!res.ok) return;
                 const json = await res.json();
-                const info = json.data?.customerInfo || json.data || {};
-                const delivs = info.delivaryAddress || json.data?.delivaryAddress || [];
+                const raw = json.data || json.Data || {};
+                const info = raw.customerInfo || raw.CustomerInfo || raw;
+                const delivs = info.delivaryAddress || info.DelivaryAddress || raw.delivaryAddress || raw.DelivaryAddress || [];
 
+                const addr = (info.customerAddress || info.CustomerAddress || '').trim();
+                const fallbackAddr = delivs.length > 0 ? (delivs[0].delivaryAddress || delivs[0].DelivaryAddress || '').trim() : '';
                 if ($('#f_address')) {
-                    $('#f_address').value = info.customerAddress || info.CustomerAddress || '';
+                    $('#f_address').value = addr || fallbackAddr || '';
                 }
 
                 const delivSelect = $('#f_delivery');
@@ -1479,21 +1486,14 @@
                     delivSelect.innerHTML = '<option value="">Select Delivery Address</option>' +
                         delivs.map(d => {
                             const id = d.delivaryId ?? d.DelivaryId ?? '';
-                            const addr = d.delivaryAddress ?? d.DelivaryAddress ?? '';
-                            return `<option value="${esc(id)}">${esc(addr)}</option>`;
+                            const dAddr = d.delivaryAddress ?? d.DelivaryAddress ?? '';
+                            return `<option value="${esc(id)}">${esc(dAddr)}</option>`;
                         }).join('');
 
                     if (window.reinitCustomDropdownById) {
                         window.reinitCustomDropdownById('f_delivery');
                     }
-
-                    if (delivs.length > 0) {
-                        const firstId = delivs[0].delivaryId ?? delivs[0].DelivaryId ?? '';
-                        const firstAddr = delivs[0].delivaryAddress ?? delivs[0].DelivaryAddress ?? '';
-                        setFormDropdown('f_delivery', firstId, firstAddr);
-                    } else {
-                        setFormDropdown('f_delivery', '', '');
-                    }
+                    setFormDropdown('f_delivery', '', '');
                 }
 
                 const importerInput = $('#f_importer');
@@ -1560,7 +1560,9 @@
         $('#f_jobDate')?.addEventListener('change', onJobDateChange);
 
         const onCustomerChange = () => {
-            const custId = getFormDropdown('f_customer') || $('#f_customer')?.value || '';
+            const inst = window.jQuery ? window.jQuery('#f_customer').data('customDdInstance') : null;
+            const instVal = inst && typeof inst.getValue === 'function' ? (Array.isArray(inst.getValue()) ? inst.getValue()[0] : inst.getValue()) : '';
+            const custId = getFormDropdown('f_customer') || $('#f_customer')?.value || instVal || '';
             loadCustomerInfo(custId);
         };
         if (window.jQuery) {
@@ -2451,16 +2453,6 @@
                 }
             }
         });
-
-        const tc = $('#f_tc')?.value;
-        if (!tc || tc === '0') {
-            if (activeServiceTypeConfig.defaultShipmentModel) {
-                setFormDropdown('f_shipmentModel', activeServiceTypeConfig.defaultShipmentModel);
-            }
-            if (activeServiceTypeConfig.defaultShipmentType && !getFormDropdown('f_shipmentType')) {
-                setFormDropdown('f_shipmentType', activeServiceTypeConfig.defaultShipmentType);
-            }
-        }
     }
 
     function resetForm() {
@@ -2484,14 +2476,14 @@
         });
         $('#f_tc').value = '0';
         setFormDate('f_jobDate', new Date());
-        setFormDropdown('f_status', 'Pending', 'Pending');
-        setFormDropdown('f_receiptable', 'No', 'No');
-        setFormDropdown('f_isTransportExpense', 'No', 'No');
+        setFormDropdown('f_status', '', '');
+        setFormDropdown('f_receiptable', '', '');
+        setFormDropdown('f_isTransportExpense', '', '');
         setFormDropdown('f_expenseTypeIdTransport', '', '');
         const transSelect = $('#f_expenseTypeIdTransport');
         if (transSelect) transSelect.disabled = true;
-        setFormDropdown('f_shipmentModel', '003', 'EXE');
-        setFormDropdown('f_shipmentType', 'LCL', 'LCL');
+        setFormDropdown('f_shipmentModel', '', '');
+        setFormDropdown('f_shipmentType', '', '');
         setFormDropdown('f_docType', '', '');
         setFormDropdown('f_ffShipper', '', '');
         setFormDropdown('f_ffConsignee', '', '');
@@ -2520,7 +2512,9 @@
 
         if (isEdit) {
             try {
-                const res = await fetch(`/SepDocUpdate/GetJobDetail?tc=${encodeURIComponent(tc)}`);
+                const res = await fetch(`/SepDocUpdate/GetJobDetail?tc=${encodeURIComponent(tc)}`, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
                 if (res.ok) {
                     const data = await res.json();
                     populateForm(data);
@@ -2557,18 +2551,18 @@
         setFormDate('f_jobDate', d.date);
         setFormDropdown('f_branch', d.branchCode || d.branch || '');
         setFormDropdown('f_customer', d.customerId || '');
-        setFormDropdown('f_status', d.shipmentStatus || d.jobStatus || 'Pending');
+        setFormDropdown('f_status', d.shipmentStatus || d.jobStatus || '');
         $('#f_address').value = d.customerAddress || '';
 
-        setFormDropdown('f_isTransportExpense', d.isTransportExpenses || 'No');
+        setFormDropdown('f_isTransportExpense', d.isTransportExpenses || '');
         const transSelect = $('#f_expenseTypeIdTransport');
         if (transSelect) {
             transSelect.disabled = (d.isTransportExpenses !== 'Yes');
         }
         setFormDropdown('f_expenseTypeIdTransport', d.expenseTypeIdTransport || '');
-        setFormDropdown('f_shipmentModel', d.shipmentModelId || d.shipmentModel || '003');
+        setFormDropdown('f_shipmentModel', d.shipmentModelId || d.shipmentModel || '');
         setFormDropdown('f_docType', d.documentTypeId || '');
-        setFormDropdown('f_shipmentType', d.containerLoadingTypeId || d.shipmentType || 'LCL');
+        setFormDropdown('f_shipmentType', d.containerLoadingTypeId || d.shipmentType || '');
         if ($('#f_undertakingNo')) $('#f_undertakingNo').value = d.undertakingNo || '';
         if ($('#f_poNo')) $('#f_poNo').value = d.poNo || '';
         if ($('#f_consoleNo')) $('#f_consoleNo').value = d.consoleNo || '';
@@ -2585,11 +2579,19 @@
 
         // If delivery locations exist, fetch and populate
         if (d.customerId) {
-            fetch(`/SepDocUpdate/CustomerInfo?customerId=${encodeURIComponent(d.customerId)}`)
+            fetch(`/SepDocUpdate/CustomerInfo?customerId=${encodeURIComponent(d.customerId)}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
                 .then(r => r.json())
                 .then(json => {
-                    const info = json.data?.customerInfo || json.data || {};
-                    const delivs = info.delivaryAddress || json.data?.delivaryAddress || [];
+                    const raw = json.data || json.Data || {};
+                    const info = raw.customerInfo || raw.CustomerInfo || raw;
+                    const delivs = info.delivaryAddress || info.DelivaryAddress || raw.delivaryAddress || raw.DelivaryAddress || [];
+                    if ($('#f_address') && !$('#f_address').value.trim()) {
+                        const addr = (info.customerAddress || info.CustomerAddress || '').trim();
+                        const fallbackAddr = delivs.length > 0 ? (delivs[0].delivaryAddress || delivs[0].DelivaryAddress || '').trim() : '';
+                        $('#f_address').value = addr || fallbackAddr || '';
+                    }
                     const delivSelect = $('#f_delivery');
                     if (delivSelect) {
                         delivSelect.innerHTML = '<option value="">Select Delivery Address</option>' +
@@ -2601,10 +2603,19 @@
                         if (window.reinitCustomDropdownById) window.reinitCustomDropdownById('f_delivery');
                         if (d.deliveryLocationCode) {
                             setFormDropdown('f_delivery', d.deliveryLocationCode);
+                        } else {
+                            setFormDropdown('f_delivery', '', '');
                         }
                     }
                 })
                 .catch(e => console.error(e));
+        } else {
+            const delivSelect = $('#f_delivery');
+            if (delivSelect) {
+                delivSelect.innerHTML = '<option value="">Select Delivery Address</option>';
+                if (window.reinitCustomDropdownById) window.reinitCustomDropdownById('f_delivery');
+                setFormDropdown('f_delivery', '', '');
+            }
         }
 
         setFormDropdown('f_portName', d.portNameId || '');
@@ -2669,7 +2680,7 @@
         $('#f_riNo').value = d.clientStationwiseSLNo || '';
         setFormDropdown('f_freight', d.freightCharge || '');
         $('#f_term').value = d.term || '';
-        setFormDropdown('f_receiptable', d.isReceiptableExpense || 'No');
+        setFormDropdown('f_receiptable', d.isReceiptableExpense || '');
         $('#f_remarks').value = d.remarks || '';
 
         // Freight Forwarding Fields
@@ -2750,12 +2761,12 @@
         formData.append('ShipmentModeId', getFormDropdown('f_mode'));
         formData.append('BranchCode', getFormDropdown('f_branch'));
         formData.append('CustomerId', getFormDropdown('f_customer'));
-        formData.append('JobStatus', getFormDropdown('f_status') || 'Pending');
-        formData.append('ShipmentStatus', getFormDropdown('f_status') || 'Pending');
+        formData.append('JobStatus', getFormDropdown('f_status') || '');
+        formData.append('ShipmentStatus', getFormDropdown('f_status') || '');
         formData.append('CustomerAddress', $('#f_address')?.value || '');
         formData.append('DeliveryLocationCode', getFormDropdown('f_delivery'));
 
-        formData.append('IsTransportExpenses', getFormDropdown('f_isTransportExpense') || $('#f_isTransportExpense')?.value || 'No');
+        formData.append('IsTransportExpenses', getFormDropdown('f_isTransportExpense') || $('#f_isTransportExpense')?.value || '');
         formData.append('ExpenseTypeIdTransport', getFormDropdown('f_expenseTypeIdTransport') || '');
         formData.append('ShipmentModelId', getFormDropdown('f_shipmentModel') || '');
         formData.append('DocumentTypeId', getFormDropdown('f_docType') || '');
@@ -2818,7 +2829,7 @@
         formData.append('ClientStationwiseSLNo', $('#f_riNo')?.value || '');
         formData.append('FreightCharge', getFormDropdown('f_freight'));
         formData.append('Term', $('#f_term')?.value || '');
-        formData.append('IsReceiptableExpense', getFormDropdown('f_receiptable') || 'No');
+        formData.append('IsReceiptableExpense', getFormDropdown('f_receiptable') || '');
         formData.append('Remarks', $('#f_remarks')?.value || '');
 
         // Freight Forwarding Fields
