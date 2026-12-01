@@ -215,6 +215,7 @@ $(document).ready(function () {
             success: function (data) {
                 clearForm();
                 populateForm(data);
+                populateBottomForm(data);
                 loadJobTimeline(data.jobNo);
             },
             error: function () {
@@ -531,13 +532,14 @@ $(document).ready(function () {
                 reloadUrl: '/DailyJobUpdateEntry/GetFreightChargeList'
             });
         } else if (target === 'shedYardId') {
-            $('#qaShedYardName').val('');
-            $('#qaShedYardShortName').val('');
-            const modalEl = document.getElementById('quickAddShedYardModal');
-            if (modalEl && window.bootstrap) {
-                bootstrap.Modal.getOrCreateInstance(modalEl).show();
-                setTimeout(() => $('#qaShedYardName').trigger('focus'), 200);
-            }
+            openDjuMasterModal({
+                title: 'Shed / Yard Master',
+                icon: 'fas fa-warehouse text-primary me-2',
+                url: '/CfDefShedYard?embedded=1',
+                externalUrl: '/CfDefShedYard',
+                targetSelectId: 'shedYardId',
+                reloadUrl: '/DailyJobUpdateEntry/GetShedYardList'
+            });
         }
     }, true);
 

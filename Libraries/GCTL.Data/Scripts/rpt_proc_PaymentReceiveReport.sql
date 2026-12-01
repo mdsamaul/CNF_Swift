@@ -99,6 +99,22 @@ BEGIN
 
     CREATE CLUSTERED INDEX IX_IA_ID ON #InvoicesAgg(PaymentReceiveID);
 
+    DECLARE @MinPRDate DATETIME, @MaxPRDate DATETIME;
+    SELECT @MinPRDate = MIN(PaymentReceiveDate), @MaxPRDate = MAX(PaymentReceiveDate) FROM #FilteredPR;
+
+    SELECT DISTINCT CAST(v.Reference AS NVARCHAR(50)) AS RefId
+    INTO #ApprovedVouchers
+    FROM dbo.Acc_VoucherEntry v WITH (NOLOCK)
+    WHERE @MinPRDate IS NOT NULL
+      AND v.VoucherDate >= DATEADD(DAY, -7, CAST(@MinPRDate AS DATE))
+      AND v.VoucherDate < DATEADD(DAY, 8, CAST(@MaxPRDate AS DATE))
+      AND ISNULL(v.IsActive, '1') <> '0'
+      AND v.IsApproved IN ('Y', '1', 'True', 'Approved')
+      AND v.Reference IS NOT NULL
+      AND v.Reference <> '';
+
+    CREATE CLUSTERED INDEX IX_AV_Ref ON #ApprovedVouchers(RefId);
+
     SELECT 
         ROW_NUMBER() OVER(ORDER BY pr.PaymentReceiveDate DESC, pr.AutoID DESC) AS SLNo,
         ISNULL(pr.PaymentReceiveID, '') AS PaymentReceiveNo,
@@ -124,8 +140,10 @@ BEGIN
         ISNULL(RTRIM(LTRIM(ISNULL(ba.AccountName, '') + CASE WHEN ba.AccountNO IS NOT NULL AND ba.AccountNO <> '' THEN ' - ' + ba.AccountNO ELSE '' END)), ISNULL(pr.DepositedACNo, '')) AS DepositBankAccount,
         CASE WHEN pr.ChequeDate IS NOT NULL THEN CONVERT(VARCHAR(10), pr.ChequeDate, 103) ELSE '' END AS MaturityDate,
         CASE 
-            WHEN pr.IsChequeVerified = '1' OR pr.IsChequeVerified = 'True' THEN 'Approved'
-            ELSE 'Approved'
+            WHEN UPPER(LTRIM(RTRIM(ISNULL(pr.IsChequeVerified, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                 OR av.RefId IS NOT NULL
+            THEN 'Approved'
+            ELSE 'Pending'
         END AS PaymentStatus
     FROM #FilteredPR pr
     LEFT JOIN dbo.Sales_Customer c WITH (NOLOCK) ON pr.CustomerID = c.CustomerID
@@ -135,8 +153,19 @@ BEGIN
     LEFT JOIN dbo.Sales_Def_PaymentMode pm WITH (NOLOCK) ON pr.PaymentModeCode = pm.PaymentModeID
     LEFT JOIN dbo.Core_BankAccountInformation ba WITH (NOLOCK) ON pr.DepositedACNo = ba.AccInfoID
     LEFT JOIN #InvoicesAgg inv ON pr.PaymentReceiveID = inv.PaymentReceiveID
+    LEFT JOIN #ApprovedVouchers av ON av.RefId = pr.PaymentReceiveID
+    WHERE @PaymentStatus IS NULL
+       OR (
+           CASE
+               WHEN UPPER(LTRIM(RTRIM(ISNULL(pr.IsChequeVerified, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                    OR av.RefId IS NOT NULL
+               THEN 'Approved'
+               ELSE 'Pending'
+           END
+       ) = @PaymentStatus
     ORDER BY pr.PaymentReceiveDate DESC, pr.AutoID DESC;
 
+    DROP TABLE IF EXISTS #ApprovedVouchers;
     DROP TABLE IF EXISTS #InvoicesAgg;
     DROP TABLE IF EXISTS #FilteredPR;
 END

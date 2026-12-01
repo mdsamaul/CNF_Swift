@@ -211,6 +211,13 @@ namespace GCTL.Service.DailyJobUpdateEntry
                  DocReceivedDate = h.DocReceivedDate.HasValue ? h.DocReceivedDate.Value.ToDateFormat() : "",
                  CreatedAt = h.Ldate,
                  UpdatedAt = h.ModifyDate ?? h.Ldate,
+                 EtaDeliveryDate = h.Etactgport ?? h.Eta,
+                 ActualDeliveryDate = h.Ata,
+                 UnstuffingDate = h.UnStuffingLocationDate,
+                 EtdDate = h.Etddate,
+                 PlaceOfLoadingID = h.PlaceOfLoadingId,
+                 ShedYardID = h.ShedYardId,
+                 FreightChargeID = h.FreightCharge,
              })
              .FirstOrDefaultAsync();
 

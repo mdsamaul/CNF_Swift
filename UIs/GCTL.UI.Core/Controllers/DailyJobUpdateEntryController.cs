@@ -1,4 +1,5 @@
 using GCTL.Core.Data;
+using GCTL.Core.Helpers;
 using GCTL.Core.ViewModels.Update;
 using GCTL.Data.Models;
 using GCTL.Service.DailyJobUpdateEntry;
@@ -297,8 +298,16 @@ namespace GCTL.UI.Core.Controllers
                 if (!ModelState.IsValid)
                     return Json(ApiResponse.Error("Please correct the highlighted fields."));
 
-                string company = "001";
+                if (LoginInfo != null)
+                {
+                    model.ToAudit(LoginInfo);
+                }
+
+                string company = LoginInfo?.CompanyCode ?? "001";
                 var result = await _jobService.UpdateJobs(model, company);
+
+                if (!result.Success)
+                    return Json(ApiResponse.Error(result.Message ?? (isNewRecord ? AppMessages.SaveFailed : AppMessages.UpdateFailed)));
 
                 var successMessage = isNewRecord ? AppMessages.SaveSuccess : AppMessages.UpdateSuccess;
                 return Json(ApiResponse.Success(successMessage, result));
