@@ -260,6 +260,8 @@
                     url.startsWith('javascript:') || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('mailto:')) {
                     return url;
                 }
+                // Normalize Razor-style '~/...' paths to '/...'
+                if (url.startsWith('~/')) url = url.substring(1);
                 // Only rewrite root-relative URLs that start with '/'
                 if (!url.startsWith('/')) return url;
                 // If published under a sub-directory and not already prefixed (case-insensitive check)
@@ -561,23 +563,32 @@
                     window.addEventListener(evt, recordUserActivity, { passive: true });
                 });
 
+                var loginIdleUrl = '@Url.Action("Login", "Account", new { reason = "idle" })';
+                var heartbeatUrl = '@Url.Action("Heartbeat", "Account")';
+
                 // Heartbeat check every 2 minutes
-                setInterval(function () {
+                var idleInterval = setInterval(function () {
                     var now = Date.now();
                     var idleDuration = now - lastActivityTime;
 
                     if (idleDuration >= IDLE_TIMEOUT_MS) {
+                        clearInterval(idleInterval);
                         // User walked away from PC: Heartbeat stops, redirect immediately to login
-                        window.location.href = window.resolveUrl('~/Account/Login?reason=idle');
+                        window.location.href = loginIdleUrl;
                         return;
                     }
 
                     // Only send heartbeat if user actually had activity in the last 2 minutes and tab is visible
                     if (hadRecentActivity && document.visibilityState === 'visible') {
                         hadRecentActivity = false; // reset for next 2-minute cycle
-                        fetch('~/Account/Heartbeat', {
+                        fetch(heartbeatUrl, {
                             method: 'POST',
                             headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        }).then(function (res) {
+                            if (res && (res.status === 401 || (res.redirected && res.url && res.url.toLowerCase().indexOf('/account/login') !== -1))) {
+                                clearInterval(idleInterval);
+                                window.location.href = loginIdleUrl;
+                            }
                         }).catch(function () { });
                     }
                 }, 120000); // 2 minutes

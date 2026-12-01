@@ -47,17 +47,116 @@ namespace GCTL.Service.SepDocumentation
 
         public static string NormalizeStatus(string? raw)
         {
-            if (string.IsNullOrWhiteSpace(raw)) return "Pending";
-            var s = raw.Trim();
-            if (s == "01" || s.Contains("Pending", StringComparison.OrdinalIgnoreCase) || s.Contains("Doc", StringComparison.OrdinalIgnoreCase))
-                return "Pending";
-            if (s == "02" || s == "03" || s == "04" || s.Contains("Transit", StringComparison.OrdinalIgnoreCase) || s.Contains("Depart", StringComparison.OrdinalIgnoreCase) || s.Contains("Shipping", StringComparison.OrdinalIgnoreCase))
-                return "In Transit";
-            if (s == "05" || s == "06" || s.Contains("Clearance", StringComparison.OrdinalIgnoreCase) || s.Contains("Custom", StringComparison.OrdinalIgnoreCase) || s.Contains("Unstuffing", StringComparison.OrdinalIgnoreCase) || s.Contains("Arrived", StringComparison.OrdinalIgnoreCase))
-                return "Customs Clearance";
-            if (s == "07" || s == "12" || s.Contains("Deliver", StringComparison.OrdinalIgnoreCase) || s.Contains("Shipment", StringComparison.OrdinalIgnoreCase) || s.Contains("Complete", StringComparison.OrdinalIgnoreCase) || s.Contains("Handover", StringComparison.OrdinalIgnoreCase) || s.Contains("Close", StringComparison.OrdinalIgnoreCase))
+            return ResolveJobStatus(raw, null, null, null, null, null, null, null, null);
+        }
+
+        public static string ResolveJobStatus(
+            string? rawStatus,
+            DateTime? dateOfClearence,
+            DateTime? cargoHandoverDate,
+            string? beNo,
+            DateTime? dischargeDate,
+            DateTime? ata,
+            DateTime? eta,
+            DateTime? etaCtgPort,
+            DateTime? etdDate)
+        {
+            if (!string.IsNullOrWhiteSpace(rawStatus))
+            {
+                var s = rawStatus.Trim();
+
+                // 1. Delivered
+                if (s == "07" || s == "12"
+                    || s.Equals("DD", StringComparison.OrdinalIgnoreCase)
+                    || s.Equals("D", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Deliver", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Deiver", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Export done", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Shipment", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Complete", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Handover", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Close", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Delivered";
+                }
+
+                // 2. In Transit (checked before Customs Clearance so "NOT BERTH" / "NOT DISCHARGED" don't match Berth/Discharged)
+                if (s == "02" || s == "03" || s == "04"
+                    || s.Contains("Transit", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Depart", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Shipping", StringComparison.OrdinalIgnoreCase)
+                    || ((s.Contains("NOT", StringComparison.OrdinalIgnoreCase) || s.Contains("NOR", StringComparison.OrdinalIgnoreCase))
+                        && (s.Contains("BERTH", StringComparison.OrdinalIgnoreCase)
+                            || s.Contains("EBRTH", StringComparison.OrdinalIgnoreCase)
+                            || s.Contains("BETRH", StringComparison.OrdinalIgnoreCase)
+                            || s.Contains("DISCHARG", StringComparison.OrdinalIgnoreCase)
+                            || s.Contains("DISACHRG", StringComparison.OrdinalIgnoreCase)
+                            || s.Contains("DISCAHRG", StringComparison.OrdinalIgnoreCase)))
+                    || s.StartsWith("ETA", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "In Transit";
+                }
+
+                // 3. Customs Clearance
+                if (s == "05" || s == "06"
+                    || s.Equals("W", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Clearance", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Custom", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Unstuff", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Unstuuf", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Unstuf", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Discharg", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Dischag", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Discarg", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Diachrg", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Assessment", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Undertak", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Undertal", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Under taking", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Vessel Berth", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Moved to", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Arrived", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Customs Clearance";
+                }
+
+                // 4. Explicit Pending / Position Not Found
+                if (s == "01"
+                    || s.Contains("Pending", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Doc", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Position", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Postion", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Psoition", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Positon", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Possition", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Positrion", StringComparison.OrdinalIgnoreCase)
+                    || s.Contains("Poistion", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Pending";
+                }
+            }
+
+            // 5. Fallback from operational milestone dates/fields when ShipmentStatus is blank or unrecognized
+            if (dateOfClearence.HasValue || cargoHandoverDate.HasValue)
                 return "Delivered";
-            return s;
+            if (!string.IsNullOrWhiteSpace(beNo) || dischargeDate.HasValue || ata.HasValue)
+                return "Customs Clearance";
+            if (eta.HasValue || etaCtgPort.HasValue || etdDate.HasValue)
+                return "In Transit";
+
+            return "Pending";
+        }
+
+        private static bool TryNormalizeCanonicalStatusFilter(string? jobStatus, out string canonicalStatus)
+        {
+            canonicalStatus = "";
+            if (string.IsNullOrWhiteSpace(jobStatus)) return false;
+            var s = jobStatus.Trim();
+            if (s.Equals("Pending", StringComparison.OrdinalIgnoreCase)) { canonicalStatus = "Pending"; return true; }
+            if (s.Equals("In Transit", StringComparison.OrdinalIgnoreCase) || s.Equals("Transit", StringComparison.OrdinalIgnoreCase)) { canonicalStatus = "In Transit"; return true; }
+            if (s.Equals("Customs Clearance", StringComparison.OrdinalIgnoreCase) || s.Equals("Clearance", StringComparison.OrdinalIgnoreCase)) { canonicalStatus = "Customs Clearance"; return true; }
+            if (s.Equals("Delivered", StringComparison.OrdinalIgnoreCase)) { canonicalStatus = "Delivered"; return true; }
+            return false;
         }
 
         #region Grid & Dashboard
@@ -116,46 +215,70 @@ namespace GCTL.Service.SepDocumentation
                         (x.BillNo != null && x.BillNo.Contains(search)));
                 }
 
-                if (!string.IsNullOrWhiteSpace(jobStatus))
+                int filteredCount;
+                List<GCTL.Data.Models.SepDocumentation> pagedEntities;
+
+                if (!string.IsNullOrWhiteSpace(jobStatus) && TryNormalizeCanonicalStatusFilter(jobStatus, out var targetCanonicalStatus))
                 {
-                    var status = jobStatus.Trim();
-                    if (status.Equals("DocsPending", StringComparison.OrdinalIgnoreCase))
+                    var statusRows = await baseDocs
+                        .OrderByDescending(x => x.Tc)
+                        .Select(d => new
+                        {
+                            d.Tc,
+                            d.ShipmentStatus,
+                            d.DateOfClearence,
+                            d.CargoHandoverDate,
+                            d.Beno,
+                            d.Dischargedate,
+                            d.Ata,
+                            d.Eta,
+                            d.Etactgport,
+                            d.Etddate
+                        })
+                        .ToListAsync();
+
+                    var matchedTcs = statusRows
+                        .Where(d => ResolveJobStatus(d.ShipmentStatus, d.DateOfClearence, d.CargoHandoverDate, d.Beno, d.Dischargedate, d.Ata, d.Eta, d.Etactgport, d.Etddate)
+                            .Equals(targetCanonicalStatus, StringComparison.OrdinalIgnoreCase))
+                        .Select(d => d.Tc)
+                        .ToList();
+
+                    filteredCount = matchedTcs.Count;
+                    var pageTcs = matchedTcs.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                    pagedEntities = pageTcs.Count > 0
+                        ? await _sepDocumentationRepository.All().AsNoTracking()
+                            .Where(x => pageTcs.Contains(x.Tc))
+                            .OrderByDescending(x => x.Tc)
+                            .ToListAsync()
+                        : new List<GCTL.Data.Models.SepDocumentation>();
+                }
+                else
+                {
+                    if (!string.IsNullOrWhiteSpace(jobStatus))
                     {
-                        var jobNosWithDocs = _documentInfoRepository.All().AsNoTracking().Select(x => x.JobNo).Distinct();
-                        baseDocs = baseDocs.Where(x => !jobNosWithDocs.Contains(x.JobNo));
+                        var status = jobStatus.Trim();
+                        if (status.Equals("DocsPending", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var jobNosWithDocs = _documentInfoRepository.All().AsNoTracking().Select(x => x.JobNo).Distinct();
+                            baseDocs = baseDocs.Where(x => !jobNosWithDocs.Contains(x.JobNo));
+                        }
+                        else
+                        {
+                            baseDocs = baseDocs.Where(x => x.ShipmentStatus != null && x.ShipmentStatus.Contains(status));
+                        }
                     }
-                    else if (status.Equals("Pending", StringComparison.OrdinalIgnoreCase))
-                    {
-                        baseDocs = baseDocs.Where(x => x.ShipmentStatus == null || x.ShipmentStatus == "" || x.ShipmentStatus == "01" || x.ShipmentStatus.Contains("Pending") || x.ShipmentStatus.Contains("Doc"));
-                    }
-                    else if (status.Equals("In Transit", StringComparison.OrdinalIgnoreCase) || status.Equals("Transit", StringComparison.OrdinalIgnoreCase))
-                    {
-                        baseDocs = baseDocs.Where(x => x.ShipmentStatus == "02" || x.ShipmentStatus == "03" || x.ShipmentStatus == "04" || (x.ShipmentStatus != null && (x.ShipmentStatus.Contains("Transit") || x.ShipmentStatus.Contains("Depart") || x.ShipmentStatus.Contains("Shipping"))));
-                    }
-                    else if (status.Equals("Customs Clearance", StringComparison.OrdinalIgnoreCase) || status.Equals("Clearance", StringComparison.OrdinalIgnoreCase))
-                    {
-                        baseDocs = baseDocs.Where(x => x.ShipmentStatus == "05" || x.ShipmentStatus == "06" || (x.ShipmentStatus != null && (x.ShipmentStatus.Contains("Clearance") || x.ShipmentStatus.Contains("Custom") || x.ShipmentStatus.Contains("Unstuffing") || x.ShipmentStatus.Contains("Arrived"))));
-                    }
-                    else if (status.Equals("Delivered", StringComparison.OrdinalIgnoreCase))
-                    {
-                        baseDocs = baseDocs.Where(x => x.ShipmentStatus == "07" || x.ShipmentStatus == "12" || (x.ShipmentStatus != null && (x.ShipmentStatus.Contains("Deliver") || x.ShipmentStatus.Contains("Shipment") || x.ShipmentStatus.Contains("Complete") || x.ShipmentStatus.Contains("Handover"))));
-                    }
-                    else
-                    {
-                        baseDocs = baseDocs.Where(x => x.ShipmentStatus != null && x.ShipmentStatus.Contains(status));
-                    }
+
+                    filteredCount = await baseDocs.CountAsync();
+                    pagedEntities = await baseDocs
+                        .OrderByDescending(x => x.Tc)
+                        .Skip((page - 1) * pageSize)
+                        .Take(pageSize)
+                        .ToListAsync();
                 }
 
-                var filteredCount = await baseDocs.CountAsync();
                 var totalCount = (dateFrom.HasValue || dateTo.HasValue || !string.IsNullOrWhiteSpace(customerId) || !string.IsNullOrWhiteSpace(shipmentMode) || !string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(jobStatus))
                     ? await _sepDocumentationRepository.All().AsNoTracking().CountAsync()
                     : filteredCount;
-
-                var pagedEntities = await baseDocs
-                    .OrderByDescending(x => x.Tc)
-                    .Skip((page - 1) * pageSize)
-                    .Take(pageSize)
-                    .ToListAsync();
 
                 if (pagedEntities.Count == 0)
                 {
@@ -275,7 +398,7 @@ namespace GCTL.Service.SepDocumentation
                         DocReceivedDate = d.DocReceivedDate,
                         DocReceivedDateFormatted = d.DocReceivedDate.HasValue ? d.DocReceivedDate.Value.ToString("dd/MM/yyyy") : "",
                         LCValue = d.Lcvalue,
-                        JobStatus = NormalizeStatus(d.ShipmentStatus),
+                        JobStatus = ResolveJobStatus(d.ShipmentStatus, d.DateOfClearence, d.CargoHandoverDate, d.Beno, d.Dischargedate, d.Ata, d.Eta, d.Etactgport, d.Etddate),
                         Eta = d.Etactgport ?? d.Eta,
                         EtaFormatted = (d.Etactgport ?? d.Eta).HasValue ? (d.Etactgport ?? d.Eta)!.Value.ToString("dd/MM/yyyy") : "",
                         InvoiceValue = d.InvoiceValue,
@@ -370,7 +493,8 @@ namespace GCTL.Service.SepDocumentation
                         (x.BillNo != null && x.BillNo.Contains(search)));
                 }
 
-                if (!string.IsNullOrWhiteSpace(jobStatus))
+                bool filterByCanonicalStatus = TryNormalizeCanonicalStatusFilter(jobStatus, out var targetSummaryStatus);
+                if (!string.IsNullOrWhiteSpace(jobStatus) && !filterByCanonicalStatus)
                 {
                     var status = jobStatus.Trim();
                     if (status.Equals("DocsPending", StringComparison.OrdinalIgnoreCase))
@@ -378,29 +502,13 @@ namespace GCTL.Service.SepDocumentation
                         var jobNosWithDocs = _documentInfoRepository.All().AsNoTracking().Select(x => x.JobNo).Distinct();
                         query = query.Where(x => !jobNosWithDocs.Contains(x.JobNo));
                     }
-                    else if (status.Equals("Pending", StringComparison.OrdinalIgnoreCase))
-                    {
-                        query = query.Where(x => x.ShipmentStatus == null || x.ShipmentStatus == "" || x.ShipmentStatus == "01" || x.ShipmentStatus.Contains("Pending") || x.ShipmentStatus.Contains("Doc"));
-                    }
-                    else if (status.Equals("In Transit", StringComparison.OrdinalIgnoreCase) || status.Equals("Transit", StringComparison.OrdinalIgnoreCase))
-                    {
-                        query = query.Where(x => x.ShipmentStatus == "02" || x.ShipmentStatus == "03" || x.ShipmentStatus == "04" || (x.ShipmentStatus != null && (x.ShipmentStatus.Contains("Transit") || x.ShipmentStatus.Contains("Depart") || x.ShipmentStatus.Contains("Shipping"))));
-                    }
-                    else if (status.Equals("Customs Clearance", StringComparison.OrdinalIgnoreCase) || status.Equals("Clearance", StringComparison.OrdinalIgnoreCase))
-                    {
-                        query = query.Where(x => x.ShipmentStatus == "05" || x.ShipmentStatus == "06" || (x.ShipmentStatus != null && (x.ShipmentStatus.Contains("Clearance") || x.ShipmentStatus.Contains("Custom") || x.ShipmentStatus.Contains("Unstuffing") || x.ShipmentStatus.Contains("Arrived"))));
-                    }
-                    else if (status.Equals("Delivered", StringComparison.OrdinalIgnoreCase))
-                    {
-                        query = query.Where(x => x.ShipmentStatus == "07" || x.ShipmentStatus == "12" || (x.ShipmentStatus != null && (x.ShipmentStatus.Contains("Deliver") || x.ShipmentStatus.Contains("Shipment") || x.ShipmentStatus.Contains("Complete") || x.ShipmentStatus.Contains("Handover"))));
-                    }
                     else
                     {
                         query = query.Where(x => x.ShipmentStatus != null && x.ShipmentStatus.Contains(status));
                     }
                 }
 
-                var jobList = await query
+                var rawJobList = await query
                     .Select(d => new
                     {
                         d.Tc,
@@ -408,6 +516,32 @@ namespace GCTL.Service.SepDocumentation
                         d.Date,
                         d.ExpenseTypeId,
                         d.ShipmentStatus,
+                        d.DocReceivedDate,
+                        d.DateOfClearence,
+                        d.CargoHandoverDate,
+                        d.Beno,
+                        d.Dischargedate,
+                        d.Ata,
+                        d.Eta,
+                        d.Etactgport,
+                        d.Etddate,
+                        d.InvoiceValue,
+                        d.Lcvalue,
+                        d.Bdtrate,
+                        d.CustomerId,
+                        d.PortNameId
+                    })
+                    .ToListAsync();
+
+                var jobList = rawJobList
+                    .Select(d => new
+                    {
+                        d.Tc,
+                        d.JobNo,
+                        d.Date,
+                        d.ExpenseTypeId,
+                        d.ShipmentStatus,
+                        ResolvedStatus = ResolveJobStatus(d.ShipmentStatus, d.DateOfClearence, d.CargoHandoverDate, d.Beno, d.Dischargedate, d.Ata, d.Eta, d.Etactgport, d.Etddate),
                         d.DocReceivedDate,
                         d.DateOfClearence,
                         d.Ata,
@@ -419,7 +553,8 @@ namespace GCTL.Service.SepDocumentation
                         d.CustomerId,
                         d.PortNameId
                     })
-                    .ToListAsync();
+                    .Where(d => !filterByCanonicalStatus || d.ResolvedStatus.Equals(targetSummaryStatus, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
 
                 summary.TotalJobs = jobList.Count;
                 var modes = (await _shipmentModeRepository.All().AsNoTracking().ToListAsync())
@@ -443,11 +578,11 @@ namespace GCTL.Service.SepDocumentation
                     return summary;
                 }
 
-                // Status groupings using NormalizeStatus
-                summary.PendingJobs = jobList.Count(x => NormalizeStatus(x.ShipmentStatus) == "Pending");
-                summary.InTransitJobs = jobList.Count(x => NormalizeStatus(x.ShipmentStatus) == "In Transit");
-                summary.ClearanceJobs = jobList.Count(x => NormalizeStatus(x.ShipmentStatus) == "Customs Clearance");
-                summary.DeliveredJobs = jobList.Count(x => NormalizeStatus(x.ShipmentStatus) == "Delivered");
+                // Status groupings using ResolvedStatus
+                summary.PendingJobs = jobList.Count(x => x.ResolvedStatus == "Pending");
+                summary.InTransitJobs = jobList.Count(x => x.ResolvedStatus == "In Transit");
+                summary.ClearanceJobs = jobList.Count(x => x.ResolvedStatus == "Customs Clearance");
+                summary.DeliveredJobs = jobList.Count(x => x.ResolvedStatus == "Delivered");
 
                 // Total Invoice Value in BDT
                 summary.TotalInvoiceValueBDT = jobList.Sum(x =>
@@ -476,9 +611,13 @@ namespace GCTL.Service.SepDocumentation
                         x.ShipmentStatus,
                         x.DocReceivedDate,
                         x.DateOfClearence,
+                        x.CargoHandoverDate,
+                        x.Beno,
+                        x.Dischargedate,
                         x.Ata,
                         Eta = x.Etactgport ?? x.Eta,
                         x.Etactgport,
+                        x.Etddate,
                         x.InvoiceValue,
                         x.Lcvalue,
                         x.Bdtrate,
@@ -488,7 +627,7 @@ namespace GCTL.Service.SepDocumentation
                     .ToListAsync();
 
                 var upcomingRaw = upcomingCandidates
-                    .Where(x => NormalizeStatus(x.ShipmentStatus) != "Delivered")
+                    .Where(x => ResolveJobStatus(x.ShipmentStatus, x.DateOfClearence, x.CargoHandoverDate, x.Beno, x.Dischargedate, x.Ata, x.Eta, x.Etactgport, x.Etddate) != "Delivered")
                     .Take(10)
                     .ToList();
 
@@ -506,7 +645,7 @@ namespace GCTL.Service.SepDocumentation
                 }
 
                 // On time delivery rate
-                var deliveredJobs = jobList.Where(x => NormalizeStatus(x.ShipmentStatus) == "Delivered").ToList();
+                var deliveredJobs = jobList.Where(x => x.ResolvedStatus == "Delivered").ToList();
                 if (deliveredJobs.Count > 0)
                 {
                     var onTime = deliveredJobs.Count(x => !x.Eta.HasValue || !x.Ata.HasValue || x.Ata.Value.Date <= x.Eta.Value.Date);
@@ -712,6 +851,7 @@ namespace GCTL.Service.SepDocumentation
                 LCANo = h.Lcano,
                 VesselName = h.VesselName,
                 PortType = h.PortId,
+                ShipmentStatus = string.IsNullOrWhiteSpace(h.ShipmentStatus) ? "" : NormalizeStatus(h.ShipmentStatus),
                 Remarks = h.Remarks,
 
                 // shared
@@ -1831,7 +1971,8 @@ namespace GCTL.Service.SepDocumentation
         {
             try
             {
-                var data = await _customerRepository.All()
+                customerId = (customerId ?? "").Trim();
+                var data = await _customerRepository.All().AsNoTracking()
                     .Where(x => x.CustomerId == customerId)
                     .Select(x => new CustomerInfoDto
                     {
@@ -1859,6 +2000,11 @@ namespace GCTL.Service.SepDocumentation
                         Success = false,
                         Message = $"No customer found with CustomerId: {customerId}"
                     };
+                }
+
+                if (string.IsNullOrWhiteSpace(data.CustomerAddress) && delivaryAddress.Count > 0)
+                {
+                    data.CustomerAddress = delivaryAddress.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.DelivaryAddress))?.DelivaryAddress ?? "";
                 }
 
                 data.DelivaryAddress = delivaryAddress;

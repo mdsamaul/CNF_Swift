@@ -51,10 +51,10 @@
             IsRequired = false,
             ReserveActionSlot = true,
             ShowQuickAdd = true,
-            QuickAddUrl = Url.Action("Create", "PlaceOfLoading"),
+            QuickAddUrl = "/CfDefPlaceOfLoading?embedded=1",
             QuickAddTarget = "#placeOfLoadingId",
-            QuickAddReloadUrl = Url.Action("GetPlaceOfLoading", "Cascading"),
-            QuickAddTitle = "Add Place of Loading"
+            QuickAddReloadUrl = "/DailyJobUpdateEntry/GetPlaceOfLoadingList",
+            QuickAddTitle = "Place of Loading Master"
         })
 
         @* ---------- ETD Date ---------- *@
@@ -80,10 +80,10 @@
             IsRequired = false,
             ReserveActionSlot = true,
             ShowQuickAdd = true,
-            QuickAddUrl = Url.Action("Create", "ShedYard"),
+            QuickAddUrl = "/CfDefShedYard?embedded=1",
             QuickAddTarget = "#shedYardId",
-            QuickAddReloadUrl = Url.Action("GetShedYard", "Cascading"),
-            QuickAddTitle = "Add Shed/Yard"
+            QuickAddReloadUrl = "/DailyJobUpdateEntry/GetShedYardList",
+            QuickAddTitle = "Shed / Yard Master"
         })
 
         @* ---------- Freight Charge (Select with QuickAdd) ---------- *@
@@ -98,10 +98,10 @@
             IsRequired = false,
             ReserveActionSlot = true,
             ShowQuickAdd = true,
-            QuickAddUrl = Url.Action("Create", "FreightCharge"),
+            QuickAddUrl = "/PaymentTerms?embedded=1",
             QuickAddTarget = "#freightChargeId",
-            QuickAddReloadUrl = Url.Action("GetFreightCharge", "Cascading"),
-            QuickAddTitle = "Add Freight Charge"
+            QuickAddReloadUrl = "/DailyJobUpdateEntry/GetFreightChargeList",
+            QuickAddTitle = "Freight / Payment Terms Master"
         })
 
         @* ---------- Highlighted Section: Shipment Status, Date & Time, Remarks ---------- *@
@@ -125,7 +125,7 @@
             @* ---------- Date & Time (DualInput: Date + Time) ---------- *@
             @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
             {
-                InputId = "dateField",
+                InputId = "Date",
                 LabelText = "Date & Time",
                 FieldType = FieldType.DualInput,
                 Placeholder = "dd/mm/yyyy",
@@ -137,7 +137,7 @@
                 InputCssClass = "custom-datepicker",
                 SecondField = new DynamicFieldColumnModel
                 {
-                    InputId = "timeField",
+                    InputId = "Time",
                     Placeholder = "Time",
                     FieldType = FieldType.Text,
                     IsRequired = false,

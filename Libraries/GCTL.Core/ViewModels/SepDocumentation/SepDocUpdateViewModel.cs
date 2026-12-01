@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace GCTL.Core.ViewModels.SepDocumentation
 {
@@ -181,7 +182,7 @@ namespace GCTL.Core.ViewModels.SepDocumentation
         public string? FfcarrierName { get; set; }
         public string? Ffetd { get; set; }
 
-        // FF Field Aliases for UI / JSON binding
+        // FF Field Aliases for UI / Form binding (JsonIgnore on case-insensitive duplicates to prevent System.Text.Json collision)
         public string? FfShipper { get => FfshipperCode; set => FfshipperCode = value; }
         public string? FfConsignee { get => FfconsigneeCodeImporter; set => FfconsigneeCodeImporter = value; }
         public string? FfNotifyParty { get => FfnotifyPartyCode; set => FfnotifyPartyCode = value; }
@@ -189,17 +190,17 @@ namespace GCTL.Core.ViewModels.SepDocumentation
         public string? FfPol { get => Ffpolcode; set => Ffpolcode = value; }
         public string? FfPod { get => Ffpodcode; set => Ffpodcode = value; }
         public string? FfPodeliver { get => FfpodeliverCode; set => FfpodeliverCode = value; }
-        public string? FfGrossWeight { get => FfgrossWeight; set => FfgrossWeight = value; }
-        public string? FfGrossWeightUnit { get => FfgrossWeightUnit; set => FfgrossWeightUnit = value; }
-        public string? FfCbm { get => Ffcbm; set => Ffcbm = value; }
-        public string? FfMawb { get => Ffmawb; set => Ffmawb = value; }
-        public string? FfHawb { get => Ffhawb; set => Ffhawb = value; }
-        public DateTime? FfHawbDate { get => Ffhawbdate; set => Ffhawbdate = value; }
-        public DateTime? FfDepartureDate { get => FfdepartureDate; set => FfdepartureDate = value; }
-        public DateTime? FfArrivalDate { get => FfarrivalDate; set => FfarrivalDate = value; }
-        public string? FfCommodity { get => Ffcommodity; set => Ffcommodity = value; }
-        public string? FfCarrierName { get => FfcarrierName; set => FfcarrierName = value; }
-        public string? FfEtd { get => Ffetd; set => Ffetd = value; }
+        [JsonIgnore] public string? FfGrossWeight { get => FfgrossWeight; set => FfgrossWeight = value; }
+        [JsonIgnore] public string? FfGrossWeightUnit { get => FfgrossWeightUnit; set => FfgrossWeightUnit = value; }
+        [JsonIgnore] public string? FfCbm { get => Ffcbm; set => Ffcbm = value; }
+        [JsonIgnore] public string? FfMawb { get => Ffmawb; set => Ffmawb = value; }
+        [JsonIgnore] public string? FfHawb { get => Ffhawb; set => Ffhawb = value; }
+        [JsonIgnore] public DateTime? FfHawbDate { get => Ffhawbdate; set => Ffhawbdate = value; }
+        [JsonIgnore] public DateTime? FfDepartureDate { get => FfdepartureDate; set => FfdepartureDate = value; }
+        [JsonIgnore] public DateTime? FfArrivalDate { get => FfarrivalDate; set => FfarrivalDate = value; }
+        [JsonIgnore] public string? FfCommodity { get => Ffcommodity; set => Ffcommodity = value; }
+        [JsonIgnore] public string? FfCarrierName { get => FfcarrierName; set => FfcarrierName = value; }
+        [JsonIgnore] public string? FfEtd { get => Ffetd; set => Ffetd = value; }
     }
 
     public class SepDocJobListDto
