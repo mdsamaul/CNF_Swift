@@ -56,4 +56,22 @@ public partial class CfOperationalFundRequisitionDetail
     public string AdjustDetailsBankAccount { get; set; }
 
     public string ExpenseHeadRemarks { get; set; }
+
+    public decimal? AdjustForwardAmount { get; set; }
+
+    public string AdjustPaidAs { get; set; }
+
+    public string AdjustPaidTo { get; set; }
+
+    public string AdvanceEmployeeId { get; set; }
+
+    public string DueVendorId { get; set; }
+
+    public decimal? ForwardAmount { get; set; }
+
+    public string PaidAs { get; set; }
+
+    public string PaidTo { get; set; }
+
+    public string Remarks { get; set; }
 }

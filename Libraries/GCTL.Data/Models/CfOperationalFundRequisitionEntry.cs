@@ -60,4 +60,102 @@ public partial class CfOperationalFundRequisitionEntry
     public string BankAccount2 { get; set; }
 
     public string ExpenseTypeId { get; set; }
+
+    public string AccountantId { get; set; }
+
+    public string AdjustCancelltedServiceProvidedType { get; set; }
+
+    public DateTime? BillAdjustDate { get; set; }
+
+    public string BillAdjustUser { get; set; }
+
+    public string CancelltedServiceProvidedType { get; set; }
+
+    public string CheckForwardApprovalBy { get; set; }
+
+    public DateTime? CheckForwardApprovalDateTime { get; set; }
+
+    public string CheckForwardApprovalStatus { get; set; }
+
+    public string CheckForwardIsReviewed { get; set; }
+
+    public string CheckForwardRemarks { get; set; }
+
+    public string CustomerId { get; set; }
+
+    public DateTime? DeliveryDate { get; set; }
+
+    public string DisburseEmployeeId { get; set; }
+
+    public string FinalApprovalIsReviewed { get; set; }
+
+    public string IsAdjustCheckForwareReviewed { get; set; }
+
+    public string IsAdjustFinalReviewed { get; set; }
+
+    public string IsBillAdjustReviewed { get; set; }
+
+    public string IsReviewed { get; set; }
+
+    public string IsVoucherCheckReviewd { get; set; }
+
+    public string IsVoucherCheckReviewdFromAdjust { get; set; }
+
+    public decimal? LabTestBrtccharge { get; set; }
+
+    public decimal? Noccharges { get; set; }
+
+    public decimal? OffDockDeliveryCharge { get; set; }
+
+    public decimal? OffDockKeepDownCharge { get; set; }
+
+    public string OfradjustCheckForwareApprovalStatus { get; set; }
+
+    public string OfradjustCheckForwareBy { get; set; }
+
+    public DateTime? OfradjustCheckForwareDateTime { get; set; }
+
+    public string OfradjustCheckForwareRemarks { get; set; }
+
+    public string OfradjustDisburseAccountApprovalStatus { get; set; }
+
+    public string OfradjustDisburseAccountBy { get; set; }
+
+    public DateTime? OfradjustDisburseAccountDateTime { get; set; }
+
+    public string OfradjustDisburseAccountRemarks { get; set; }
+
+    public string OfradjustFinalApprovalStatus { get; set; }
+
+    public string OfradjustFinalBy { get; set; }
+
+    public DateTime? OfradjustFinalDateTime { get; set; }
+
+    public string OfradjustFinalRemarks { get; set; }
+
+    public string OfrdisbursApprovalStatus { get; set; }
+
+    public string OfrdisbursBy { get; set; }
+
+    public DateTime? OfrdisbursDateTime { get; set; }
+
+    public string OfrdisbursRemarks { get; set; }
+
+    public string OfrfinalApprovalBy { get; set; }
+
+    public DateTime? OfrfinalApprovalDateTime { get; set; }
+
+    public string OfrfinalApprovalRemarks { get; set; }
+
+    public string OfrfinalApprovalStatus { get; set; }
+
+    public decimal? OtherReceiptsCharge { get; set; }
+
+    public decimal? PortDemurrage { get; set; }
+
+    public string ServiceTypeId { get; set; }
+
+    public decimal? ShippingLineDemurrage { get; set; }
+
+    public decimal? TransportCost { get; set; }
 }

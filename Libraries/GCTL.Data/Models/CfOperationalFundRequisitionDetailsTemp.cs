@@ -44,4 +44,6 @@ public partial class CfOperationalFundRequisitionDetailsTemp
     public string EmployeeId { get; set; }
 
     public string ExpenseHeadRemarks { get; set; }
+
+    public string Remarks { get; set; }
 }

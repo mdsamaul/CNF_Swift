@@ -1,0 +1,36 @@
+@model List<GCTL.Core.ViewModels.ShipmentModel.ShipmentModelSetupViewModel>
+
+<table id="ShipmentModel-grid" class="table table-striped table-bordered table-sm table-hover table-common">
+    <thead class="row-border">
+        <tr class="table row-border">
+            <th class="text-center text-middle" style="width: 10%;">
+                Select <br /> <input type="checkbox" id="ShipmentModel-check-all" />
+            </th>
+            <th class="text-center text-middle" style="width: 10%;">ID</th>
+            <th class="text-center text-middle" style="width: 80%;">Shipment Model</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model == null || !Model.Any())
+        {
+            <tr class="text-center text-middle">
+                <td colspan="3">No records found</td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var item in Model.OrderByDescending(x => x.ShipmentModelId))
+            {
+                <tr>
+                    <td class="text-center">
+                        <input type="checkbox" class="text-center text-middle checkBox" data-id="@item.ShipmentModelId" value="@item.ShipmentModelId" />
+                    </td>
+                    <td class="text-center">
+                        <a href="javascript:void(0);" class="js-ShipmentModel-edit" data-id="@item.ShipmentModelId">@item.ShipmentModelId</a>
+                    </td>
+                    <td class="text-center">@item.ShipmentModelName</td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>

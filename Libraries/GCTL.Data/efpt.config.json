@@ -123,6 +123,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[BillPrefix]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[BundleComponent]",
          "ObjectType": 0
       },
@@ -224,6 +228,10 @@
       },
       {
          "Name": "[dbo].[CF_PaymentReceiveEntry]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_ShipmentModel]",
          "ObjectType": 0
       },
       {

@@ -290,7 +290,7 @@ namespace GCTL.UI.Core.Controllers.VoucherEntry
             var ws = package.Workbook.Worksheets.Add("Voucher List");
             ws.View.ShowGridLines = true;
 
-            string[] headers = { "Voucher No.", "Date", "Type", "Branch", "Narration", "Amount (৳)", "Status" };
+            string[] headers = { "Voucher No.", "Date", "Type", "Branch", "Narration", "Amount (৳)", "Invoice No.", "Job No.", "Prepared By", "Entry Date", "Is Checked", "Is Approved" };
             ws.Row(1).Height = 26;
             for (int i = 0; i < headers.Length; i++)
             {
@@ -303,7 +303,7 @@ namespace GCTL.UI.Core.Controllers.VoucherEntry
                 cell.Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.FromArgb(19, 82, 60));
                 cell.Style.Font.Color.SetColor(System.Drawing.Color.White);
                 cell.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
-                cell.Style.HorizontalAlignment = (i == 5) ? ExcelHorizontalAlignment.Right : ((i == 1 || i == 2 || i == 6) ? ExcelHorizontalAlignment.Center : ExcelHorizontalAlignment.Left);
+                cell.Style.HorizontalAlignment = (i == 5) ? ExcelHorizontalAlignment.Right : ((i == 1 || i == 2 || i == 6 || i == 7 || i == 9 || i == 10 || i == 11) ? ExcelHorizontalAlignment.Center : ExcelHorizontalAlignment.Left);
 
                 cell.Style.Border.Top.Style = ExcelBorderStyle.Thin;
                 cell.Style.Border.Top.Color.SetColor(System.Drawing.Color.FromArgb(19, 82, 60));
@@ -332,7 +332,7 @@ namespace GCTL.UI.Core.Controllers.VoucherEntry
                     ws.Cells[row, 2].Value = v.VoucherDateFormatted;
                     ws.Cells[row, 2].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
 
-                    ws.Cells[row, 3].Value = v.VoucherType_Code;
+                    ws.Cells[row, 3].Value = v.VoucherTypeShortName ?? v.VoucherTypeName ?? v.VoucherType_Code;
                     ws.Cells[row, 3].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
                     ws.Cells[row, 3].Style.Font.Bold = true;
 
@@ -346,16 +346,35 @@ namespace GCTL.UI.Core.Controllers.VoucherEntry
                     ws.Cells[row, 6].Style.Numberformat.Format = "#,##0.00";
                     ws.Cells[row, 6].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
+                    ws.Cells[row, 7].Value = v.InvoiceNo ?? "";
+                    ws.Cells[row, 7].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                    ws.Cells[row, 8].Value = v.JobNo ?? "";
+                    ws.Cells[row, 8].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                    ws.Cells[row, 9].Value = v.PreparedBy ?? "";
+                    ws.Cells[row, 9].Style.HorizontalAlignment = ExcelHorizontalAlignment.Left;
+
+                    ws.Cells[row, 10].Value = v.EntryDateFormatted ?? "";
+                    ws.Cells[row, 10].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                    var isChecked = string.Equals(v.IsChecked?.Trim(), "Y", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(v.IsChecked?.Trim(), "Checked", StringComparison.OrdinalIgnoreCase);
+                    var isCheckedRecheck = string.Equals(v.IsChecked?.Trim(), "R", StringComparison.OrdinalIgnoreCase);
+                    ws.Cells[row, 11].Value = isChecked ? "Checked" : (isCheckedRecheck ? "Recheck" : "Pending");
+                    ws.Cells[row, 11].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
                     var isApproved = string.Equals(v.IsApproved?.Trim(), "Posted", StringComparison.OrdinalIgnoreCase) ||
                                      string.Equals(v.IsApproved?.Trim(), "Approved", StringComparison.OrdinalIgnoreCase) ||
                                      string.Equals(v.IsApproved?.Trim(), "Approval", StringComparison.OrdinalIgnoreCase) ||
                                      string.Equals(v.IsApproved?.Trim(), "Y", StringComparison.OrdinalIgnoreCase) ||
                                      string.Equals(v.IsApproved?.Trim(), "1", StringComparison.OrdinalIgnoreCase);
+                    var isApprovedRecheck = string.Equals(v.IsApproved?.Trim(), "R", StringComparison.OrdinalIgnoreCase);
 
-                    ws.Cells[row, 7].Value = isApproved ? "Approved" : "Pending";
-                    ws.Cells[row, 7].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    ws.Cells[row, 12].Value = isApproved ? "Approved" : (isApprovedRecheck ? "Recheck" : "Pending");
+                    ws.Cells[row, 12].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
 
-                    for (int c = 1; c <= 7; c++)
+                    for (int c = 1; c <= headers.Length; c++)
                     {
                         ws.Cells[row, c].Style.Font.Name = "Segoe UI";
                         ws.Cells[row, c].Style.Font.Size = 9.5f;
@@ -393,7 +412,7 @@ namespace GCTL.UI.Core.Controllers.VoucherEntry
             ws.Cells[row, 6].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
             ws.Cells[row, 6].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
 
-            for (int c = 1; c <= 7; c++)
+            for (int c = 1; c <= headers.Length; c++)
             {
                 ws.Cells[row, c].Style.Border.Top.Style = ExcelBorderStyle.Thin;
                 ws.Cells[row, c].Style.Border.Top.Color.SetColor(System.Drawing.Color.Black);
@@ -412,7 +431,12 @@ namespace GCTL.UI.Core.Controllers.VoucherEntry
             if (ws.Column(4).Width < 22) ws.Column(4).Width = 22;
             if (ws.Column(5).Width < 38) ws.Column(5).Width = 38;
             if (ws.Column(6).Width < 16) ws.Column(6).Width = 16;
-            if (ws.Column(7).Width < 18) ws.Column(7).Width = 18;
+            if (ws.Column(7).Width < 16) ws.Column(7).Width = 16;
+            if (ws.Column(8).Width < 20) ws.Column(8).Width = 20;
+            if (ws.Column(9).Width < 18) ws.Column(9).Width = 18;
+            if (ws.Column(10).Width < 14) ws.Column(10).Width = 14;
+            if (ws.Column(11).Width < 14) ws.Column(11).Width = 14;
+            if (ws.Column(12).Width < 16) ws.Column(12).Width = 16;
 
             var bytes = package.GetAsByteArray();
             string fileName = $"Voucher_List_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
