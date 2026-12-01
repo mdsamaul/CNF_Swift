@@ -16,10 +16,41 @@ BEGIN
     DECLARE @StartDate DATETIME = CAST(@FromDate AS DATE);
     DECLARE @EndDate DATETIME = DATEADD(DAY, 1, CAST(@ToDate AS DATE));
 
-    ;WITH DetailsAgg AS (
-        SELECT PaymentReceiveID, STRING_AGG(CAST(InvoiceNo AS NVARCHAR(MAX)), ', ') AS AggBillList
-        FROM PaymentReceiveDetails WITH (NOLOCK)
-        GROUP BY PaymentReceiveID
+    ;WITH FilteredPR AS (
+        SELECT
+            p.AutoID,
+            p.PaymentReceiveID,
+            p.PaymentReceiveDate,
+            p.CustomerID,
+            p.PaymentTypeID,
+            p.PaymentModeCode,
+            p.Amount,
+            p.BankFeeOnlineCharge,
+            p.AgainstBillList,
+            p.Receivedby,
+            p.IsChequeVerified,
+            p.AIT,
+            p.AITChallanNo,
+            p.AITInvoiceNo,
+            p.AITChallanUpload
+        FROM PaymentReceive p WITH (NOLOCK)
+        WHERE p.PaymentReceiveDate >= @StartDate AND p.PaymentReceiveDate < @EndDate
+    ),
+    DetailsAgg AS (
+        SELECT d.PaymentReceiveID, STRING_AGG(CAST(d.InvoiceNo AS NVARCHAR(MAX)), ', ') AS AggBillList
+        FROM PaymentReceiveDetails d WITH (NOLOCK)
+        INNER JOIN FilteredPR f ON d.PaymentReceiveID = f.PaymentReceiveID
+        GROUP BY d.PaymentReceiveID
+    ),
+    ApprovedVouchers AS (
+        SELECT DISTINCT CAST(v.Reference AS NVARCHAR(50)) AS RefId
+        FROM Acc_VoucherEntry v WITH (NOLOCK)
+        WHERE v.VoucherDate >= DATEADD(DAY, -7, @StartDate)
+          AND v.VoucherDate < DATEADD(DAY, 7, @EndDate)
+          AND ISNULL(v.IsActive, '1') <> '0'
+          AND v.IsApproved IN ('Y', '1', 'True', 'Approved')
+          AND v.Reference IS NOT NULL
+          AND v.Reference <> ''
     )
     SELECT
         ISNULL(p.PaymentReceiveID, '') AS PaymentReceiveID,
@@ -34,18 +65,23 @@ BEGIN
         ISNULL(p.BankFeeOnlineCharge, 0.00) AS BankCharge,
         COALESCE(NULLIF(p.AgainstBillList, ''), da.AggBillList, '') AS BillList,
         ISNULL(NULLIF(LTRIM(RTRIM(CONCAT(emp.FirstName, ' ', ISNULL(emp.LastName, '')))), ''), ISNULL(p.Receivedby, '')) AS Receivedby,
-        'Approved' AS [Status],
+        CASE
+            WHEN UPPER(LTRIM(RTRIM(ISNULL(p.IsChequeVerified, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
+                 OR av.RefId IS NOT NULL
+            THEN 'Approved'
+            ELSE 'Pending'
+        END AS [Status],
         ISNULL(p.AIT, 0.00) AS AIT,
         ISNULL(p.AITChallanNo, '') AS AITChallanNo,
         ISNULL(p.AITInvoiceNo, '') AS AITInvoiceNo,
         ISNULL(p.AITChallanUpload, '') AS AITChallanUpload
-    FROM PaymentReceive p WITH (NOLOCK)
+    FROM FilteredPR p
     LEFT OUTER JOIN Sales_Customer c WITH (NOLOCK) ON p.CustomerID = c.CustomerID
     LEFT OUTER JOIN Sales_Def_PaymentType pt WITH (NOLOCK) ON p.PaymentTypeID = pt.PaymentTypeID
     LEFT OUTER JOIN Sales_Def_PaymentMode pm WITH (NOLOCK) ON p.PaymentModeCode = pm.PaymentModeID
     LEFT OUTER JOIN HRM_Employee emp WITH (NOLOCK) ON p.Receivedby = emp.EmployeeID
     LEFT OUTER JOIN DetailsAgg da ON p.PaymentReceiveID = da.PaymentReceiveID
-    WHERE p.PaymentReceiveDate >= @StartDate AND p.PaymentReceiveDate < @EndDate
+    LEFT OUTER JOIN ApprovedVouchers av ON av.RefId = p.PaymentReceiveID
     ORDER BY p.PaymentReceiveDate DESC, p.AutoID DESC;
 END
 GO

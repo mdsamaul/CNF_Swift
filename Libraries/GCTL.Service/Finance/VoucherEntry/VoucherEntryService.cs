@@ -413,10 +413,10 @@ namespace GCTL.Service.Finance.VoucherEntry
                     return res;
                 }
 
-                decimal totalDebit = validLines.Sum(x => x.DebitAmount ?? 0m);
-                decimal totalCredit = validLines.Sum(x => x.CreditAmount ?? 0m);
+                decimal totalDebit = Math.Round(validLines.Sum(x => x.DebitAmount ?? 0m), 2);
+                decimal totalCredit = Math.Round(validLines.Sum(x => x.CreditAmount ?? 0m), 2);
 
-                if (Math.Abs(totalDebit - totalCredit) > 0.01m)
+                if (totalDebit != totalCredit)
                 {
                     res.Success = false;
                     res.Message = $"Debit (৳{totalDebit:N2}) and Credit (৳{totalCredit:N2}) must be equal.";

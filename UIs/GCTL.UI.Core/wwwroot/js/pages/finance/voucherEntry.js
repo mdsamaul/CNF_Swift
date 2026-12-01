@@ -1326,7 +1326,7 @@
         totalDr = Math.round((totalDr + Number.EPSILON) * 100) / 100;
         totalCr = Math.round((totalCr + Number.EPSILON) * 100) / 100;
 
-        if (Math.abs(totalDr - totalCr) > 0.01) {
+        if (totalDr !== totalCr) {
             showToast(`Total Debit (৳${formatCurrency(totalDr)}) and Total Credit (৳${formatCurrency(totalCr)}) must be equal.`, 'error');
             return;
         }

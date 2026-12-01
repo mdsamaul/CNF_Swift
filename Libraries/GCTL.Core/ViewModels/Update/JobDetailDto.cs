@@ -1,4 +1,4 @@
-﻿
+
 namespace GCTL.Core.ViewModels.Update
 {
     public class JobDetailDto
@@ -42,5 +42,14 @@ namespace GCTL.Core.ViewModels.Update
         public string? DocReceivedDate { get; set; } // matches table column
         public DateTime? CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
+
+        // Bottom shipment tracking fields from Sep_Documentation
+        public DateTime? EtaDeliveryDate { get; set; }
+        public DateTime? ActualDeliveryDate { get; set; }
+        public DateTime? UnstuffingDate { get; set; }
+        public DateTime? EtdDate { get; set; }
+        public string? PlaceOfLoadingID { get; set; }
+        public string? ShedYardID { get; set; }
+        public string? FreightChargeID { get; set; }
     }
 }
