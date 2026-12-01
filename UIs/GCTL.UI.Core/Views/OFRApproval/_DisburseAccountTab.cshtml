@@ -1,0 +1,273 @@
+@* Stage 3: OFR Disburse Account — matching OFRAdjustApproval / _Toolbars design *@
+@await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+{
+    Title = "OFR Disburse Account",
+    SaveBtnId = "da-save-btn",
+    ClearBtnId = "da-clear-btn",
+    ShowDelete = false,
+    ShowPrint = false,
+    ShowFavorite = false
+})
+
+<div class="custom-fieldset card p-2 border-0">
+    <div class="ofr-filter-bar">
+        <div class="ofr-filter-title">
+            <i class="fas fa-filter" aria-hidden="true"></i> Filter By
+        </div>
+        <div class="ofr-filter-item date-item">
+            <label for="da-dateFrom">From</label>
+            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="da-dateFrom" placeholder="DD/MM/YYYY" autocomplete="off" />
+        </div>
+        <div class="ofr-filter-item date-item">
+            <label for="da-dateTo">To</label>
+            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="da-dateTo" placeholder="DD/MM/YYYY" autocomplete="off" />
+        </div>
+        <div class="ofr-filter-item">
+            <label for="da-quickRange">Quick Range</label>
+            <select id="da-quickRange" class="form-select form-select-sm">
+                <option value="3m" selected>Last 3 Months</option>
+                <option value="today">Today</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+                <option value="this_month">This Month</option>
+                <option value="this_year">This Year</option>
+            </select>
+        </div>
+        <div class="ofr-filter-item">
+            <label for="da-branch">Branch</label>
+            <select id="da-branch" class="form-select form-select-sm"><option value="">All Branches</option></select>
+        </div>
+        <div class="ofr-filter-item">
+            <label for="da-shipmentMode">Shipment Mode</label>
+            <select id="da-shipmentMode" class="form-select form-select-sm"><option value="">All Modes</option></select>
+        </div>
+        <div class="ofr-filter-item">
+            <label for="da-port">Port</label>
+            <select id="da-port" class="form-select form-select-sm"><option value="">All Ports</option></select>
+        </div>
+        <div class="ofr-filter-item">
+            <label for="da-customer">Customer</label>
+            <select id="da-customer" class="form-select form-select-sm"><option value="">All Customers</option></select>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table id="da-pending-table" class="table table-sm table-bordered table-hover ofr-table w-100">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 45px;">Select</th>
+                    <th class="text-center">OFR No</th>
+                    <th class="text-start">Job No.</th>
+                    <th class="text-center">Shipment Mode</th>
+                    <th class="text-center">Job Date</th>
+                    <th class="text-start">Customer</th>
+                    <th class="text-center">Doc Received Date</th>
+                    <th class="text-start">Invoice No.</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+@* Header + Disbursement Details matching _AdjustApproveSetup *@
+<div class="custom-fieldset card p-2 border-0">
+    <div class="container-fluid py-0 ofr-setup-form">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="row mb-2 align-items-center">
+                    <label for="da-ofrNo" class="col-sm-4 text-sm-end form-label mb-0">Requisition No.<span class="text-danger">*</span></label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="da-ofrNo" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="da-jobNo" class="col-sm-4 text-sm-end form-label mb-0">Job No.</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="da-jobNo" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="da-customerName" class="col-sm-4 text-sm-end form-label mb-0">Customer Name<span class="text-danger">*</span></label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="da-customerName" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="da-invoiceNo" class="col-sm-4 text-sm-end form-label mb-0">Invoice No.</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="da-invoiceNo" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="da-qty" class="col-sm-4 text-sm-end form-label mb-0">Qty</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light text-end tabular-nums" readonly id="da-qty" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="row mb-2 align-items-center">
+                    <label for="da-ofrDate" class="col-sm-4 text-sm-end form-label mb-0">Requisition Date<span class="text-danger">*</span></label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="da-ofrDate" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="da-serviceType" class="col-sm-4 text-sm-end form-label mb-0">Shipment Mode<span class="text-danger">*</span></label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="da-serviceType" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="da-branchName" class="col-sm-4 text-sm-end form-label mb-0">Branch</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="da-branchName" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-start">
+                    <label for="da-materialDesc" class="col-sm-4 text-sm-end form-label mb-0">Material Description</label>
+                    <div class="col-sm-6">
+                        <textarea class="form-control form-control-sm bg-light" rows="1" readonly style="resize: none;" id="da-materialDesc"></textarea>
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="da-weight" class="col-sm-4 text-sm-end form-label mb-0">Weight</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light text-end tabular-nums" readonly id="da-weight" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-2">
+            <div class="col-12">
+                <div class="d-flex flex-wrap align-items-end gap-2 p-2 mb-2 bg-light border rounded">
+                    <span class="small fw-bold text-secondary me-1 align-self-center">Apply to All Rows:</span>
+                    <div>
+                        <label for="da-bulk-mode" class="form-label small fw-semibold mb-0">Cash/Bank</label>
+                        <select class="form-select form-select-sm" id="da-bulk-mode" style="width: 110px;">
+                            <option value="Cash" selected>Cash</option>
+                            <option value="Bank">Bank</option>
+                            <option value="None">None</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="da-bulk-bank" class="form-label small fw-semibold mb-0">Bank Account</label>
+                        <select class="form-select form-select-sm" id="da-bulk-bank" style="width: 170px;" disabled>
+                            <option value="">-- Select Bank --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="da-bulk-paidas" class="form-label small fw-semibold mb-0">Paid As</label>
+                        <select class="form-select form-select-sm" id="da-bulk-paidas" style="width: 165px;">
+                            <option value="01" selected>Advance to Employees</option>
+                            <option value="02">Payable / Vendor</option>
+                            <option value="03">Other Employee</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="da-bulk-paidto" class="form-label small fw-semibold mb-0">Paid To</label>
+                        <select class="form-select form-select-sm" id="da-bulk-paidto" style="width: 195px;">
+                            <option value="">-- Select --</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="da-bulk-apply-btn">
+                        <i class="bi bi-check2-all me-1" aria-hidden="true"></i>Apply to All
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle ofr-table ofr-expense-table mb-0" id="da-details-table">
+                        <thead class="table-light text-center">
+                            <tr class="small">
+                                <th class="fw-bold text-center" style="width: 45px;">SN.</th>
+                                <th class="fw-bold text-start">Expense Head</th>
+                                <th class="fw-bold text-center" style="width: 80px;">Is Rece.</th>
+                                <th class="fw-bold text-center" style="width: 110px;">Service By</th>
+                                <th class="fw-bold text-end" style="width: 115px;">Approved Amt</th>
+                                <th class="fw-bold text-center" style="width: 115px;">Cash/Bank</th>
+                                <th class="fw-bold text-center" style="width: 175px;">Bank Account</th>
+                                <th class="fw-bold text-center" style="width: 155px;">Paid As</th>
+                                <th class="fw-bold text-center" style="width: 185px;">Paid To</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small fw-bold text-black" id="da-details-tbody">
+                            <tr><td colspan="9" class="text-center text-muted py-3 fw-normal">Select a final-approved requisition from the top grid.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-2 mt-2 pt-2 border-top align-items-end">
+            <div class="col-md-2 col-sm-6">
+                <label for="da-approvalStatus" class="form-label fw-semibold mb-1">Approval Status <span class="text-danger">*</span></label>
+                <select class="form-select form-select-sm" id="da-approvalStatus">
+                    <option value="">-- Select Status --</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label for="da-disburseDate" class="form-label fw-semibold mb-1">Disburse Date <span class="text-danger">*</span></label>
+                <input type="date" class="form-control form-control-sm" id="da-disburseDate" />
+            </div>
+            <div class="col-md-4 col-sm-8">
+                <label for="da-remarks" class="form-label fw-semibold mb-1">Remarks</label>
+                <textarea class="form-control form-control-sm" id="da-remarks" rows="1" autocomplete="off" placeholder="Disbursement remarks…"></textarea>
+            </div>
+            <div class="col-md-4 col-sm-4 d-flex align-items-center justify-content-between pb-1">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="da-isVoucherCheckReviewed" />
+                    <label class="form-check-label fw-semibold" for="da-isVoucherCheckReviewed">Is Voucher Check Reviewed?</label>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary ms-auto" id="da-bottom-save-btn">
+                    <i class="fas fa-save me-1" aria-hidden="true"></i>Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Bottom History Grid *@
+<div class="custom-fieldset card p-2 mb-0 border-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+        <span class="fw-bold text-secondary" style="font-size: 13px;">Disburse Account History</span>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <select class="form-select form-select-sm" id="da-hist-status" style="width: 170px;" aria-label="Filter history by status">
+                <option value="">All Status</option>
+                <option value="Approved">Approved</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="da-hist-dateFrom" style="width: 120px;" placeholder="DD/MM/YYYY" autocomplete="off" aria-label="History From Date" />
+            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="da-hist-dateTo" style="width: 120px;" placeholder="DD/MM/YYYY" autocomplete="off" aria-label="History To Date" />
+            <button type="button" class="btn btn-sm btn-outline-primary" id="da-hist-search-btn" title="Filter History" aria-label="Filter History">
+                <i class="bi bi-search" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table id="da-history-table" class="table table-sm table-bordered table-hover ofr-table w-100">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 45px;">Select</th>
+                    <th class="text-center">OFR No</th>
+                    <th class="text-center">Disburse Date</th>
+                    <th class="text-start">Job No</th>
+                    <th class="text-start">Customer</th>
+                    <th class="text-center">Service Type</th>
+                    <th class="text-center">Approval Status</th>
+                    <th class="text-center">Final Reviewed?</th>
+                    <th class="text-start">Accountant</th>
+                    <th class="text-center">Voucher No</th>
+                    <th class="text-center">Check Status</th>
+                    <th class="text-start">Review Notes</th>
+                    <th class="text-center">Check Reviewed?</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
