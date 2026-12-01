@@ -319,9 +319,8 @@
 
             <div class="col-lg-4 col-md-6">
                 <label class="form-label">Branch</label>
-                <select class="form-select form-select-sm custom-select-single" id="branchCode" data-placeholder="Select Branch" asp-items="ViewBag.BranchList as SelectList">
-                    <option value="">Select Branch</option>
-                </select>
+                <input type="hidden" id="branchCode" />
+                <input class="form-control form-control-sm" readonly id="branchName" placeholder="Branch" />
                 <span class="text-danger"></span>
             </div>
 
@@ -880,14 +879,35 @@
             </div>
         </fieldset>
 
-        <div class="row g-3">
-            <div class="col-lg-4 col-md-6">
+        <div class="row g-2 mt-2 pt-2 border-top">
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <label class="form-label">ITC</label>
+                <input type="number" step="any" class="form-control form-control-sm text-end" id="itc" placeholder="0.00" />
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <label class="form-label">CV</label>
+                <input type="number" step="any" class="form-control form-control-sm text-end" id="cv" placeholder="0.00" />
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <label class="form-label">VAT Curr. Acc (C&F)</label>
+                <input type="number" step="any" class="form-control form-control-sm text-end" id="vatCurrAccCf" placeholder="0.00" />
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <label class="form-label">VAT Curr. Acc (Transport)</label>
+                <input type="number" step="any" class="form-control form-control-sm text-end" id="vatCurrAccTransport" placeholder="0.00" />
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <label class="form-label">Advance Amount</label>
+                <input type="number" step="any" class="form-control form-control-sm text-end" id="advanceAmount" placeholder="0.00" />
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">Special Discount (Bill Deduct)</label>
-                <input class="form-control" id="disc" placeholder="0.00" />
+                <input type="number" step="any" class="form-control form-control-sm text-end" id="disc" placeholder="0.00" />
                 <span class="text-danger"></span>
             </div>
-            <div class="col-lg-4 col-md-6"></div>
-            <div class="col-lg-8 col-md-6 text-end pt-3">
+        </div>
+        <div class="row g-2 mt-1">
+            <div class="col-12 text-end pt-1">
                 <span class="fw-bold me-3">Creation Date: <span id="creationDate">2026-01-29</span></span>
                 <span class="fw-bold">Last Update: <span id="lastUpdateDate">2026-01-29</span></span>
             </div>

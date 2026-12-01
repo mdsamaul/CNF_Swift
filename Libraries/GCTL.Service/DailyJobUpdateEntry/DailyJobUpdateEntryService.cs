@@ -1,4 +1,4 @@
-﻿using GCTL.Core.Data;
+using GCTL.Core.Data;
 using GCTL.Core.Helpers;
 using GCTL.Core.ViewModels;
 using GCTL.Core.ViewModels.DailyJobUpdateEntry;
@@ -18,19 +18,39 @@ namespace GCTL.Service.DailyJobUpdateEntry
         private readonly IGenericRepository<GCTL.Data.Models.CfDefExpenseType> _shipmentModeRepository;
         private readonly IGenericRepository<GCTL.Data.Models.SalesCustomer> _customerRepository;
         private readonly IGenericRepository<GCTL.Data.Models.SalesDefShipmentStatusInfo> _shipmentStatusInfoRepository;
+        private readonly IGenericRepository<GCTL.Data.Models.SalesDeliveryLocation>? _deliveryLocationRepository;
 
         public DailyJobUpdateEntryService(
             IGenericRepository<GCTL.Data.Models.SepDocumentation> sepDocumentionRepository,
             IGenericRepository<GCTL.Data.Models.CfDefExpenseType> shipmentModeRepository,
             IGenericRepository<GCTL.Data.Models.SalesCustomer> customerRepository,
             IGenericRepository<GCTL.Data.Models.CfDailyJobUpdateEntry> jobUpdateRepository,
-            IGenericRepository<GCTL.Data.Models.SalesDefShipmentStatusInfo> shipmentStatusInfoRepository)
+            IGenericRepository<GCTL.Data.Models.SalesDefShipmentStatusInfo> shipmentStatusInfoRepository,
+            IGenericRepository<GCTL.Data.Models.SalesDeliveryLocation>? deliveryLocationRepository = null)
         {
             _sepDocumentionRepository = sepDocumentionRepository;
             _shipmentModeRepository = shipmentModeRepository;
             _customerRepository = customerRepository;
             _jobUpdateRepository = jobUpdateRepository;
             _shipmentStatusInfoRepository = shipmentStatusInfoRepository;
+            _deliveryLocationRepository = deliveryLocationRepository;
+        }
+
+        private async Task<string> ResolveDeliveryAddressAsync(string? deliveryCode, string? customerId)
+        {
+            if (string.IsNullOrWhiteSpace(deliveryCode)) return "";
+            var code = deliveryCode.Trim();
+            if (_deliveryLocationRepository == null) return code;
+
+            var loc = await _deliveryLocationRepository.All().AsNoTracking()
+                .Where(x => x.DeliveryLocationCode == code || x.DeliveryCode == code)
+                .Select(x => new { x.CustomerId, x.LocationAddress })
+                .ToListAsync();
+
+            var match = loc.FirstOrDefault(x => !string.IsNullOrWhiteSpace(customerId) && string.Equals(x.CustomerId?.Trim(), customerId.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? loc.FirstOrDefault();
+
+            return !string.IsNullOrWhiteSpace(match?.LocationAddress) ? match.LocationAddress.Trim() : code;
         }
 
         public async Task<SepPagedResult<JobDto>> GetJobsPagedAsync(
@@ -44,21 +64,10 @@ namespace GCTL.Service.DailyJobUpdateEntry
         {
             try
             {
-                // সর্বোচ্চ স্ট্যাটাস ID বের করুন (07 = Delivered)
-                var allStatusIds = await _shipmentStatusInfoRepository.All()
-                    .Select(s => s.ShipmentStatusId)
-                    .ToListAsync();
-
-                var maxStatusId = allStatusIds
-                    .Where(s => int.TryParse(s, out _))
-                    .Select(int.Parse)
-                    .DefaultIfEmpty(0)
-                    .Max()
-                    .ToString("D2");
-
-                // যেসব জব সর্বোচ্চ স্ট্যাটাসে (07 = Delivered) পৌঁছে গেছে, তাদের JobNo বের করুন
-                var completedJobNos = await _jobUpdateRepository.All()
-                    .Where(e => e.UpdateStatus == maxStatusId)
+                // যেসব জব Delivered (04 / 07 / 12) হয়ে গেছে, তাদের JobNo বাদ দিন
+                var completedJobNos = await _jobUpdateRepository.All().AsNoTracking()
+                    .Where(e => e.UpdateStatus == "04" || e.UpdateStatus == "07" || e.UpdateStatus == "12"
+                        || e.UpdateStatus == "Delivered" || e.UpdateStatus == "DELIVERY" || e.UpdateStatus == "GOODS DELIVERY")
                     .Select(e => e.JobNo)
                     .Distinct()
                     .ToListAsync();
@@ -77,7 +86,7 @@ namespace GCTL.Service.DailyJobUpdateEntry
 
                     select new JobDto
                     {
-                        Id = (short)d.Tc,
+                        Id = (int)d.Tc,
                         JobNo = d.JobNo,
                         CustomerId = d.CustomerId,
                         CustomerName = c != null ? c.CustomerName : "",
@@ -132,7 +141,7 @@ namespace GCTL.Service.DailyJobUpdateEntry
                 var filteredCount = await query.CountAsync();
 
                 var data = await query
-                    .OrderBy(x => x.JobNo)
+                    .OrderByDescending(x => x.Id)
                     .Skip((page - 1) * pageSize)
                     .Take(pageSize)
                     .ToListAsync();
@@ -159,25 +168,25 @@ namespace GCTL.Service.DailyJobUpdateEntry
 
 
 
-            var query1 = await _sepDocumentionRepository.All()
+            var query1 = await _sepDocumentionRepository.All().AsNoTracking()
+             .Where(h => h.Tc == id)
              .Select(h => new JobDetailDto
              {
-                 Id = Convert.ToInt16(h.Tc),
+                 Id = (int)h.Tc,
                  JobNo = h.JobNo,
-                 ShipmentMode = h.ExpenseTypeId,          // h থেকে bind করুন
+                 ShipmentMode = h.ExpenseTypeId,
                  ShipmentModeId = h.ExpenseTypeId,
                  IsCustomJobNo = h.IsCustomJobNo,
                  JobDate = h.Date.HasValue ? h.Date.Value.ToDateFormat() : "",
                  CustomerId = h.CustomerId,
                  CustomerName = h.CustomerId,
                  CustomerAddress = h.CustomerAddress,
-                 CustomerDeliveryAddress = h.DeliveryLocationCode, //TODO: DElivery add
+                 CustomerDeliveryAddress = h.DeliveryLocationCode,
                  PortId = h.PortId,
                  DocsReceivedDate = h.DocReceivedDate.HasValue ? h.DocReceivedDate.Value.ToDateFormat() : "",
                  LcExpNo = h.ExpNo,
                  LcValue = h.Lcvalue,
                  LcDate = h.Lcdate.HasValue ? h.Lcdate.Value.ToDateFormat() : "",
-                 //LcUnitId= h.lc
                  IpEpNo = h.Ipno,
                  IpDate = h.Ipdate.HasValue ? h.Ipdate.Value.ToDateFormat() : "",
                  ImporterId = h.ImporterId,
@@ -201,13 +210,29 @@ namespace GCTL.Service.DailyJobUpdateEntry
                  Remarks = h.Remarks,
                  DocReceivedDate = h.DocReceivedDate.HasValue ? h.DocReceivedDate.Value.ToDateFormat() : "",
                  CreatedAt = h.Ldate,
-                 UpdatedAt = h.Ldate,
+                 UpdatedAt = h.ModifyDate ?? h.Ldate,
+                 EtaDeliveryDate = h.Etactgport ?? h.Eta,
+                 ActualDeliveryDate = h.Ata,
+                 UnstuffingDate = h.UnStuffingLocationDate,
+                 EtdDate = h.Etddate,
+                 PlaceOfLoadingID = h.PlaceOfLoadingId,
+                 ShedYardID = h.ShedYardId,
+                 FreightChargeID = h.FreightCharge,
              })
-             .FirstOrDefaultAsync(j => j.Id == id);
+             .FirstOrDefaultAsync();
 
 
             if (query1 == null)
                 throw new Exception("Job not found");
+
+            query1.CustomerDeliveryAddress = await ResolveDeliveryAddressAsync(query1.CustomerDeliveryAddress, query1.CustomerId);
+            if (string.IsNullOrWhiteSpace(query1.CustomerAddress) && !string.IsNullOrWhiteSpace(query1.CustomerId))
+            {
+                query1.CustomerAddress = await _customerRepository.All().AsNoTracking()
+                    .Where(c => c.CustomerId == query1.CustomerId)
+                    .Select(c => c.CustomerAddress)
+                    .FirstOrDefaultAsync() ?? "";
+            }
 
             return query1;
         }
@@ -292,7 +317,7 @@ namespace GCTL.Service.DailyJobUpdateEntry
                     JobUpdateCode = x.DailyJobUpdateEntryId,
                     Status = "Success",
                     JobNo = x.JobNo,
-                    ShipmentStatus = x.StatusName,
+                    ShipmentStatus = MapStatusCodeToDisplayName(x.UpdateStatus, x.StatusName),
                     DateTime = x.UpdateDateTime,
                     DateTimeText = x.UpdateDateTime.HasValue ? x.UpdateDateTime.Value.ToDateTimeFormat() : ""
                 }).ToList();
@@ -332,106 +357,60 @@ namespace GCTL.Service.DailyJobUpdateEntry
                     };
                 }
 
-                var allStatuses = await _shipmentStatusInfoRepository.All()
-                    .Select(s => new { s.ShipmentStatusId, s.ShipmentStatus })
-                    .ToListAsync();
+                var statusMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    { "01", "Pending" },
+                    { "02", "In Transit" },
+                    { "03", "Customs Clearance" },
+                    { "04", "Delivered" },
+                    { "Pending", "Pending" },
+                    { "In Transit", "In Transit" },
+                    { "Customs Clearance", "Customs Clearance" },
+                    { "Delivered", "Delivered" }
+                };
 
-                var orderedStatuses = allStatuses
-                    .Where(s => int.TryParse(s.ShipmentStatusId, out _))
-                    .OrderBy(s => int.Parse(s.ShipmentStatusId))
-                    .ToList();
-
-                if (!orderedStatuses.Any())
+                var normalizedCode = (model.ShipmentStatus ?? "").Trim();
+                if (string.IsNullOrEmpty(normalizedCode))
                 {
                     await _sepDocumentionRepository.RollbackTransactionAsync();
                     return new CommonReturnViewModel()
                     {
                         Success = false,
-                        Message = "No shipment statuses configured"
+                        Message = "Shipment status is required."
                     };
                 }
 
-                if (!orderedStatuses.Any(s => s.ShipmentStatusId == model.ShipmentStatus))
+                string canonicalStatusName = statusMap.TryGetValue(normalizedCode, out var mappedName)
+                    ? mappedName
+                    : GCTL.Service.SepDocumentation.SepDocumentationService.NormalizeStatus(normalizedCode);
+
+                // Normalize stored code for CF_DailyJobUpdateEntry (01..04)
+                string storedStatusCode = canonicalStatusName switch
                 {
-                    await _sepDocumentionRepository.RollbackTransactionAsync();
-                    return new CommonReturnViewModel()
-                    {
-                        Success = false,
-                        Message = "Invalid shipment status"
-                    };
-                }
+                    "Pending" => "01",
+                    "In Transit" => "02",
+                    "Customs Clearance" => "03",
+                    "Delivered" => "04",
+                    _ => normalizedCode
+                };
 
-                var existingStatusIds = await _jobUpdateRepository.All()
-                    .Where(e => e.JobNo == model.JobNo && e.Tc != model.AutoId)
-                    .Select(e => e.UpdateStatus)
-                    .ToListAsync();
+                if (model.ETADeliveryDate.HasValue) doucument.Eta = model.ETADeliveryDate;
+                if (model.ActualDeliveryDate.HasValue) doucument.Ata = model.ActualDeliveryDate;
+                if (model.UnstuffingDate.HasValue) doucument.UnStuffingLocationDate = model.UnstuffingDate;
+                if (model.ETDDate.HasValue) doucument.Etddate = model.ETDDate;
+                if (!string.IsNullOrWhiteSpace(model.PlaceOfLoadingID)) doucument.PlaceOfLoadingId = model.PlaceOfLoadingID;
+                if (!string.IsNullOrWhiteSpace(model.ShedYardID)) doucument.ShedYardId = model.ShedYardID;
+                if (!string.IsNullOrWhiteSpace(model.FreightChargeID)) doucument.FreightCharge = model.FreightChargeID;
 
-                bool hasExistingRecord = existingStatusIds.Any();
-
-                int maxExisting = existingStatusIds
-                    .Where(x => !string.IsNullOrEmpty(x) && int.TryParse(x, out _))
-                    .Select(int.Parse)
-                    .DefaultIfEmpty(0)
-                    .Max();
-
-                var firstStatus = orderedStatuses.First();
-
-                if (!hasExistingRecord)
+                // Sync status back to Sep_Documentation so Documentation/Job Entry dashboard & grid stay in sync
+                doucument.ShipmentStatus = canonicalStatusName;
+                DateTime updateDateTime = CombineDateAndTime(model.Date, model.Time);
+                if (canonicalStatusName == "Delivered" && !doucument.DateOfClearence.HasValue)
                 {
-                    // প্রথমবার সেভ - অবশ্যই প্রথম স্ট্যাটাস (01) হতে হবে, ডুপ্লিকেট চেকের দরকার নেই
-                    if (model.ShipmentStatus != firstStatus.ShipmentStatusId)
-                    {
-                        await _sepDocumentionRepository.RollbackTransactionAsync();
-                        return new CommonReturnViewModel()
-                        {
-                            Success = false,
-                            Message = $"First status must be '{firstStatus.ShipmentStatusId} - {firstStatus.ShipmentStatus}'. You cannot skip the initial step."
-                        };
-                    }
+                    doucument.DateOfClearence = updateDateTime.Date;
                 }
-                else
-                {
-                    // ডুপ্লিকেট চেক - এই স্ট্যাটাস আগে থেকেই সেভ করা থাকলে আটকান
-                    if (existingStatusIds.Contains(model.ShipmentStatus))
-                    {
-                        await _sepDocumentionRepository.RollbackTransactionAsync();
-                        return new CommonReturnViewModel()
-                        {
-                            Success = false,
-                            Message = "This status has already been saved for this job."
-                        };
-                    }
-
-                    var expectedNext = orderedStatuses
-                        .FirstOrDefault(s => int.Parse(s.ShipmentStatusId) > maxExisting);
-
-                    if (expectedNext == null || model.ShipmentStatus != expectedNext.ShipmentStatusId)
-                    {
-                        await _sepDocumentionRepository.RollbackTransactionAsync();
-
-                        string expectedName = expectedNext != null
-                            ? $"{expectedNext.ShipmentStatusId} - {expectedNext.ShipmentStatus}"
-                            : "N/A (all steps completed)";
-
-                        return new CommonReturnViewModel()
-                        {
-                            Success = false,
-                            Message = $"Step skipped. Next expected status is '{expectedName}'. You cannot skip steps."
-                        };
-                    }
-                }
-
-                doucument.Eta = model.ETADeliveryDate;
-                doucument.Ata = model.ActualDeliveryDate;
-                doucument.UnStuffingLocationDate = model.UnstuffingDate;
-                doucument.Etddate = model.ETDDate;
-                doucument.PlaceOfLoadingId = model.PlaceOfLoadingID;
-                doucument.ShedYardId = model.ShedYardID;
-                doucument.FreightCharge = model.FreightChargeID;
                 doucument.ModifyDate = DateTime.Now;
                 await _sepDocumentionRepository.UpdateAsync(doucument);
-
-                DateTime updateDateTime = CombineDateAndTime(model.Date, model.Time);
 
                 if (model.AutoId > 0)
                 {
@@ -439,8 +418,9 @@ namespace GCTL.Service.DailyJobUpdateEntry
 
                     if (prevData != null)
                     {
-                        prevData.UpdateStatus = model.ShipmentStatus;
+                        prevData.UpdateStatus = storedStatusCode;
                         prevData.UpdateDateTime = updateDateTime;
+                        prevData.UpdateRemarks = model.UpdateRemarks;
                         prevData.ModifyDate = DateTime.Now;
                         prevData.Lip = model.Lip;
                         prevData.Lmac = model.Lmac;
@@ -456,14 +436,14 @@ namespace GCTL.Service.DailyJobUpdateEntry
                     {
                         JobNo = model.JobNo,
                         DailyJobUpdateEntryId = await GetLastJobEntryCode(),
-                        UpdateStatus = model.ShipmentStatus,
+                        UpdateStatus = storedStatusCode,
                         UpdateDateTime = updateDateTime,
                         Ldate = DateTime.Now,
                         Lip = model.Lip,
                         Lmac = model.Lmac,
                         EmployeeId = model.Luser ?? "",
                         Luser = model.Luser,
-                        CompanyCode = company.ToString(),
+                        CompanyCode = company ?? "001",
                         UpdateRemarks = model.UpdateRemarks
                     };
 
@@ -504,37 +484,52 @@ namespace GCTL.Service.DailyJobUpdateEntry
 
         private async Task<string> GetLastJobEntryCode()
         {
-            var lastCode = await _jobUpdateRepository.All()
+            var lastCode = await _jobUpdateRepository.All().AsNoTracking()
                 .Select(e => new { e.Tc, e.DailyJobUpdateEntryId })
                 .OrderByDescending(e => e.Tc)
                 .FirstOrDefaultAsync();
 
-            if (lastCode == null)
+            if (lastCode == null || !int.TryParse(lastCode.DailyJobUpdateEntryId, out int numericCode))
             {
-                // প্রথম এন্ট্রি হলে শুরু হবে 00000001 থেকে
                 return "00000001";
             }
 
-            // ধরে নিচ্ছি DailyJobUpdateEntryID হচ্ছে string ফরম্যাটে কোড (যেমন "00000001")
-            int numericCode = int.Parse(lastCode.DailyJobUpdateEntryId);
             numericCode++;
-
-            // 8 digit format এ আবার রিটার্ন করা হবে
             return numericCode.ToString("D8");
+        }
+
+        private static string MapStatusCodeToDisplayName(string? code, string? dbStatusName)
+        {
+            if (string.IsNullOrWhiteSpace(code)) return "Pending";
+            var s = code.Trim();
+            return s switch
+            {
+                "01" => "Pending (Doc Received)",
+                "02" => "In Transit",
+                "03" => "Customs Clearance",
+                "04" => "Delivered",
+                "05" or "06" => "Customs Clearance",
+                "07" or "12" => "Delivered",
+                _ => !string.IsNullOrWhiteSpace(dbStatusName) && !dbStatusName.Equals("tryrtyrt", StringComparison.OrdinalIgnoreCase) && !dbStatusName.Equals("ghfgh", StringComparison.OrdinalIgnoreCase) && !dbStatusName.Equals("halim", StringComparison.OrdinalIgnoreCase)
+                    ? dbStatusName
+                    : GCTL.Service.SepDocumentation.SepDocumentationService.NormalizeStatus(s)
+            };
         }
 
         public async Task<JobDetailDto> GetJobTopDetailsAsync(string jobNo)
         {
-            var query1 = await _sepDocumentionRepository.All()
+            var query1 = await _sepDocumentionRepository.All().AsNoTracking()
+            .Where(h => h.JobNo == jobNo)
             .Select(h => new JobDetailDto
             {
-                Id = Convert.ToInt16(h.Tc),
+                Id = (int)h.Tc,
                 JobNo = h.JobNo,
                 ShipmentMode = h.ExpenseTypeId,
                 ShipmentModeId = h.ExpenseTypeId,
                 IsCustomJobNo = h.IsCustomJobNo,
                 JobDate = h.Date.HasValue ? h.Date.Value.ToDateFormat() : "",
                 CustomerId = h.CustomerId,
+                CustomerAddress = h.CustomerAddress,
                 LcDate = h.Lcdate.HasValue ? h.Lcdate.Value.ToDateFormat() : "",
                 CustomerDeliveryAddress = h.DeliveryLocationCode,
                 PortId = h.PortId,
@@ -564,37 +559,62 @@ namespace GCTL.Service.DailyJobUpdateEntry
                 Remarks = h.Remarks,
                 DocReceivedDate = h.DocReceivedDate.HasValue ? h.DocReceivedDate.Value.ToDateFormat() : ""
             })
-            .FirstOrDefaultAsync(j => j.JobNo == jobNo);
+            .FirstOrDefaultAsync();
 
             if (query1 == null)
                 throw new Exception("Job not found");
+
+            query1.CustomerDeliveryAddress = await ResolveDeliveryAddressAsync(query1.CustomerDeliveryAddress, query1.CustomerId);
+            if (string.IsNullOrWhiteSpace(query1.CustomerAddress) && !string.IsNullOrWhiteSpace(query1.CustomerId))
+            {
+                query1.CustomerAddress = await _customerRepository.All().AsNoTracking()
+                    .Where(c => c.CustomerId == query1.CustomerId)
+                    .Select(c => c.CustomerAddress)
+                    .FirstOrDefaultAsync() ?? "";
+            }
 
             return query1;
         }
 
         public async Task<ShipmentUpdateViewModel> GetJobBottomDetailsAsync(string jobNo, decimal id)
         {
-            var status = await _jobUpdateRepository.All().Where(e => e.Tc == id).FirstOrDefaultAsync();
+            var status = await _jobUpdateRepository.All().AsNoTracking().Where(e => e.Tc == id).FirstOrDefaultAsync();
 
-            var data = await _sepDocumentionRepository.All().Where(e => e.JobNo == jobNo).Select(model => new ShipmentUpdateViewModel
+            var doc = await _sepDocumentionRepository.All().AsNoTracking().Where(e => e.JobNo == jobNo).FirstOrDefaultAsync();
+            if (doc == null) return new ShipmentUpdateViewModel();
+
+            string statusCode = status?.UpdateStatus ?? "";
+            if (!string.IsNullOrWhiteSpace(statusCode))
             {
-                ETADeliveryDate = (DateTime)model.Eta,
-                ActualDeliveryDate = model.Ata,
-                UnstuffingDate = model.UnStuffingLocationDate,
-                ETDDate = model.Etddate,
-                PlaceOfLoadingID = model.PlaceOfLoadingId,
-                ShedYardID = model.ShedYardId,
-                FreightChargeID = model.FreightCharge,
-                ShipmentStatus = status != null ? status.UpdateStatus : "",
-                AutoId = status != null ? status.Tc : 0m,
-                Ldate = status.Ldate,
-                ModifyDate = status.ModifyDate,
-                Date = status != null && status.UpdateDateTime.HasValue ? status.UpdateDateTime.Value.Date : null,
-                Time = status != null && status.UpdateDateTime.HasValue ? TimeOnly.FromDateTime(status.UpdateDateTime.Value) : null,
-                UpdateRemarks = status.UpdateRemarks
-            }).FirstOrDefaultAsync();
+                var norm = GCTL.Service.SepDocumentation.SepDocumentationService.NormalizeStatus(statusCode);
+                statusCode = norm switch
+                {
+                    "Pending" => "01",
+                    "In Transit" => "02",
+                    "Customs Clearance" => "03",
+                    "Delivered" => "04",
+                    _ => statusCode
+                };
+            }
 
-            return data ?? new ShipmentUpdateViewModel();
+            return new ShipmentUpdateViewModel
+            {
+                JobNo = doc.JobNo,
+                ETADeliveryDate = doc.Etactgport ?? doc.Eta,
+                ActualDeliveryDate = doc.Ata,
+                UnstuffingDate = doc.UnStuffingLocationDate,
+                ETDDate = doc.Etddate,
+                PlaceOfLoadingID = doc.PlaceOfLoadingId,
+                ShedYardID = doc.ShedYardId,
+                FreightChargeID = doc.FreightCharge,
+                ShipmentStatus = statusCode,
+                AutoId = status?.Tc ?? 0m,
+                Ldate = status?.Ldate,
+                ModifyDate = status?.ModifyDate,
+                Date = status?.UpdateDateTime?.Date,
+                Time = status?.UpdateDateTime.HasValue == true ? TimeOnly.FromDateTime(status.UpdateDateTime.Value) : null,
+                UpdateRemarks = status?.UpdateRemarks
+            };
         }
 
 
@@ -737,52 +757,115 @@ namespace GCTL.Service.DailyJobUpdateEntry
         }
         public async Task<List<TimelineStepDto>> GetJobTimelineAsync(string jobNo)
         {
-            // মাস্টার স্ট্যাটাস লিস্ট (numeric order অনুযায়ী sorted)
-            var allStatuses = await _shipmentStatusInfoRepository.All()
-                .Select(s => new { s.ShipmentStatusId, s.ShipmentStatus })
-                .ToListAsync();
+            if (string.IsNullOrWhiteSpace(jobNo))
+                return new List<TimelineStepDto>();
 
-            var orderedStatuses = allStatuses
-                .Where(s => int.TryParse(s.ShipmentStatusId, out _))
-                .OrderBy(s => int.Parse(s.ShipmentStatusId))
-                .ToList();
+            var doc = await _sepDocumentionRepository.All().AsNoTracking()
+                .FirstOrDefaultAsync(e => e.JobNo == jobNo);
 
-            // এই জবের জন্য যা যা আপডেট হয়েছে (StatusId + Date)
-            var jobUpdates = await _jobUpdateRepository.All()
+            var jobUpdates = await _jobUpdateRepository.All().AsNoTracking()
                 .Where(e => e.JobNo == jobNo)
-                .Select(e => new { e.UpdateStatus, e.UpdateDateTime })
+                .OrderByDescending(e => e.UpdateDateTime ?? e.Ldate)
+                .Select(e => new { e.UpdateStatus, e.UpdateDateTime, e.Ldate })
                 .ToListAsync();
 
-            // status-id => সর্বশেষ update datetime ম্যাপ (একই স্ট্যাটাস একাধিকবার আপডেট হলে সর্বশেষটা নিন)
-            var completedMap = jobUpdates
-                .Where(u => !string.IsNullOrEmpty(u.UpdateStatus) && int.TryParse(u.UpdateStatus, out _))
-                .GroupBy(u => u.UpdateStatus)
-                .ToDictionary(g => int.Parse(g.Key), g => g.OrderByDescending(x => x.UpdateDateTime).First().UpdateDateTime);
+            // Map each daily update record to canonical stage (1..4)
+            var stageDates = new Dictionary<int, DateTime?>();
+            int maxUpdateStage = 0;
 
-            var maxCompletedId = completedMap.Keys.Any() ? completedMap.Keys.Max() : 0;
+            foreach (var u in jobUpdates)
+            {
+                var raw = (u.UpdateStatus ?? "").Trim();
+                int stage = raw switch
+                {
+                    "01" => 1,
+                    "02" => 2,
+                    "03" => 3,
+                    "04" => 4,
+                    "05" or "06" => 3,
+                    "07" or "12" => 4,
+                    _ => GCTL.Service.SepDocumentation.SepDocumentationService.NormalizeStatus(raw) switch
+                    {
+                        "In Transit" => 2,
+                        "Customs Clearance" => 3,
+                        "Delivered" => 4,
+                        _ => 1
+                    }
+                };
+                if (stage > maxUpdateStage) maxUpdateStage = stage;
+                if (!stageDates.ContainsKey(stage))
+                    stageDates[stage] = u.UpdateDateTime ?? u.Ldate;
+            }
+
+            // Also resolve stage from Sep_Documentation (status + milestone dates)
+            int docStage = 1;
+            if (doc != null)
+            {
+                var resolved = GCTL.Service.SepDocumentation.SepDocumentationService.ResolveJobStatus(
+                    doc.ShipmentStatus,
+                    doc.DateOfClearence,
+                    doc.CargoHandoverDate,
+                    doc.Beno,
+                    doc.Dischargedate,
+                    doc.Ata,
+                    doc.Eta,
+                    doc.Etactgport,
+                    doc.Etddate);
+
+                docStage = resolved switch
+                {
+                    "Delivered" => 4,
+                    "Customs Clearance" => 3,
+                    "In Transit" => 2,
+                    _ => 1
+                };
+            }
+
+            int currentStage = Math.Max(maxUpdateStage, docStage);
+
+            DateTime? GetStageDate(int stage)
+            {
+                if (stageDates.TryGetValue(stage, out var dt) && dt.HasValue)
+                    return dt;
+                if (doc == null) return null;
+                return stage switch
+                {
+                    1 => doc.DocReceivedDate ?? doc.Date,
+                    2 => doc.Etddate ?? doc.Etactgport ?? doc.Eta,
+                    3 => doc.Bedate ?? doc.Dischargedate ?? doc.Ata ?? doc.UnStuffingLocationDate,
+                    4 => doc.DateOfClearence ?? doc.CargoHandoverDate,
+                    _ => null
+                };
+            }
+
+            var steps = new (string Id, int Stage, string Title)[]
+            {
+                ("01", 1, "Pending / Doc Received"),
+                ("02", 2, "In Transit"),
+                ("03", 3, "Customs Clearance"),
+                ("04", 4, "Delivered")
+            };
 
             var timeline = new List<TimelineStepDto>();
-
-            foreach (var s in orderedStatuses)
+            foreach (var s in steps)
             {
-                int stepId = int.Parse(s.ShipmentStatusId);
                 string state;
-
-                if (stepId < maxCompletedId)
+                if (currentStage == 4)
                     state = "completed";
-                else if (stepId == maxCompletedId && completedMap.ContainsKey(stepId))
+                else if (s.Stage < currentStage)
+                    state = "completed";
+                else if (s.Stage == currentStage)
                     state = "active";
                 else
                     state = "pending";
 
+                var dt = GetStageDate(s.Stage);
                 timeline.Add(new TimelineStepDto
                 {
-                    StepId = s.ShipmentStatusId,
-                    Title = s.ShipmentStatus,
+                    StepId = s.Id,
+                    Title = s.Title,
                     State = state,
-                    DateText = completedMap.TryGetValue(stepId, out var dt) && dt.HasValue
-                        ? dt.Value.ToString("dd MMM, yyyy")
-                        : null
+                    DateText = dt.HasValue ? dt.Value.ToString("dd MMM, yyyy") : null
                 });
             }
 

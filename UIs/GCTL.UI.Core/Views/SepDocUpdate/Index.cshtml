@@ -1376,7 +1376,8 @@ table.grid tr.job-row.sel td{background:var(--soft)}
             <label for="f_isTransportExpense">Is Transport Expenses <span class="req">*</span></label>
             <div style="display:flex;gap:6px;">
               <select id="f_isTransportExpense" style="width:80px;" class="form-select form-select-sm custom-select-single" data-placeholder="Select">
-                <option value="No" selected>No</option>
+                <option value="">Select</option>
+                <option value="No">No</option>
                 <option value="Yes">Yes</option>
               </select>
               <select id="f_expenseTypeIdTransport" style="flex:1;" class="form-select form-select-sm custom-select-single" data-placeholder="Select Transport Type" asp-items="ViewBag.TransportExpenseTypes as SelectList" disabled>
@@ -1831,6 +1832,7 @@ table.grid tr.job-row.sel td{background:var(--soft)}
           <div class="fld" data-f="receiptable" data-group="cnf">
             <label for="f_receiptable">Is Receiptable Expense</label>
             <select id="f_receiptable" class="form-select form-select-sm custom-select-single" data-placeholder="Select Receiptable">
+              <option value="">Select Receiptable</option>
               <option value="No">No</option>
               <option value="Yes">Yes</option>
             </select>

@@ -1,0 +1,239 @@
+@* Stage 1: OFR Check & Forward — matching OFRAdjustApproval / _Toolbars design *@
+@await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+{
+    Title = "OFR Check & Forward",
+    SaveBtnId = "cf-save-btn",
+    ClearBtnId = "cf-clear-btn",
+    ShowDelete = false,
+    ShowPrint = false,
+    ShowFavorite = false
+})
+
+<div class="custom-fieldset card p-2 border-0">
+    <div class="ofr-filter-bar">
+        <div class="ofr-filter-title">
+            <i class="fas fa-filter" aria-hidden="true"></i> Filter By
+        </div>
+        <div class="ofr-filter-item date-item">
+            <label for="cf-dateFrom">From</label>
+            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="cf-dateFrom" placeholder="DD/MM/YYYY" autocomplete="off" />
+        </div>
+        <div class="ofr-filter-item date-item">
+            <label for="cf-dateTo">To</label>
+            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="cf-dateTo" placeholder="DD/MM/YYYY" autocomplete="off" />
+        </div>
+        <div class="ofr-filter-item">
+            <label for="cf-quickRange">Quick Range</label>
+            <select id="cf-quickRange" class="form-select form-select-sm">
+                <option value="3m" selected>Last 3 Months</option>
+                <option value="today">Today</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+                <option value="this_month">This Month</option>
+                <option value="this_year">This Year</option>
+            </select>
+        </div>
+        <div class="ofr-filter-item">
+            <label for="cf-branch">Branch</label>
+            <select id="cf-branch" class="form-select form-select-sm"><option value="">All Branches</option></select>
+        </div>
+        <div class="ofr-filter-item">
+            <label for="cf-shipmentMode">Shipment Mode</label>
+            <select id="cf-shipmentMode" class="form-select form-select-sm"><option value="">All Modes</option></select>
+        </div>
+        <div class="ofr-filter-item">
+            <label for="cf-port">Port</label>
+            <select id="cf-port" class="form-select form-select-sm"><option value="">All Ports</option></select>
+        </div>
+        <div class="ofr-filter-item">
+            <label for="cf-customer">Customer</label>
+            <select id="cf-customer" class="form-select form-select-sm"><option value="">All Customers</option></select>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table id="cf-pending-table" class="table table-sm table-bordered table-hover ofr-table w-100">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 45px;">Select</th>
+                    <th class="text-center">OFR No</th>
+                    <th class="text-start">Job No.</th>
+                    <th class="text-center">Shipment Mode</th>
+                    <th class="text-center">Job Date</th>
+                    <th class="text-start">Customer</th>
+                    <th class="text-center">Doc Received Date</th>
+                    <th class="text-start">Invoice No.</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+@* Header + Expense Details matching _AdjustApproveSetup *@
+<div class="custom-fieldset card p-2 border-0">
+    <div class="container-fluid py-0 ofr-setup-form">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-ofrNo" class="col-sm-4 text-sm-end form-label mb-0">Requisition No.<span class="text-danger">*</span></label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="cf-ofrNo" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-jobNo" class="col-sm-4 text-sm-end form-label mb-0">Job No.</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="cf-jobNo" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-customerName" class="col-sm-4 text-sm-end form-label mb-0">Customer Name<span class="text-danger">*</span></label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="cf-customerName" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-invoiceNo" class="col-sm-4 text-sm-end form-label mb-0">Invoice No.</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="cf-invoiceNo" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-qty" class="col-sm-4 text-sm-end form-label mb-0">Qty</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light text-end tabular-nums" readonly id="cf-qty" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-ofrDate" class="col-sm-4 text-sm-end form-label mb-0">Requisition Date<span class="text-danger">*</span></label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="cf-ofrDate" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-serviceType" class="col-sm-4 text-sm-end form-label mb-0">Shipment Mode<span class="text-danger">*</span></label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="cf-serviceType" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-branchName" class="col-sm-4 text-sm-end form-label mb-0">Branch</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light" readonly id="cf-branchName" />
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-start">
+                    <label for="cf-materialDesc" class="col-sm-4 text-sm-end form-label mb-0">Material Description</label>
+                    <div class="col-sm-6">
+                        <textarea class="form-control form-control-sm bg-light" rows="1" readonly style="resize: none;" id="cf-materialDesc"></textarea>
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <label for="cf-weight" class="col-sm-4 text-sm-end form-label mb-0">Weight</label>
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control form-control-sm bg-light text-end tabular-nums" readonly id="cf-weight" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-2">
+            <div class="col-12">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle ofr-table ofr-expense-table mb-0" id="cf-details-table">
+                        <thead class="table-light text-center">
+                            <tr class="small">
+                                <th class="fw-bold text-center" style="width: 50px;">SN.</th>
+                                <th class="fw-bold text-start">Expense Head</th>
+                                <th class="fw-bold text-center" style="width: 90px;">Is Rece.</th>
+                                <th class="fw-bold text-center" style="width: 140px;">Service Provided By</th>
+                                <th class="fw-bold text-start">Remarks</th>
+                                <th class="fw-bold text-end" style="width: 130px;">Req. Amount</th>
+                                <th class="fw-bold text-end" style="width: 150px;">Forward Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small fw-bold text-black" id="cf-details-tbody">
+                            <tr><td colspan="7" class="text-center text-muted py-3 fw-normal">Select a requisition from the top grid.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-2 mt-2 pt-2 border-top align-items-end">
+            <div class="col-md-3 col-sm-6">
+                <label for="cf-approvalStatus" class="form-label fw-semibold mb-1">Approval Status <span class="text-danger">*</span></label>
+                <select class="form-select form-select-sm" id="cf-approvalStatus">
+                    <option value="">-- Select Status --</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label for="cf-serviceProvidedBy" class="form-label fw-semibold mb-1">Service Provided By</label>
+                <select class="form-select form-select-sm" id="cf-serviceProvidedBy" asp-items="ViewBag.ServiceProvidedByList as IEnumerable<SelectListItem>">
+                    <option value="">-- Select --</option>
+                </select>
+            </div>
+            <div class="col-md-4 col-sm-8">
+                <label for="cf-remarks" class="form-label fw-semibold mb-1">Remarks</label>
+                <textarea class="form-control form-control-sm" id="cf-remarks" rows="1" autocomplete="off" placeholder="Check &amp; Forward remarks…"></textarea>
+            </div>
+            <div class="col-md-3 col-sm-4 d-flex align-items-center justify-content-between pb-1">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="cf-isReviewed" />
+                    <label class="form-check-label fw-semibold" for="cf-isReviewed">Is Reviewed?</label>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary ms-auto cf-save-trigger" id="cf-bottom-save-btn">
+                    <i class="fas fa-save me-1" aria-hidden="true"></i>Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Bottom History Grid *@
+<div class="custom-fieldset card p-2 mb-0 border-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+        <span class="fw-bold text-secondary" style="font-size: 13px;">Check &amp; Forward History</span>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <select class="form-select form-select-sm" id="cf-hist-status" style="width: 210px;" aria-label="Filter history by status">
+                <option value="">All Status / Stage</option>
+                <option value="Approved">Approved</option>
+                <option value="Cancelled">Cancelled</option>
+                <option value="OFR Final Approval Cancelled">OFR Final Approval Cancelled</option>
+                <option value="OFR Final Approval Reviewed">OFR Final Approval Reviewed</option>
+            </select>
+            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="cf-hist-dateFrom" style="width: 120px;" placeholder="DD/MM/YYYY" autocomplete="off" aria-label="History From Date" />
+            <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="cf-hist-dateTo" style="width: 120px;" placeholder="DD/MM/YYYY" autocomplete="off" aria-label="History To Date" />
+            <button type="button" class="btn btn-sm btn-outline-primary" id="cf-hist-search-btn" title="Filter History" aria-label="Filter History">
+                <i class="bi bi-search" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table id="cf-history-table" class="table table-sm table-bordered table-hover ofr-table w-100">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 45px;">Select</th>
+                    <th class="text-center">OFR No</th>
+                    <th class="text-center">OFR Date</th>
+                    <th class="text-start">Job No</th>
+                    <th class="text-start">Customer</th>
+                    <th class="text-center">Service Type</th>
+                    <th class="text-center">Approval Status</th>
+                    <th class="text-center">Final Approval</th>
+                    <th class="text-start">Remarks</th>
+                    <th class="text-center">Reviewed?</th>
+                    <th class="text-start">Entry User</th>
+                    <th class="text-center">Entry Date</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>

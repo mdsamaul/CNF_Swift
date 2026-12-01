@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -11,7 +11,6 @@ namespace GCTL.Core.ViewModels.Update
     {
 
 
-        [Required(ErrorMessage = "ETA Delivery Date is required")]
         [DataType(DataType.Date)]
         public DateTime? ETADeliveryDate { get; set; }
 
@@ -21,8 +20,7 @@ namespace GCTL.Core.ViewModels.Update
         [DataType(DataType.Date)]
         public DateTime? UnstuffingDate { get; set; }
 
-        [Required(ErrorMessage = "Place of Loading is required")]
-        public string PlaceOfLoadingID { get; set; }
+        public string? PlaceOfLoadingID { get; set; }
 
         [DataType(DataType.Date)]
         public DateTime? ETDDate { get; set; }

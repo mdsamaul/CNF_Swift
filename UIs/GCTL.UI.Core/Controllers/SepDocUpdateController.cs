@@ -277,17 +277,8 @@ namespace GCTL_App.Controllers
                 ViewBag.PortTypes = new SelectList(new List<string> { "Sea", "Air", "Land", "ICD", "Pangaon", "EPZ" });
             }
 
-            var dbStatuses = _documentUploadRepository.All().AsNoTracking()
-                .Where(e => !string.IsNullOrEmpty(e.ShipmentStatus))
-                .Select(e => e.ShipmentStatus!)
-                .Distinct()
-                .OrderBy(s => s)
-                .ToList();
-            if (!dbStatuses.Any())
-            {
-                dbStatuses = new List<string> { "Pending", "In Transit", "Customs Clearance", "Delivered" };
-            }
-            ViewBag.JobStatuses = new SelectList(dbStatuses);
+            var canonicalStatuses = new List<string> { "Pending", "In Transit", "Customs Clearance", "Delivered" };
+            ViewBag.JobStatuses = new SelectList(canonicalStatuses);
 
             ViewBag.ContainerSizes = new SelectList(new List<string> { "20' FCL", "40' FCL", "40' HC", "LCL", "Air Cargo" });
 
@@ -432,8 +423,16 @@ namespace GCTL_App.Controllers
         [ModulePermission]
         public async Task<IActionResult> GetJobDetail(decimal tc)
         {
-            var job = await _service.GetJobDetailAsync(tc);
-            return Json(job);
+            try
+            {
+                var job = await _service.GetJobDetailAsync(tc);
+                return Json(job);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[SepDocUpdateController] GetJobDetail error (tc={tc}): {ex}");
+                return StatusCode(500, new { success = false, message = ex.Message });
+            }
         }
 
         /// <summary>
@@ -476,7 +475,7 @@ namespace GCTL_App.Controllers
 
         [HttpGet]
         [ModulePermission]
-        public async Task<IActionResult> ExportPdf(string? dateFrom = null, string? dateTo = null, string? customerId = null, string? shipmentMode = null, string? search = null, string? jobNo = null)
+        public async Task<IActionResult> ExportPdf(string? dateFrom = null, string? dateTo = null, string? customerId = null, string? shipmentMode = null, string? search = null, string? jobNo = null, bool preview = false)
         {
             try
             {
@@ -494,6 +493,11 @@ namespace GCTL_App.Controllers
 
                 byte[] pdfBytes = await _reportService.GeneratePdfReportAsync(filter);
                 string fileName = $"Documentation_Job_Report_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+                if (preview)
+                {
+                    Response.Headers["Content-Disposition"] = $"inline; filename=\"{fileName}\"";
+                    return File(pdfBytes, "application/pdf");
+                }
                 return File(pdfBytes, "application/pdf", fileName);
             }
             catch (Exception ex)

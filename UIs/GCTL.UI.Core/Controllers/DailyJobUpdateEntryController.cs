@@ -1,4 +1,5 @@
 using GCTL.Core.Data;
+using GCTL.Core.Helpers;
 using GCTL.Core.ViewModels.Update;
 using GCTL.Data.Models;
 using GCTL.Service.DailyJobUpdateEntry;
@@ -10,6 +11,7 @@ using GCTL.UI.Core.ViewModels.DailyJobUpdateEntry;
 using GCTL.UI.Core.ViewModels.SepDocUpdate;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace GCTL.UI.Core.Controllers
 {
@@ -32,9 +34,10 @@ namespace GCTL.UI.Core.Controllers
         private readonly IGenericRepository<SalesCustomer> _customerRepository;
         private readonly IGenericRepository<Country> _countryRepository;
         private readonly IGenericRepository<SalesContactPerson> _contactPersionRepository;
+        private readonly IGenericRepository<SalesDefPaymentTerm>? _paymentTermRepository;
         private readonly ISepDocumentationService _service;
 
-        public DailyJobUpdateEntryController(IDailyJobUpdateEntryService jobService, IGenericRepository<CfDefExpenseType> shipmentModeRepository, IGenericRepository<SalesDefPortName> portNameRepository, IGenericRepository<CaDefCurrency> currencyRepository, IGenericRepository<RmgProdDefUnitType> unitRepository, IGenericRepository<CfDefPlaceOfLoading> placeofLoadingRepository, IGenericRepository<CfDefShedYard> shedYardRepository, IGenericRepository<CfDefExpenseType> shipmentStatusRepository, IGenericRepository<SalesDefImporterInfo> importerInfoRepository, IGenericRepository<SepDocumentation> sepDocumentionRepository, IGenericRepository<SalesDefShipmentStatusInfo> shipmentStatusRepo, IGenericRepository<SalesCustomer> customerRepository, IGenericRepository<Country> countryRepository, IGenericRepository<SalesContactPerson> contactPersionRepository, ISepDocumentationService service) : base()
+        public DailyJobUpdateEntryController(IDailyJobUpdateEntryService jobService, IGenericRepository<CfDefExpenseType> shipmentModeRepository, IGenericRepository<SalesDefPortName> portNameRepository, IGenericRepository<CaDefCurrency> currencyRepository, IGenericRepository<RmgProdDefUnitType> unitRepository, IGenericRepository<CfDefPlaceOfLoading> placeofLoadingRepository, IGenericRepository<CfDefShedYard> shedYardRepository, IGenericRepository<CfDefExpenseType> shipmentStatusRepository, IGenericRepository<SalesDefImporterInfo> importerInfoRepository, IGenericRepository<SepDocumentation> sepDocumentionRepository, IGenericRepository<SalesDefShipmentStatusInfo> shipmentStatusRepo, IGenericRepository<SalesCustomer> customerRepository, IGenericRepository<Country> countryRepository, IGenericRepository<SalesContactPerson> contactPersionRepository, ISepDocumentationService service, IGenericRepository<SalesDefPaymentTerm>? paymentTermRepository = null) : base()
         {
             _jobService = jobService;
             _shipmentModeRepository = shipmentModeRepository;
@@ -51,6 +54,7 @@ namespace GCTL.UI.Core.Controllers
             _countryRepository = countryRepository;
             _contactPersionRepository = contactPersionRepository;
             _service = service;
+            _paymentTermRepository = paymentTermRepository;
         }
         #endregion
 
@@ -76,12 +80,37 @@ namespace GCTL.UI.Core.Controllers
             ViewBag.ShedYard = new SelectList(_shedYardRepository.All().Select(e => new { id = e.ShedYardId, name = e.ShedYardName }), "id", "name");
             ViewBag.ShipmentStatus = new SelectList(_shipmentStatusRepository.All().Select(e => new { id = e.ExpenseTypeId, name = e.ExpenseType }), "id", "name");
             ViewBag.ImporterName = new SelectList(_importerInfoRepository.All().Select(e => new { id = e.ImporterId, name = e.Name }), "id", "name");
-            ViewBag.FreightCharge = new SelectList(new List<string> { "Prepaid", "Collect" }, null);
+            var freightList = new List<dynamic>
+            {
+                new { id = "Prepaid", name = "Prepaid" },
+                new { id = "Collect", name = "Collect" }
+            };
+            if (_paymentTermRepository != null)
+            {
+                var dbTerms = _paymentTermRepository.All().AsNoTracking()
+                    .Where(x => !string.IsNullOrEmpty(x.PaymentTermsName))
+                    .OrderBy(x => x.PaymentTermsName)
+                    .Select(x => new { id = x.PaymentTermsName, name = x.PaymentTermsName })
+                    .ToList();
+                foreach (var t in dbTerms)
+                {
+                    if (!freightList.Any(f => string.Equals((string)f.name, t.name, StringComparison.OrdinalIgnoreCase)))
+                        freightList.Add(t);
+                }
+            }
+            ViewBag.FreightCharge = new SelectList(freightList, "id", "name");
 
             ViewBag.CountryList = new SelectList(_countryRepository.All().Select(e => new { id = e.CountryCode, name = e.CountryName }), "id", "name");
             ViewBag.CustomerList = new SelectList(_customerRepository.All().Select(e => new { id = e.CustomerCode, name = e.CustomerName }), "id", "name");
             ViewBag.ContactP = new SelectList(_contactPersionRepository.All().Select(e => new { id = e.Cpid, name = e.ContactPersonName }), "id", "name");
-            ViewBag.shipStatus = new SelectList(shipmentStatusRepo.All().Select(e => new { id = e.ShipmentStatusId, name = e.ShipmentStatus }), "id", "name");
+            var canonicalShipStatuses = new List<dynamic>
+            {
+                new { id = "01", name = "Pending (Doc Received)" },
+                new { id = "02", name = "In Transit" },
+                new { id = "03", name = "Customs Clearance" },
+                new { id = "04", name = "Delivered" }
+            };
+            ViewBag.shipStatus = new SelectList(canonicalShipStatuses, "id", "name");
 
             // Server-side initial grid render
             var jobResult = await _jobService.GetJobsPagedAsync(1, 5, null, null, null, null, null);
@@ -183,11 +212,25 @@ namespace GCTL.UI.Core.Controllers
             return PartialView("_DynamicGrid", gridModel);
         }
 
+        private static DateTime? ParseFlexibleDate(string? d)
+        {
+            if (string.IsNullOrWhiteSpace(d)) return null;
+            var s = d.Trim();
+            if (DateTime.TryParseExact(s, new[] { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "MM/dd/yyyy", "yyyy/MM/dd" },
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt))
+                return dt;
+            if (DateTime.TryParse(s, System.Globalization.CultureInfo.CurrentCulture, System.Globalization.DateTimeStyles.None, out var dt2))
+                return dt2;
+            return null;
+        }
+
         [HttpPost]
         [ModulePermission]
-        public async Task<IActionResult> GetJobs(int pageNumber = 1, int pageSize = 5, string? customerId = null, string? shipmentMode = null, DateTime? dateFrom = null, DateTime? dateTo = null, string? searchTerm = null, string sortColumn = "JobNo", string sortOrder = "desc")
+        public async Task<IActionResult> GetJobs(int pageNumber = 1, int pageSize = 5, string? customerId = null, string? shipmentMode = null, string? dateFrom = null, string? dateTo = null, string? searchTerm = null, string sortColumn = "JobNo", string sortOrder = "desc")
         {
-            var result = await _jobService.GetJobsPagedAsync(pageNumber, pageSize, customerId, shipmentMode, dateFrom, dateTo, searchTerm);
+            var df = ParseFlexibleDate(dateFrom);
+            var dt = ParseFlexibleDate(dateTo);
+            var result = await _jobService.GetJobsPagedAsync(pageNumber, pageSize, customerId, shipmentMode, df, dt, searchTerm);
 
             return Json(new
             {
@@ -255,8 +298,16 @@ namespace GCTL.UI.Core.Controllers
                 if (!ModelState.IsValid)
                     return Json(ApiResponse.Error("Please correct the highlighted fields."));
 
-                string company = "001";
+                if (LoginInfo != null)
+                {
+                    model.ToAudit(LoginInfo);
+                }
+
+                string company = LoginInfo?.CompanyCode ?? "001";
                 var result = await _jobService.UpdateJobs(model, company);
+
+                if (!result.Success)
+                    return Json(ApiResponse.Error(result.Message ?? (isNewRecord ? AppMessages.SaveFailed : AppMessages.UpdateFailed)));
 
                 var successMessage = isNewRecord ? AppMessages.SaveSuccess : AppMessages.UpdateSuccess;
                 return Json(ApiResponse.Success(successMessage, result));
@@ -291,5 +342,97 @@ namespace GCTL.UI.Core.Controllers
             var timeline = await _jobService.GetJobTimelineAsync(jobNo);
             return Json(timeline);
         }
+
+        #region Master Modal Reload & Quick Add
+
+        [HttpGet]
+        public async Task<IActionResult> GetPlaceOfLoadingList()
+        {
+            var list = await _placeofLoadingRepository.All().AsNoTracking()
+                .Where(p => !string.IsNullOrEmpty(p.PlaceOfLoadingName))
+                .OrderBy(p => p.PlaceOfLoadingName)
+                .Select(p => new { id = p.PlaceOfLoadingId, name = p.PlaceOfLoadingName })
+                .ToListAsync();
+            return Json(list);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetShedYardList()
+        {
+            var list = await _shedYardRepository.All().AsNoTracking()
+                .Where(s => !string.IsNullOrEmpty(s.ShedYardName))
+                .OrderBy(s => s.ShedYardName)
+                .Select(s => new { id = s.ShedYardId, name = s.ShedYardName })
+                .ToListAsync();
+            return Json(list);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetFreightChargeList()
+        {
+            var list = new List<dynamic>
+            {
+                new { id = "Prepaid", name = "Prepaid" },
+                new { id = "Collect", name = "Collect" }
+            };
+            if (_paymentTermRepository != null)
+            {
+                var dbTerms = await _paymentTermRepository.All().AsNoTracking()
+                    .Where(x => !string.IsNullOrEmpty(x.PaymentTermsName))
+                    .OrderBy(x => x.PaymentTermsName)
+                    .Select(x => new { id = x.PaymentTermsName, name = x.PaymentTermsName })
+                    .ToListAsync();
+                foreach (var t in dbTerms)
+                {
+                    if (!list.Any(f => string.Equals((string)f.name, t.name, StringComparison.OrdinalIgnoreCase)))
+                        list.Add(t);
+                }
+            }
+            return Json(list);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> QuickAddShedYard(string shedYardName, string? shortName)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(shedYardName))
+                    return Json(new { success = false, message = "Shed / Yard name is required." });
+
+                var trimmedName = shedYardName.Trim();
+                var exists = await _shedYardRepository.All().AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.ShedYardName != null && x.ShedYardName.ToLower() == trimmedName.ToLower());
+                if (exists != null)
+                    return Json(new { success = false, message = "This Shed / Yard already exists." });
+
+                var existingIds = await _shedYardRepository.All().AsNoTracking()
+                    .Select(x => x.ShedYardId)
+                    .ToListAsync();
+                int maxId = 0;
+                foreach (var id in existingIds)
+                {
+                    if (int.TryParse(id, out int num) && num > maxId) maxId = num;
+                }
+                string nextId = (maxId + 1).ToString("D3");
+
+                var entity = new CfDefShedYard
+                {
+                    ShedYardId = nextId,
+                    ShedYardName = trimmedName,
+                    ShortName = !string.IsNullOrWhiteSpace(shortName) ? shortName.Trim() : trimmedName,
+                    Luser = User.Identity?.Name ?? "system",
+                    Ldate = DateTime.Now
+                };
+
+                await _shedYardRepository.AddAsync(entity);
+                return Json(new { success = true, id = nextId, name = entity.ShedYardName });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        #endregion
     }
 }

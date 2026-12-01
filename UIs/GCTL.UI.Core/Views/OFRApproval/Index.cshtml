@@ -1,56 +1,15 @@
+@{
+    bool canCheckForward = ViewBag.CanCheckForward ?? false;
+    bool canFinalApproval = ViewBag.CanFinalApproval ?? false;
+    bool canDisburseAccount = ViewBag.CanDisburseAccount ?? false;
+
+    string firstActiveTab = canCheckForward ? "cf"
+        : (canFinalApproval ? "fa"
+        : (canDisburseAccount ? "da" : ""));
+}
+
 <style>
-    .card-header {
-        min-height: 50px;
-    }
-
-    #employee-filter-grid tbody tr td:first-child {
-        width: 5%;
-        padding: 0;
-    }
-
-    #employee-filter-grid thead th:first-child {
-        width: 5%;
-    }
-
-    th.no-sort::after,
-    th.no-sort::before {
-        display: none !important;
-    }
-
-    .single-row-form .row {
-        flex-wrap: nowrap !important;
-    }
-
-    .single-row-form .col-equal {
-        flex: 1;
-        min-width: 0;
-        max-width: none;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .single-row-form .label-container {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 0.5rem;
-        padding: 0.25rem;
-    }
-
-    .single-row-form .form-label {
-        margin: 0;
-        font-size: 13px;
-        text-align: start;
-        word-wrap: break-word;
-        hyphens: auto;
-    }
-
-    .single-row-form .form-control,
-    .single-row-form .form-select {
-        flex: 1;
-    }
-
-    /* Flat & Crisp Design */
+    /* Flat & Crisp Design matching OFRAdjustApproval */
     .custom-fieldset,
     .custom-fieldset:hover,
     .card,
@@ -66,58 +25,251 @@
         transform: none !important;
     }
 
-    /* Make toolbar flat with crisp background, no shadow, subtle border */
-    .toolbar-container,
-    .toolbar-container.bg-white {
-        background-color: #ffffff !important;
-        border: 1px solid rgba(0, 0, 0, 0.05) !important;
-        box-shadow: none !important;
-        border-radius: 4px;
-        margin-bottom: 10px;
-    }
-
-    /* Crisp sections: clean white against #f8fafc app background with ultra-subtle crisp border */
     .custom-fieldset {
         position: relative;
         border: 1px solid rgba(0, 0, 0, 0.05) !important;
         border-radius: 4px;
-        padding: 10px 14px 10px 14px;
+        padding: 10px 14px;
         margin-top: 10px !important;
         margin-bottom: 10px !important;
         background-color: #ffffff !important;
     }
 
-    .custom-fieldset legend {
-        display: none !important;
+    /* Toolbar matching _OFRAdjustToolbars */
+    .btn-toolbar-custom {
+        background-color: #f1f3f5;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 6px 14px;
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+        min-width: 90px;
+        touch-action: manipulation;
     }
 
-    thead th,
-    div.dt-container table.dataTable thead th,
-    .custom-grid-table thead th {
-        background: #f8fafc !important;
-        background-image: none !important;
-        color: #334155 !important;
-        font-size: 12.5px;
+    .btn-toolbar-custom i {
+        font-size: 1rem;
+    }
+
+    .btn-toolbar-custom span {
+        font-size: 13px;
         font-weight: 600;
+        color: #444;
+    }
+
+    .btn-toolbar-custom:hover {
+        background-color: #e9ecef;
+        border-color: #adb5bd;
+        color: #000;
+    }
+
+    .btn-toolbar-custom:active {
+        background-color: #dee2e6;
+    }
+
+    /* Unified Workflow Step Tabs */
+    .ofr-stage-tabs {
+        border-bottom: 2px solid #e2e8f0;
+        gap: 6px;
+        background: #ffffff;
+        padding: 8px 12px 0 12px;
+        border-radius: 4px 4px 0 0;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        border-bottom-width: 2px;
+    }
+
+    .ofr-stage-tabs .nav-link {
+        border: none !important;
+        border-bottom: 2px solid transparent !important;
+        color: #475569;
+        font-weight: 600;
+        font-size: 13px;
+        padding: 8px 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 4px 4px 0 0;
+        margin-bottom: -2px;
+        touch-action: manipulation;
+        transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .ofr-stage-tabs .nav-link:hover {
+        color: #0d6efd;
+        background-color: #f8fafc;
+    }
+
+    .ofr-stage-tabs .nav-link:focus-visible {
+        outline: 2px solid #0d6efd;
+        outline-offset: -2px;
+    }
+
+    .ofr-stage-tabs .nav-link.active {
+        color: #0d6efd !important;
+        background-color: #f0f7ff !important;
+        border-bottom: 2px solid #0d6efd !important;
+    }
+
+    .ofr-step-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        font-size: 11px;
+        font-weight: 700;
+        background-color: #e2e8f0;
+        color: #334155;
+    }
+
+    .nav-link.active .ofr-step-badge {
+        background-color: #0d6efd;
+        color: #ffffff;
+    }
+
+    /* Filter Bar matching _AdjustAppoveGrid */
+    .ofr-filter-bar {
+        background: #ffffff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+        position: relative;
+        z-index: 100;
+        overflow: visible !important;
+    }
+
+    .ofr-filter-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e3a8a;
+        margin-bottom: 6px;
+        white-space: nowrap;
+        flex: 0 0 auto;
+        padding-right: 4px;
+    }
+
+    .ofr-filter-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1 1 105px;
+        min-width: 95px;
+    }
+
+    .ofr-filter-item.date-item {
+        flex: 0 1 110px;
+        min-width: 100px;
+    }
+
+    .ofr-filter-item label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ofr-filter-item input.form-control-sm,
+    .ofr-filter-item select.form-select-sm {
+        height: 31px !important;
+        min-height: 31px !important;
+        font-size: 12px !important;
+        border-radius: 6px !important;
+        border: 1px solid #cbd5e1 !important;
+        background-color: #ffffff !important;
+        padding: 3px 6px !important;
+    }
+
+    .ofr-filter-item input.custom-datepicker,
+    .ofr-filter-item input.caiCon {
+        background-image: url('@Url.Content("~/images/icons/calender.svg")') !important;
+        background-repeat: no-repeat !important;
+        background-position: right 6px center !important;
+        background-size: 13px 13px !important;
+        padding-right: 22px !important;
+        cursor: pointer;
+    }
+
+    /* Form Controls & Labels matching _AdjustApproveSetup */
+    .ofr-setup-form .form-control-sm,
+    .ofr-setup-form .form-select-sm,
+    .ofr-setup-form textarea.form-control-sm {
+        font-size: 13px;
+        padding: 2px 5px;
+        height: 28px;
+        border-radius: 3px;
+        color: #000 !important;
+    }
+
+    .ofr-setup-form label {
+        font-size: 13px;
+        color: #444;
+    }
+
+    .ofr-setup-form .bg-light {
+        background-color: #f0f1f2 !important;
+    }
+
+    /* Tables matching _AdjustApproveSetup & _AdjustAppoveGrid */
+    .ofr-table thead th {
+        background: #f8fafc !important;
+        color: #334155 !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
         border-bottom: 1px solid #e2e8f0 !important;
         border-top: none !important;
+        white-space: nowrap;
     }
 
-    div.dt-container table.dataTable thead th.col-select-cell,
-    div.dt-container table.dataTable tbody td.col-select-cell,
-    .custom-grid-table thead th.col-select-cell,
-    .custom-grid-table tbody td.col-select-cell,
-    th.col-select-cell,
-    td.col-select-cell {
-        padding: 0 !important;
+    .ofr-table tbody td {
+        color: #000 !important;
+        font-size: 13px;
+        vertical-align: middle;
     }
 
-    /* Crisp Bottom Navigation & Pagination */
-    .bottom-nav .card {
-        box-shadow: none !important;
-        border: 1px solid rgba(0, 0, 0, 0.05) !important;
-        border-radius: 4px !important;
+    .ofr-expense-table tbody tr td {
         background-color: #ffffff !important;
+    }
+
+    /* Remove number spinner buttons */
+    .ofr-expense-table input[type="number"]::-webkit-outer-spin-button,
+    .ofr-expense-table input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .ofr-expense-table input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+        font-size: 13px !important;
+        font-variant-numeric: tabular-nums !important;
+    }
+
+    .tabular-nums {
+        font-variant-numeric: tabular-nums !important;
+    }
+
+    #cf-pending-table tbody tr,
+    #cf-history-table tbody tr,
+    #fa-pending-table tbody tr,
+    #fa-history-table tbody tr,
+    #da-pending-table tbody tr,
+    #da-history-table tbody tr {
+        cursor: pointer;
     }
 
     div.dt-container .pagination .page-link {
@@ -131,34 +283,188 @@
         border-color: #0d6efd !important;
         color: #ffffff !important;
     }
+
+    @@media (max-width: 1200px) {
+        .ofr-filter-item {
+            flex: 1 1 calc(25% - 8px);
+            min-width: 110px;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .ofr-filter-title {
+            width: 100%;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+            margin-bottom: 2px;
+        }
+        .ofr-filter-item {
+            flex: 1 1 calc(50% - 6px);
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .ofr-filter-item {
+            flex: 1 1 100%;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .ofr-stage-tabs .nav-link,
+        .btn-toolbar-custom {
+            transition: none;
+        }
+    }
 </style>
 
 <div class="container-fluid p-0">
-    @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+    @if (!canCheckForward && !canFinalApproval && !canDisburseAccount)
     {
-        Title = "Operational Fund Requisition Approval",
-        SaveBtnId = "Approve-SaveBtn",
-        DeleteBtnId = "Req-DeleteBtn",
-        ClearBtnId = "Approve-Clear"
-    })
-    <div class="custom-fieldset card p-2 border-0">
-        <partial name="_Grid" />
-    </div>
+        <div class="alert alert-warning border" role="alert">
+            <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+            You do not have permission to access any OFR Approval stage. Please contact your administrator to grant access to
+            <strong>OFRCheckForward</strong>, <strong>OFRFinalApproval</strong>, or <strong>OFRDisburseAccount</strong>.
+        </div>
+    }
+    else
+    {
+        <ul class="nav nav-tabs ofr-stage-tabs mb-2" id="ofrApprovalStageTabs" role="tablist">
+            @if (canCheckForward)
+            {
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(firstActiveTab == "cf" ? "active" : "")"
+                            id="tab-btn-cf"
+                            data-bs-toggle="tab"
+                            data-bs-target="#tab-pane-cf"
+                            type="button"
+                            role="tab"
+                            aria-controls="tab-pane-cf"
+                            aria-selected="@(firstActiveTab == "cf" ? "true" : "false")">
+                        <span class="ofr-step-badge">1</span>
+                        <span>OFR Check &amp; Forward</span>
+                    </button>
+                </li>
+            }
+            @if (canFinalApproval)
+            {
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(firstActiveTab == "fa" ? "active" : "")"
+                            id="tab-btn-fa"
+                            data-bs-toggle="tab"
+                            data-bs-target="#tab-pane-fa"
+                            type="button"
+                            role="tab"
+                            aria-controls="tab-pane-fa"
+                            aria-selected="@(firstActiveTab == "fa" ? "true" : "false")">
+                        <span class="ofr-step-badge">2</span>
+                        <span>OFR Final Approval</span>
+                    </button>
+                </li>
+            }
+            @if (canDisburseAccount)
+            {
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(firstActiveTab == "da" ? "active" : "")"
+                            id="tab-btn-da"
+                            data-bs-toggle="tab"
+                            data-bs-target="#tab-pane-da"
+                            type="button"
+                            role="tab"
+                            aria-controls="tab-pane-da"
+                            aria-selected="@(firstActiveTab == "da" ? "true" : "false")">
+                        <span class="ofr-step-badge">3</span>
+                        <span>OFR Disburse Account</span>
+                    </button>
+                </li>
+            }
+        </ul>
 
-    <div class="custom-fieldset card p-2 border-0">
-        <partial name="_Setup" />
-    </div>
+        <div class="tab-content" id="ofrApprovalStageTabContent">
+            @if (canCheckForward)
+            {
+                <div class="tab-pane fade @(firstActiveTab == "cf" ? "show active" : "")"
+                     id="tab-pane-cf"
+                     role="tabpanel"
+                     aria-labelledby="tab-btn-cf">
+                    <partial name="_CheckForwardTab" />
+                </div>
+            }
+            @if (canFinalApproval)
+            {
+                <div class="tab-pane fade @(firstActiveTab == "fa" ? "show active" : "")"
+                     id="tab-pane-fa"
+                     role="tabpanel"
+                     aria-labelledby="tab-btn-fa">
+                    <partial name="_FinalApprovalTab" />
+                </div>
+            }
+            @if (canDisburseAccount)
+            {
+                <div class="tab-pane fade @(firstActiveTab == "da" ? "show active" : "")"
+                     id="tab-pane-da"
+                     role="tabpanel"
+                     aria-labelledby="tab-btn-da">
+                    <partial name="_DisburseAccountTab" />
+                </div>
+            }
+        </div>
 
-    <div class="custom-fieldset card p-2 mb-0 border-0">
-        <partial name="_nonInvGrid" />
-    </div>
-
-    <partial name="_bottomNavigation"/>
+        <partial name="_bottomNavigation" />
+    }
 </div>
 
 @section Scripts {
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="~/lib/bootstrap-multiselect-master/dist/css/bootstrap-multiselect.min.css" rel="stylesheet" />
-    <script src="~/lib/bootstrap-multiselect-master/dist/js/bootstrap-multiselect.min.js"></script>
-    <script src="~/js/pages/operationalfund/ofrapprovaltopgrid.js" asp-append-version="true"></script>
+    <script>
+        window.OfrApprovalConfig = {
+            canCheckForward: @(canCheckForward ? "true" : "false"),
+            canFinalApproval: @(canFinalApproval ? "true" : "false"),
+            canDisburseAccount: @(canDisburseAccount ? "true" : "false"),
+            activeTab: '@firstActiveTab',
+            bankAccounts: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((ViewBag.BankAccounts as IEnumerable<SelectListItem>) ?? Enumerable.Empty<SelectListItem>()))
+        };
+    </script>
+    <script src="~/js/pages/OperationalFund/ofrApprovalCommon.js" asp-append-version="true"></script>
+    <script src="~/js/pages/OperationalFund/ofrCheckForward.js" asp-append-version="true"></script>
+    <script src="~/js/pages/OperationalFund/ofrFinalApproval.js" asp-append-version="true"></script>
+    <script src="~/js/pages/OperationalFund/ofrDisburseAccount.js" asp-append-version="true"></script>
+    <script>
+        $(document).ready(function () {
+            function activateStage(tabKey) {
+                if (tabKey === 'cf' && window.OfrCheckForward) window.OfrCheckForward.init();
+                if (tabKey === 'fa' && window.OfrFinalApproval) window.OfrFinalApproval.init();
+                if (tabKey === 'da' && window.OfrDisburseAccount) window.OfrDisburseAccount.init();
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const urlTab = params.get('tab');
+            let initialTab = window.OfrApprovalConfig.activeTab;
+
+            if (urlTab && $('#tab-btn-' + urlTab).length) {
+                initialTab = urlTab;
+                const tabEl = document.getElementById('tab-btn-' + urlTab);
+                if (tabEl && typeof bootstrap !== 'undefined') {
+                    bootstrap.Tab.getOrCreateInstance(tabEl).show();
+                }
+            }
+
+            if (initialTab) {
+                activateStage(initialTab);
+            }
+
+            $('#ofrApprovalStageTabs button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
+                const target = $(e.target).attr('data-bs-target');
+                let tabKey = '';
+                if (target === '#tab-pane-cf') tabKey = 'cf';
+                else if (target === '#tab-pane-fa') tabKey = 'fa';
+                else if (target === '#tab-pane-da') tabKey = 'da';
+
+                if (tabKey) {
+                    const url = new URL(window.location);
+                    url.searchParams.set('tab', tabKey);
+                    window.history.replaceState({}, '', url);
+                    activateStage(tabKey);
+                }
+            });
+        });
+    </script>
 }
