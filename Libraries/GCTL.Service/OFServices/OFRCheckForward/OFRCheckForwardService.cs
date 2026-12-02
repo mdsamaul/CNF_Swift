@@ -22,6 +22,7 @@ namespace GCTL.Service.OFServices.OFRCheckForward
         private readonly IRepository<Core_ServiceType> _serviceTypeRepo;
         private readonly IRepository<CoreBranch> _branchRepo;
         private readonly IRepository<RmgProdDefUnitType> _unitRepo;
+        private readonly IRepository<HrmEmployee> _employeeRepo;
 
         public OFRCheckForwardService(
             IRepository<CfOperationalFundRequisitionEntry> ofrRepo,
@@ -32,7 +33,8 @@ namespace GCTL.Service.OFServices.OFRCheckForward
             IRepository<CfDefExpenseHead> expenseHeadRepo,
             IRepository<Core_ServiceType> serviceTypeRepo,
             IRepository<CoreBranch> branchRepo,
-            IRepository<RmgProdDefUnitType> unitRepo)
+            IRepository<RmgProdDefUnitType> unitRepo,
+            IRepository<HrmEmployee> employeeRepo)
         {
             _ofrRepo = ofrRepo;
             _ofrDetailRepo = ofrDetailRepo;
@@ -43,6 +45,7 @@ namespace GCTL.Service.OFServices.OFRCheckForward
             _serviceTypeRepo = serviceTypeRepo;
             _branchRepo = branchRepo;
             _unitRepo = unitRepo;
+            _employeeRepo = employeeRepo;
         }
 
         public async Task<PaginationResponse<OFRCheckForwardTopGridVM>> GetPendingListAsync(
@@ -61,7 +64,15 @@ namespace GCTL.Service.OFServices.OFRCheckForward
                         from cust in cusG.DefaultIfEmpty()
                         join exp in _shipmentModeRepo.All().AsNoTracking() on main.ExpenseTypeId equals exp.ExpenseTypeId into shipG
                         from exp in shipG.DefaultIfEmpty()
-                        where string.IsNullOrEmpty(main.CheckForwardApprovalStatus) && string.IsNullOrEmpty(main.ApprovedUser)
+                        where string.IsNullOrEmpty(main.CheckForwardApprovalStatus)
+                              && string.IsNullOrEmpty(main.ApprovedUser)
+                              && main.Tc == _ofrRepo.All().AsNoTracking()
+                                  .Where(m => m.Ofrno == main.Ofrno
+                                              && string.IsNullOrEmpty(m.CheckForwardApprovalStatus)
+                                              && string.IsNullOrEmpty(m.ApprovedUser))
+                                  .Max(m => m.Tc)
+                              && (doc.IsTransportExpenses != "Yes"
+                                  || _ofrRepo.All().Any(t => t.JobNo == doc.JobNo && t.ServiceTypeId == "0003"))
                         select new OFRCheckForwardTopGridVM
                         {
                             TC = main.Tc,
@@ -160,10 +171,13 @@ namespace GCTL.Service.OFServices.OFRCheckForward
             var rawDetails = await (from d in _ofrDetailRepo.All().AsNoTracking()
                                     join h in _expenseHeadRepo.All().AsNoTracking() on d.ExpenseHeadId equals h.ExpenseHeadId into hG
                                     from h in hG.DefaultIfEmpty()
-                                    join s in _serviceTypeRepo.All().AsNoTracking() on d.ServiceTypeId equals s.ServiceTypeId into sG
+                                    join s in _serviceTypeRepo.All().AsNoTracking() on (h != null && !string.IsNullOrEmpty(h.ServiceTypeId) ? h.ServiceTypeId : d.ServiceTypeId) equals s.ServiceTypeId into sG
                                     from s in sG.DefaultIfEmpty()
                                     where d.Ofrno == ofrNo
-                                    orderby d.Tc
+                                    orderby (h != null ? h.ServiceTypeId : d.ServiceTypeId),
+                                            (h != null && h.IsReceiptable == "Y" ? 1 : 2),
+                                            (h != null ? h.SerialNo : ""),
+                                            d.Tc
                                     select new
                                     {
                                         d.Tc,
@@ -220,27 +234,31 @@ namespace GCTL.Service.OFServices.OFRCheckForward
             await _ofrRepo.BeginTransactionAsync();
             try
             {
-                var entry = await _ofrRepo.All().FirstOrDefaultAsync(x => x.Ofrno == model.OFRNo);
-                if (entry == null)
+                var entries = await _ofrRepo.All().Where(x => x.Ofrno == model.OFRNo).ToListAsync();
+                if (!entries.Any())
                 {
                     await _ofrRepo.RollbackTransactionAsync();
                     return new CommonReturnViewModel { Success = false, Message = "Requisition record not found." };
                 }
 
                 string username = userInfo?.Username ?? "System";
+                string empId = !string.IsNullOrWhiteSpace(userInfo?.EmployeeId) ? userInfo.EmployeeId : username;
                 var now = DateTime.Now;
 
-                entry.CheckForwardApprovalStatus = model.ApprovalStatus;
-                entry.CheckForwardApprovalBy = username;
-                entry.CheckForwardApprovalDateTime = now;
-                entry.CheckForwardRemarks = model.Remarks ?? string.Empty;
-                entry.CheckForwardIsReviewed = model.IsReviewed ? "Y" : "N";
-                if (!string.IsNullOrWhiteSpace(model.ServiceProvidedBy))
+                foreach (var entry in entries)
                 {
-                    entry.CancelltedServiceProvidedType = model.ServiceProvidedBy;
+                    entry.CheckForwardApprovalStatus = model.ApprovalStatus;
+                    entry.CheckForwardApprovalBy = empId;
+                    entry.CheckForwardApprovalDateTime = now;
+                    entry.CheckForwardRemarks = model.Remarks ?? string.Empty;
+                    entry.CheckForwardIsReviewed = model.IsReviewed ? "Y" : "N";
+                    if (!string.IsNullOrWhiteSpace(model.ServiceProvidedBy))
+                    {
+                        entry.CancelltedServiceProvidedType = model.ServiceProvidedBy;
+                    }
                 }
 
-                await _ofrRepo.UpdateAsync(entry);
+                await _ofrRepo.UpdateRangeAsync(entries);
 
                 if (model.Details != null && model.Details.Any())
                 {
@@ -286,7 +304,12 @@ namespace GCTL.Service.OFServices.OFRCheckForward
                         from cust in custG.DefaultIfEmpty()
                         join exp in _shipmentModeRepo.All().AsNoTracking() on main.ExpenseTypeId equals exp.ExpenseTypeId into shipG
                         from exp in shipG.DefaultIfEmpty()
+                        join emp in _employeeRepo.All().AsNoTracking() on main.CheckForwardApprovalBy equals emp.EmployeeId into empG
+                        from emp in empG.DefaultIfEmpty()
                         where !string.IsNullOrEmpty(main.CheckForwardApprovalStatus)
+                              && main.Tc == _ofrRepo.All().AsNoTracking()
+                                  .Where(m => m.Ofrno == main.Ofrno && !string.IsNullOrEmpty(m.CheckForwardApprovalStatus))
+                                  .Max(m => m.Tc)
                         select new OFRCheckForwardBottomGridVM
                         {
                             TC = main.Tc,
@@ -300,7 +323,7 @@ namespace GCTL.Service.OFServices.OFRCheckForward
                             OFRFinalApprovalStatus = main.OfrfinalApprovalStatus ?? "Pending",
                             Remarks = main.CheckForwardRemarks,
                             IsReviewed = main.CheckForwardIsReviewed == "Y" ? "Yes" : "No",
-                            EntryUser = main.CheckForwardApprovalBy,
+                            EntryUser = emp != null ? (emp.FirstName + " " + emp.LastName).Trim() : main.CheckForwardApprovalBy,
                             EntryDate = main.CheckForwardApprovalDateTime
                         };
 

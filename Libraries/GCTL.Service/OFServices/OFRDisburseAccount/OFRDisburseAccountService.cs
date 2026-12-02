@@ -81,6 +81,11 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                         from exp in shipG.DefaultIfEmpty()
                         where main.OfrfinalApprovalStatus == "Approved"
                               && string.IsNullOrEmpty(main.OfrdisbursApprovalStatus)
+                              && main.Tc == _ofrRepo.All().AsNoTracking()
+                                  .Where(m => m.Ofrno == main.Ofrno
+                                              && m.OfrfinalApprovalStatus == "Approved"
+                                              && string.IsNullOrEmpty(m.OfrdisbursApprovalStatus))
+                                  .Max(m => m.Tc)
                         select new OFRDisburseAccountTopGridVM
                         {
                             TC = main.Tc,
@@ -188,37 +193,95 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                 }
             }
 
-            var details = await (from d in _ofrDetailRepo.All().AsNoTracking()
-                                 join h in _expenseHeadRepo.All().AsNoTracking() on d.ExpenseHeadId equals h.ExpenseHeadId into hG
-                                 from h in hG.DefaultIfEmpty()
-                                 join s in _serviceTypeRepo.All().AsNoTracking() on d.ServiceTypeId equals s.ServiceTypeId into sG
-                                 from s in sG.DefaultIfEmpty()
-                                 where d.Ofrno == ofrNo
-                                 orderby d.Tc
-                                 select new OFRDisburseAccountDetailVM
-                                 {
-                                     Tc = d.Tc,
-                                     OFRDetailsID = d.OfrDetailsId,
-                                     SerialNo = h != null ? h.SerialNo : "",
-                                     ExpenseHeadName = h != null ? h.ExpenseHead : "",
-                                     IsReceiptable = h != null ? h.IsReceiptable : "",
-                                     ServiceTypeName = s != null ? s.ServiceTypeName : "",
-                                     Remarks = d.ExpenseHeadRemarks,
-                                     ApprovedAmount = (d.ActualAmount.HasValue && d.ActualAmount.Value > 0)
-                                         ? d.ActualAmount.Value
-                                         : (d.ForwardAmount ?? (d.EstimatedAmount ?? 0m)),
-                                     PaymentMode = string.IsNullOrWhiteSpace(d.DetailsCashBank) ? "Cash" : d.DetailsCashBank,
-                                     BankAccount = d.DetailsBankAccount,
-                                     PaidAs = string.IsNullOrWhiteSpace(d.PaidAs) ? "01" : d.PaidAs,
-                                     PaidTo = string.IsNullOrWhiteSpace(d.PaidTo) ? master.DefaultPaidTo : d.PaidTo
-                                 }).ToListAsync();
+            var rawDetails = await (from d in _ofrDetailRepo.All().AsNoTracking()
+                                    join h in _expenseHeadRepo.All().AsNoTracking() on d.ExpenseHeadId equals h.ExpenseHeadId into hG
+                                    from h in hG.DefaultIfEmpty()
+                                    join s in _serviceTypeRepo.All().AsNoTracking() on (h != null && !string.IsNullOrEmpty(h.ServiceTypeId) ? h.ServiceTypeId : d.ServiceTypeId) equals s.ServiceTypeId into sG
+                                    from s in sG.DefaultIfEmpty()
+                                    where d.Ofrno == ofrNo
+                                    orderby (h != null ? h.ServiceTypeId : d.ServiceTypeId),
+                                            (h != null && h.IsReceiptable == "Y" ? 1 : 2),
+                                            (h != null ? h.SerialNo : ""),
+                                            d.Tc
+                                    select new
+                                    {
+                                        d.Tc,
+                                        d.OfrDetailsId,
+                                        SerialNo = h != null ? h.SerialNo : "",
+                                        ExpenseHeadName = h != null ? h.ExpenseHead : "",
+                                        IsReceiptable = h != null ? h.IsReceiptable : "",
+                                        ServiceTypeId = h != null && !string.IsNullOrEmpty(h.ServiceTypeId) ? h.ServiceTypeId : d.ServiceTypeId,
+                                        ServiceTypeName = s != null ? s.ServiceTypeName : "",
+                                        d.ExpenseHeadRemarks,
+                                        ApprovedAmount = (d.ActualAmount.HasValue && d.ActualAmount.Value > 0)
+                                            ? d.ActualAmount.Value
+                                            : (d.ForwardAmount ?? (d.EstimatedAmount ?? 0m)),
+                                        d.DetailsCashBank,
+                                        d.DetailsBankAccount,
+                                        d.PaidAs,
+                                        d.PaidTo,
+                                        RowEmpId = d.EmployeeId
+                                    }).ToListAsync();
 
-            foreach (var item in details)
+            // Batch-resolve per-row EmployeeId -> Advance GL code
+            var distinctEmpIds = rawDetails
+                .Where(r => string.IsNullOrWhiteSpace(r.PaidTo) && !string.IsNullOrWhiteSpace(r.RowEmpId))
+                .Select(r => r.RowEmpId!)
+                .Distinct()
+                .ToList();
+
+            var empPaidToMap = new Dictionary<string, string>();
+            if (distinctEmpIds.Any())
             {
-                item.IsReceiptable = OFRApprovalQueryHelper.FormatYesNo(item.IsReceiptable);
+                var emps = await _employeeRepo.All().AsNoTracking()
+                    .Where(e => distinctEmpIds.Contains(e.EmployeeId))
+                    .Select(e => new { e.EmployeeId, Name = (e.FirstName + " " + e.LastName).Trim() })
+                    .ToListAsync();
+
+                var advGls = await _generalLedgerRepo.All().AsNoTracking()
+                    .Where(g => (g.SubsidiaryLedgerCodeNo == "10200300004" || g.SubsidiaryLedgerCodeNo == "10200300005")
+                                && (g.IsActive == "1" || g.IsActive.ToLower() == "y"))
+                    .Select(g => new { g.GeneralLedgerCodeNo, g.GeneralLedgerName })
+                    .ToListAsync();
+
+                foreach (var empId in distinctEmpIds)
+                {
+                    var empName = emps.FirstOrDefault(e => e.EmployeeId == empId)?.Name ?? string.Empty;
+                    var gl = advGls.FirstOrDefault(g => g.GeneralLedgerName.Contains(empId)
+                                                        || (!string.IsNullOrEmpty(empName) && g.GeneralLedgerName.Contains(empName)));
+                    empPaidToMap[empId] = gl?.GeneralLedgerCodeNo ?? empId;
+                }
             }
 
-            master.Details = details;
+            master.Details = rawDetails.Select(d =>
+            {
+                bool isCustomOrJetty = d.ServiceTypeId == "0001" || d.ServiceTypeId == "0002";
+                string defaultPaidTo = !string.IsNullOrWhiteSpace(d.RowEmpId) && empPaidToMap.TryGetValue(d.RowEmpId, out var resolved)
+                    ? resolved
+                    : (master.DefaultPaidTo ?? "");
+
+                return new OFRDisburseAccountDetailVM
+                {
+                    Tc = d.Tc,
+                    OFRDetailsID = d.OfrDetailsId,
+                    SerialNo = d.SerialNo,
+                    ExpenseHeadName = d.ExpenseHeadName,
+                    IsReceiptable = OFRApprovalQueryHelper.FormatYesNo(d.IsReceiptable),
+                    ServiceTypeName = d.ServiceTypeName,
+                    Remarks = d.ExpenseHeadRemarks,
+                    ApprovedAmount = d.ApprovedAmount,
+                    PaymentMode = !string.IsNullOrWhiteSpace(d.DetailsCashBank)
+                        ? d.DetailsCashBank
+                        : (isCustomOrJetty ? "Cash" : "None"),
+                    BankAccount = d.DetailsBankAccount,
+                    PaidAs = !string.IsNullOrWhiteSpace(d.PaidAs)
+                        ? d.PaidAs
+                        : (isCustomOrJetty ? "01" : ""),
+                    PaidTo = !string.IsNullOrWhiteSpace(d.PaidTo)
+                        ? d.PaidTo
+                        : (isCustomOrJetty ? defaultPaidTo : "")
+                };
+            }).ToList();
             return master;
         }
 
@@ -285,12 +348,15 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
 
             if (paidAs == "03")
             {
-                return await _employeeRepo.All().AsNoTracking()
-                    .OrderBy(e => e.FirstName)
+                // Advance to Vendor (SubsidiaryLedgerCodeNo = 10200300008)
+                return await _generalLedgerRepo.All().AsNoTracking()
+                    .Where(e => e.SubsidiaryLedgerCodeNo == "10200300008"
+                                && (e.IsActive == "1" || e.IsActive.ToLower() == "y"))
+                    .OrderBy(e => e.GeneralLedgerName)
                     .Select(e => new SelectListItem
                     {
-                        Value = e.EmployeeId,
-                        Text = $"{e.FirstName} {e.LastName} ({e.EmployeeId})".Trim()
+                        Value = e.GeneralLedgerCodeNo,
+                        Text = $"{e.GeneralLedgerName} ({e.GeneralLedgerCodeNo})"
                     }).ToListAsync();
             }
 
@@ -308,13 +374,14 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
             await _ofrRepo.BeginTransactionAsync();
             try
             {
-                var entry = await _ofrRepo.All().FirstOrDefaultAsync(x => x.Ofrno == model.OFRNo);
-                if (entry == null)
+                var entries = await _ofrRepo.All().Where(x => x.Ofrno == model.OFRNo).ToListAsync();
+                if (!entries.Any())
                 {
                     await _ofrRepo.RollbackTransactionAsync();
                     return new CommonReturnViewModel { Success = false, Message = "Requisition record not found." };
                 }
 
+                var primaryEntry = entries.OrderByDescending(e => e.Tc).First();
                 string username = userInfo?.Username ?? "System";
                 string empId = !string.IsNullOrEmpty(userInfo?.EmployeeId) ? userInfo.EmployeeId : username;
                 var disburseDate = model.DisburseDate ?? DateTime.Now;
@@ -324,23 +391,26 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                     ? "Cash"
                     : (model.Details?.Select(x => x.BankAccount).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x) && x != "Cash") ?? "Cash");
 
-                entry.CashBank = headerCashBank;
-                entry.BankAccount = headerBankAccount;
-                entry.OfrdisbursApprovalStatus = model.ApprovalStatus;
-                entry.OfrdisbursBy = username;
-                entry.OfrdisbursDateTime = disburseDate;
-                entry.OfrdisbursRemarks = model.Remarks ?? string.Empty;
-                entry.DisburseEmployeeId = empId;
-                entry.IsVoucherCheckReviewd = model.IsVoucherCheckReviewed ? "Y" : "N";
-
-                if (model.ApprovalStatus == "Approved")
+                foreach (var entry in entries)
                 {
-                    entry.ApprovedUser = username;
-                    entry.ApprovedDate ??= disburseDate;
-                    entry.ApprovedModifyDate = DateTime.Now;
+                    entry.CashBank = headerCashBank;
+                    entry.BankAccount = headerBankAccount;
+                    entry.OfrdisbursApprovalStatus = model.ApprovalStatus;
+                    entry.OfrdisbursBy = empId;
+                    entry.OfrdisbursDateTime = disburseDate;
+                    entry.OfrdisbursRemarks = model.Remarks ?? string.Empty;
+                    entry.DisburseEmployeeId = empId;
+                    entry.IsVoucherCheckReviewd = model.IsVoucherCheckReviewed ? "Y" : "N";
+
+                    if (model.ApprovalStatus == "Approved")
+                    {
+                        entry.ApprovedUser = username;
+                        entry.ApprovedDate ??= disburseDate;
+                        entry.ApprovedModifyDate = DateTime.Now;
+                    }
                 }
 
-                await _ofrRepo.UpdateAsync(entry);
+                await _ofrRepo.UpdateRangeAsync(entries);
 
                 if (model.Details != null && model.Details.Any())
                 {
@@ -372,7 +442,7 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                         det.PaidTo = item.PaidTo ?? string.Empty;
 
                         if (item.PaidAs == "01") det.AdvanceEmployeeId = item.PaidTo;
-                        else if (item.PaidAs == "02") det.DueVendorId = item.PaidTo;
+                        else if (item.PaidAs == "02" || item.PaidAs == "03") det.DueVendorId = item.PaidTo;
                     }
 
                     await _ofrDetailRepo.UpdateRangeAsync(dbDetails);
@@ -381,13 +451,13 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                 await _ofrRepo.CommitTransactionAsync();
 
                 // Stage 3 Voucher Generation: Triggered only when Approved
-                if (model.ApprovalStatus == "Approved" && _dbConnection != null && !string.IsNullOrEmpty(entry.JobNo))
+                if (model.ApprovalStatus == "Approved" && _dbConnection != null && !string.IsNullOrEmpty(primaryEntry.JobNo))
                 {
                     try
                     {
                         var parameters = new DynamicParameters();
-                        parameters.Add("@JobNo", entry.JobNo, DbType.String);
-                        parameters.Add("@LUser", username, DbType.String);
+                        parameters.Add("@JobNo", primaryEntry.JobNo, DbType.String);
+                        parameters.Add("@LoginEmployeeId", empId, DbType.String);
 
                         if (_dbConnection.State != ConnectionState.Open)
                         {
@@ -395,7 +465,7 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                         }
 
                         await _dbConnection.ExecuteAsync(
-                            "dbo.VoucherEntryForOperationalFundRequisitionApprovalF",
+                            "dbo.VoucherEntryForOperationalFundRequisitionApprovalFN",
                             parameters,
                             commandType: CommandType.StoredProcedure,
                             commandTimeout: 120
@@ -439,7 +509,12 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                         from cust in custG.DefaultIfEmpty()
                         join exp in _shipmentModeRepo.All().AsNoTracking() on main.ExpenseTypeId equals exp.ExpenseTypeId into shipG
                         from exp in shipG.DefaultIfEmpty()
+                        join emp in _employeeRepo.All().AsNoTracking() on main.OfrdisbursBy equals emp.EmployeeId into empG
+                        from emp in empG.DefaultIfEmpty()
                         where !string.IsNullOrEmpty(main.OfrdisbursApprovalStatus)
+                              && main.Tc == _ofrRepo.All().AsNoTracking()
+                                  .Where(m => m.Ofrno == main.Ofrno && !string.IsNullOrEmpty(m.OfrdisbursApprovalStatus))
+                                  .Max(m => m.Tc)
                         select new OFRDisburseAccountBottomGridVM
                         {
                             TC = main.Tc,
@@ -450,19 +525,28 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                             ServiceType = exp != null ? exp.ExpenseType : "",
                             ApprovalStatus = main.OfrdisbursApprovalStatus,
                             FinalApprovalReviewed = main.FinalApprovalIsReviewed == "Y" ? "Yes" : "No",
-                            AccountantName = main.OfrdisbursBy,
+                            AccountantName = emp != null ? (emp.FirstName + " " + emp.LastName).Trim() : main.OfrdisbursBy,
                             VoucherNo = _voucherRepo.All().AsNoTracking()
-                                .Where(v => v.InvoiceNo == main.JobNo || v.JobNo == main.JobNo)
+                                .Where(v => (v.InvoiceNo == main.JobNo || v.JobNo == main.JobNo)
+                                            && (v.PeriodCodeNo == "Requisition Approval" || string.IsNullOrEmpty(v.PeriodCodeNo)))
                                 .OrderByDescending(v => v.AutoId)
                                 .Select(v => v.VoucherNo)
                                 .FirstOrDefault() ?? "",
                             CheckStatus = _voucherRepo.All().AsNoTracking()
-                                .Where(v => v.InvoiceNo == main.JobNo || v.JobNo == main.JobNo)
+                                .Where(v => (v.InvoiceNo == main.JobNo || v.JobNo == main.JobNo)
+                                            && (v.PeriodCodeNo == "Requisition Approval" || string.IsNullOrEmpty(v.PeriodCodeNo)))
                                 .OrderByDescending(v => v.AutoId)
-                                .Select(v => v.IsChecked == "Y" ? "Checked" : "Pending")
+                                .Select(v => v.IsChecked == "Y" ? "Checked" : (v.IsChecked == "R" ? "Review" : "Pending"))
                                 .FirstOrDefault() ?? "",
                             ReviewNotes = main.OfrdisbursRemarks,
-                            IsCheckReviewed = main.IsVoucherCheckReviewd == "Y" ? "Yes" : "No"
+                            IsCheckReviewed = _voucherRepo.All().AsNoTracking()
+                                .Where(v => (v.InvoiceNo == main.JobNo || v.JobNo == main.JobNo)
+                                            && (v.PeriodCodeNo == "Requisition Approval" || string.IsNullOrEmpty(v.PeriodCodeNo)))
+                                .OrderByDescending(v => v.AutoId)
+                                .Select(v => v.IsChecked)
+                                .FirstOrDefault() == "R"
+                                ? (main.IsVoucherCheckReviewd == "Y" ? "Yes" : "No")
+                                : ""
                         };
 
             if (!string.IsNullOrWhiteSpace(statusFilter))

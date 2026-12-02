@@ -22,6 +22,7 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
         private readonly IRepository<Core_ServiceType> _serviceTypeRepo;
         private readonly IRepository<CoreBranch> _branchRepo;
         private readonly IRepository<RmgProdDefUnitType> _unitRepo;
+        private readonly IRepository<HrmEmployee> _employeeRepo;
 
         public OFRFinalApprovalService(
             IRepository<CfOperationalFundRequisitionEntry> ofrRepo,
@@ -32,7 +33,8 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
             IRepository<CfDefExpenseHead> expenseHeadRepo,
             IRepository<Core_ServiceType> serviceTypeRepo,
             IRepository<CoreBranch> branchRepo,
-            IRepository<RmgProdDefUnitType> unitRepo)
+            IRepository<RmgProdDefUnitType> unitRepo,
+            IRepository<HrmEmployee> employeeRepo)
         {
             _ofrRepo = ofrRepo;
             _ofrDetailRepo = ofrDetailRepo;
@@ -43,6 +45,7 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
             _serviceTypeRepo = serviceTypeRepo;
             _branchRepo = branchRepo;
             _unitRepo = unitRepo;
+            _employeeRepo = employeeRepo;
         }
 
         public async Task<PaginationResponse<OFRFinalApprovalTopGridVM>> GetPendingListAsync(
@@ -63,6 +66,11 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
                         from exp in shipG.DefaultIfEmpty()
                         where main.CheckForwardApprovalStatus == "Approved"
                               && string.IsNullOrEmpty(main.OfrfinalApprovalStatus)
+                              && main.Tc == _ofrRepo.All().AsNoTracking()
+                                  .Where(m => m.Ofrno == main.Ofrno
+                                              && m.CheckForwardApprovalStatus == "Approved"
+                                              && string.IsNullOrEmpty(m.OfrfinalApprovalStatus))
+                                  .Max(m => m.Tc)
                         select new OFRFinalApprovalTopGridVM
                         {
                             TC = main.Tc,
@@ -150,10 +158,13 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
             var details = await (from d in _ofrDetailRepo.All().AsNoTracking()
                                  join h in _expenseHeadRepo.All().AsNoTracking() on d.ExpenseHeadId equals h.ExpenseHeadId into hG
                                  from h in hG.DefaultIfEmpty()
-                                 join s in _serviceTypeRepo.All().AsNoTracking() on d.ServiceTypeId equals s.ServiceTypeId into sG
+                                 join s in _serviceTypeRepo.All().AsNoTracking() on (h != null && !string.IsNullOrEmpty(h.ServiceTypeId) ? h.ServiceTypeId : d.ServiceTypeId) equals s.ServiceTypeId into sG
                                  from s in sG.DefaultIfEmpty()
                                  where d.Ofrno == ofrNo
-                                 orderby d.Tc
+                                 orderby (h != null ? h.ServiceTypeId : d.ServiceTypeId),
+                                         (h != null && h.IsReceiptable == "Y" ? 1 : 2),
+                                         (h != null ? h.SerialNo : ""),
+                                         d.Tc
                                  select new OFRFinalApprovalDetailVM
                                  {
                                      Tc = d.Tc,
@@ -190,23 +201,27 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
             await _ofrRepo.BeginTransactionAsync();
             try
             {
-                var entry = await _ofrRepo.All().FirstOrDefaultAsync(x => x.Ofrno == model.OFRNo);
-                if (entry == null)
+                var entries = await _ofrRepo.All().Where(x => x.Ofrno == model.OFRNo).ToListAsync();
+                if (!entries.Any())
                 {
                     await _ofrRepo.RollbackTransactionAsync();
                     return new CommonReturnViewModel { Success = false, Message = "Requisition record not found." };
                 }
 
                 string username = userInfo?.Username ?? "System";
+                string empId = !string.IsNullOrWhiteSpace(userInfo?.EmployeeId) ? userInfo.EmployeeId : username;
                 var now = DateTime.Now;
 
-                entry.OfrfinalApprovalStatus = model.ApprovalStatus;
-                entry.OfrfinalApprovalBy = username;
-                entry.OfrfinalApprovalDateTime = now;
-                entry.OfrfinalApprovalRemarks = model.Remarks ?? string.Empty;
-                entry.FinalApprovalIsReviewed = model.IsReviewed ? "Y" : "N";
+                foreach (var entry in entries)
+                {
+                    entry.OfrfinalApprovalStatus = model.ApprovalStatus;
+                    entry.OfrfinalApprovalBy = empId;
+                    entry.OfrfinalApprovalDateTime = now;
+                    entry.OfrfinalApprovalRemarks = model.Remarks ?? string.Empty;
+                    entry.FinalApprovalIsReviewed = model.IsReviewed ? "Y" : "N";
+                }
 
-                await _ofrRepo.UpdateAsync(entry);
+                await _ofrRepo.UpdateRangeAsync(entries);
 
                 if (model.Details != null && model.Details.Any())
                 {
@@ -252,7 +267,12 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
                         from cust in custG.DefaultIfEmpty()
                         join exp in _shipmentModeRepo.All().AsNoTracking() on main.ExpenseTypeId equals exp.ExpenseTypeId into shipG
                         from exp in shipG.DefaultIfEmpty()
+                        join emp in _employeeRepo.All().AsNoTracking() on main.OfrfinalApprovalBy equals emp.EmployeeId into empG
+                        from emp in empG.DefaultIfEmpty()
                         where !string.IsNullOrEmpty(main.OfrfinalApprovalStatus)
+                              && main.Tc == _ofrRepo.All().AsNoTracking()
+                                  .Where(m => m.Ofrno == main.Ofrno && !string.IsNullOrEmpty(m.OfrfinalApprovalStatus))
+                                  .Max(m => m.Tc)
                         select new OFRFinalApprovalBottomGridVM
                         {
                             TC = main.Tc,
@@ -262,11 +282,13 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
                             CustomerName = cust != null ? cust.CustomerName : "",
                             ServiceType = exp != null ? exp.ExpenseType : "",
                             ApprovalStatus = main.OfrfinalApprovalStatus,
-                            CheckForwardReviewed = main.CheckForwardIsReviewed == "Y" ? "Yes" : "No",
-                            OFRDisburseStatus = main.OfrdisbursApprovalStatus ?? "Pending",
+                            CheckForwardReviewed = main.OfrfinalApprovalStatus == "Cancelled"
+                                ? (main.CheckForwardIsReviewed == "Y" ? "Yes" : "No")
+                                : "",
+                            OFRDisburseStatus = main.OfrdisbursApprovalStatus ?? "",
                             Remarks = main.OfrfinalApprovalRemarks,
                             IsReviewed = main.FinalApprovalIsReviewed == "Y" ? "Yes" : "No",
-                            EntryUser = main.OfrfinalApprovalBy,
+                            EntryUser = emp != null ? (emp.FirstName + " " + emp.LastName).Trim() : main.OfrfinalApprovalBy,
                             EntryDate = main.OfrfinalApprovalDateTime
                         };
 
