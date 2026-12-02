@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -80,19 +81,8 @@ namespace GCTL.Service.PaymentReceiveReport
             districts.Insert(0, new SelectListItem { Value = "", Text = "All Districts" });
             vm.Districts = districts;
 
-            // Thanas (common thanas)
-            var thanas = new List<SelectListItem>
-            {
-                new SelectListItem { Value = "", Text = "All Thanas" },
-                new SelectListItem { Value = "Gulshan", Text = "Gulshan" },
-                new SelectListItem { Value = "Banani", Text = "Banani" },
-                new SelectListItem { Value = "Uttara", Text = "Uttara" },
-                new SelectListItem { Value = "Motijheel", Text = "Motijheel" },
-                new SelectListItem { Value = "Dhanmondi", Text = "Dhanmondi" },
-                new SelectListItem { Value = "Tejgaon", Text = "Tejgaon" },
-                new SelectListItem { Value = "Mirpur", Text = "Mirpur" }
-            };
-            vm.Thanas = thanas;
+            // Thanas (unused in UI filter, kept empty for ViewModel compatibility)
+            vm.Thanas = new List<SelectListItem>();
 
             // Employees
             var employees = (await connection.QueryAsync<(string Value, string Text)>(
@@ -128,12 +118,13 @@ namespace GCTL.Service.PaymentReceiveReport
 
         public async Task<(List<PaymentReceiveReportItemDTO> Items, PaymentReceiveReportSummaryDTO Summary)> GetGridDataAsync(PaymentReceiveReportFilter filter)
         {
-            string Clean(string val)
+            static string? Clean(string? val)
             {
                 if (string.IsNullOrWhiteSpace(val)) return null;
                 var trimmed = val.Trim();
-                if (trimmed.StartsWith("--", StringComparison.OrdinalIgnoreCase) || 
-                    trimmed.IndexOf("Select", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                if (trimmed.StartsWith("--", StringComparison.OrdinalIgnoreCase) ||
+                    trimmed.StartsWith("Select ", StringComparison.OrdinalIgnoreCase) ||
+                    trimmed.StartsWith("All ", StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(trimmed, "All", StringComparison.OrdinalIgnoreCase))
                 {
                     return null;
@@ -239,10 +230,38 @@ namespace GCTL.Service.PaymentReceiveReport
             return (items, summary);
         }
 
+        private async Task<(string CompanyName, string CompanyAddress)> GetCompanyHeaderAsync()
+        {
+            const string companyCacheKey = "PaymentReceiveReport|CompanyHeader";
+            if (_cache != null && _cache.TryGetValue(companyCacheKey, out (string Name, string Addr) cached))
+            {
+                return cached;
+            }
+
+            // Use independent SqlConnection so background Task.Run never touches scoped EF DbContext
+            try
+            {
+                await using var conn = new SqlConnection(_connectionString);
+                var row = await conn.QueryFirstOrDefaultAsync<(string? CompanyName, string? Address1, string? Address2, string? City)>(
+                    "SELECT TOP 1 CompanyName, Address1, Address2, City FROM dbo.Core_Company WITH (NOLOCK) ORDER BY CompanyCode ASC");
+                var name = !string.IsNullOrWhiteSpace(row.CompanyName) ? row.CompanyName.Trim() : "Swift Logistic Services Limited.";
+                var addr = !string.IsNullOrWhiteSpace(row.Address1) ? row.Address1.Trim()
+                         : !string.IsNullOrWhiteSpace(row.Address2) ? row.Address2.Trim()
+                         : !string.IsNullOrWhiteSpace(row.City) ? row.City.Trim() : string.Empty;
+                var result = (name, addr);
+                _cache?.Set(companyCacheKey, result, TimeSpan.FromMinutes(10));
+                return result;
+            }
+            catch
+            {
+                return ("Swift Logistic Services Limited.", string.Empty);
+            }
+        }
+
         private async Task<byte[]> BuildPdfAsync(PaymentReceiveReportFilter filter)
         {
             var (items, summary) = await GetGridDataAsync(filter);
-            var company = await _companyRepo.All().AsNoTracking().FirstOrDefaultAsync();
+            var (companyName, companyAddress) = await GetCompanyHeaderAsync();
             var logo = GetLogoBytes();
 
             QuestPDF.Settings.License = LicenseType.Community;
@@ -266,10 +285,13 @@ namespace GCTL.Service.PaymentReceiveReport
                             }
                             r.RelativeItem().Column(c =>
                             {
-                                c.Item().AlignCenter().Text(company?.CompanyName ?? "GCTL Framework").Bold().FontSize(13);
-                                c.Item().AlignCenter().Text(company?.Address1 ?? company?.City ?? "").FontSize(8).FontColor(Colors.Grey.Darken1);
+                                c.Item().AlignCenter().Text(companyName).Bold().FontSize(13);
+                                if (!string.IsNullOrWhiteSpace(companyAddress))
+                                {
+                                    c.Item().AlignCenter().Text(companyAddress).FontSize(8).FontColor(Colors.Grey.Darken1);
+                                }
                                 c.Item().AlignCenter().Text("Payment Receive Report").Bold().FontSize(11).FontColor(Colors.Black);
-                                
+
                                 var dateRangeStr = $"Date: {(!string.IsNullOrEmpty(filter.FromDate) ? filter.FromDate : "Start")} to {(!string.IsNullOrEmpty(filter.ToDate) ? filter.ToDate : "Today")}";
                                 c.Item().AlignCenter().Text(dateRangeStr).FontSize(7.5f).Italic();
                             });
@@ -283,35 +305,36 @@ namespace GCTL.Service.PaymentReceiveReport
                         {
                             table.ColumnsDefinition(cd =>
                             {
-                                cd.ConstantColumn(20);  // SL
-                                cd.ConstantColumn(65);  // PR No
-                                cd.ConstantColumn(45);  // Date
-                                cd.ConstantColumn(50);  // Cust ID
+                                cd.ConstantColumn(18);  // SL
+                                cd.ConstantColumn(60);  // PR No
+                                cd.ConstantColumn(42);  // Date
+                                cd.ConstantColumn(46);  // Cust ID
                                 cd.RelativeColumn(2);   // Customer Name
-                                cd.ConstantColumn(45);  // Type
-                                cd.RelativeColumn(2);   // Address
-                                cd.RelativeColumn(1.5f);// Employee
-                                cd.RelativeColumn(1.5f);// Invoice No/List
-                                cd.ConstantColumn(40);  // Pay Type
-                                cd.ConstantColumn(40);  // Mode
-                                cd.ConstantColumn(55);  // Amount
-                                cd.ConstantColumn(40);  // Bank Fee
-                                cd.ConstantColumn(45);  // Cheque No
+                                cd.ConstantColumn(40);  // Type
+                                cd.RelativeColumn(1.8f);// Address
+                                cd.RelativeColumn(1.4f);// Employee
+                                cd.RelativeColumn(1.4f);// Invoice No/List
+                                cd.ConstantColumn(38);  // Pay Type
+                                cd.ConstantColumn(38);  // Mode
+                                cd.ConstantColumn(52);  // Amount
+                                cd.ConstantColumn(38);  // Bank Fee
+                                cd.ConstantColumn(42);  // Cheque No
                                 cd.ConstantColumn(40);  // Cheque Date
                                 cd.RelativeColumn(1.5f);// Deposit Bank AC
                                 cd.ConstantColumn(40);  // Maturity
+                                cd.ConstantColumn(38);  // Status
                             });
 
                             // Table Header
                             table.Header(h =>
                             {
-                                void HeaderCell(string text, bool right = false) =>
+                                void HeaderCell(string text) =>
                                     h.Cell().Background(Colors.White)
                                             .Border(0.5f).BorderColor(Colors.Grey.Darken1)
                                             .Padding(2)
                                             .AlignMiddle()
                                             .AlignCenter()
-                                            .Text(text).Bold().FontSize(6.5f);
+                                            .Text(text).Bold().FontSize(6.2f);
 
                                 HeaderCell("SL");
                                 HeaderCell("PR No");
@@ -330,49 +353,66 @@ namespace GCTL.Service.PaymentReceiveReport
                                 HeaderCell("Cheque Dt");
                                 HeaderCell("Deposit Bank A/C");
                                 HeaderCell("Maturity");
+                                HeaderCell("Status");
                             });
 
-                            // Rows
-                            int sl = 1;
-                            foreach (var item in items)
+                            if (items.Count == 0)
                             {
-                                void DataCell(string text, bool right = false, bool center = false) =>
-                                    table.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                               .Padding(2)
-                                               .AlignMiddle()
-                                               .Element(c => center ? c.AlignCenter() : (right ? c.AlignRight() : c.AlignLeft()))
-                                               .Text(text ?? "").FontSize(6f);
+                                table.Cell().ColumnSpan(18).Border(0.5f).BorderColor(Colors.Grey.Lighten2)
+                                    .Padding(10).AlignCenter()
+                                    .Text("No payment receive records found for the selected criteria.").Italic().FontSize(7.5f).FontColor(Colors.Grey.Darken1);
+                            }
+                            else
+                            {
+                                // Rows
+                                int sl = 1;
+                                foreach (var item in items)
+                                {
+                                    void DataCell(string text, bool right = false, bool center = false, string? color = null, bool bold = false) =>
+                                        table.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
+                                                   .Padding(2)
+                                                   .AlignMiddle()
+                                                   .Element(c => center ? c.AlignCenter() : (right ? c.AlignRight() : c.AlignLeft()))
+                                                   .Text(t =>
+                                                   {
+                                                       var span = t.Span(text ?? "").FontSize(5.8f);
+                                                       if (bold) span.Bold();
+                                                       if (!string.IsNullOrEmpty(color)) span.FontColor(color);
+                                                   });
 
-                                DataCell(sl++.ToString(), center: true);
-                                DataCell(item.PaymentReceiveNo, center: true);
-                                DataCell(item.PaymentReceiveDate, center: true);
-                                DataCell(item.CustomerID, center: true);
-                                DataCell(item.Customer);
-                                DataCell(item.CustomerType, center: true);
-                                DataCell(item.BillingAddress);
-                                DataCell(item.Employee);
-                                DataCell(item.InvoiceNoList);
-                                DataCell(item.PaymentType, center: true);
-                                DataCell(item.PaymentMode, center: true);
-                                DataCell(item.PaymentAmount.ToString("#,##0.00"), right: true);
-                                DataCell(item.BankFeeOnlineCharge > 0 ? item.BankFeeOnlineCharge.ToString("#,##0.00") : "-", right: true);
-                                DataCell(item.ChequeNo, center: true);
-                                DataCell(item.ChequeDate, center: true);
-                                DataCell(item.DepositBankAccount);
-                                DataCell(item.MaturityDate, center: true);
+                                    DataCell(sl++.ToString(), center: true);
+                                    DataCell(item.PaymentReceiveNo, center: true);
+                                    DataCell(item.PaymentReceiveDate, center: true);
+                                    DataCell(item.CustomerID, center: true);
+                                    DataCell(item.Customer);
+                                    DataCell(item.CustomerType, center: true);
+                                    DataCell(item.BillingAddress);
+                                    DataCell(item.Employee);
+                                    DataCell(item.InvoiceNoList);
+                                    DataCell(item.PaymentType, center: true);
+                                    DataCell(item.PaymentMode, center: true);
+                                    DataCell(item.PaymentAmount.ToString("#,##0.00"), right: true);
+                                    DataCell(item.BankFeeOnlineCharge > 0 ? item.BankFeeOnlineCharge.ToString("#,##0.00") : "-", right: true);
+                                    DataCell(item.ChequeNo, center: true);
+                                    DataCell(item.ChequeDate, center: true);
+                                    DataCell(item.DepositBankAccount);
+                                    DataCell(item.MaturityDate, center: true);
+                                    var isApproved = string.Equals(item.PaymentStatus, "Approved", StringComparison.OrdinalIgnoreCase);
+                                    DataCell(item.PaymentStatus ?? "Pending", center: true, color: isApproved ? "#15803d" : "#b45309", bold: true);
+                                }
                             }
 
                             // Summary Row
                             table.Cell().ColumnSpan(11).Border(0.5f).BorderColor(Colors.Grey.Darken1).Background(Colors.Grey.Lighten4)
-                                 .Padding(3).AlignRight().Text("Total:").Bold().FontSize(7f);
-                            
-                            table.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Background(Colors.Grey.Lighten4)
-                                 .Padding(3).AlignRight().Text(summary.TotalReceivedAmount.ToString("#,##0.00")).Bold().FontSize(7f);
+                                 .Padding(3).AlignRight().Text("Total:").Bold().FontSize(6.8f);
 
                             table.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Background(Colors.Grey.Lighten4)
-                                 .Padding(3).AlignRight().Text(summary.TotalBankFee > 0 ? summary.TotalBankFee.ToString("#,##0.00") : "-").Bold().FontSize(7f);
+                                 .Padding(3).AlignRight().Text(summary.TotalReceivedAmount.ToString("#,##0.00")).Bold().FontSize(6.8f);
 
-                            table.Cell().ColumnSpan(4).Border(0.5f).BorderColor(Colors.Grey.Darken1).Background(Colors.Grey.Lighten4)
+                            table.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Background(Colors.Grey.Lighten4)
+                                 .Padding(3).AlignRight().Text(summary.TotalBankFee > 0 ? summary.TotalBankFee.ToString("#,##0.00") : "-").Bold().FontSize(6.8f);
+
+                            table.Cell().ColumnSpan(5).Border(0.5f).BorderColor(Colors.Grey.Darken1).Background(Colors.Grey.Lighten4)
                                  .Padding(3).Text("");
                         });
                     });
@@ -398,32 +438,44 @@ namespace GCTL.Service.PaymentReceiveReport
         private async Task<byte[]> BuildExcelAsync(PaymentReceiveReportFilter filter)
         {
             var (items, summary) = await GetGridDataAsync(filter);
-            var company = await _companyRepo.All().AsNoTracking().FirstOrDefaultAsync();
+            var (companyName, companyAddress) = await GetCompanyHeaderAsync();
 
             using var workbook = new XLWorkbook();
             var ws = workbook.Worksheets.Add("Payment Receive Report");
 
-            // Title Block
-            ws.Cell(1, 1).Value = company?.CompanyName ?? "GCTL Framework";
-            ws.Range(1, 1, 1, 17).Merge().Style.Font.SetBold().Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            const int totalCols = 19;
 
-            ws.Cell(2, 1).Value = "Payment Receive Report";
-            ws.Range(2, 1, 2, 17).Merge().Style.Font.SetBold().Font.SetFontSize(12).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            // Title Block
+            ws.Cell(1, 1).Value = companyName;
+            ws.Range(1, 1, 1, totalCols).Merge().Style.Font.SetBold().Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+
+            int nextRow = 2;
+            if (!string.IsNullOrWhiteSpace(companyAddress))
+            {
+                ws.Cell(nextRow, 1).Value = companyAddress;
+                ws.Range(nextRow, 1, nextRow, totalCols).Merge().Style.Font.SetFontSize(9).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+                nextRow++;
+            }
+
+            ws.Cell(nextRow, 1).Value = "Payment Receive Report";
+            ws.Range(nextRow, 1, nextRow, totalCols).Merge().Style.Font.SetBold().Font.SetFontSize(12).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            nextRow++;
 
             var dateStr = $"Date: {(!string.IsNullOrEmpty(filter.FromDate) ? filter.FromDate : "Start")} to {(!string.IsNullOrEmpty(filter.ToDate) ? filter.ToDate : "Today")}";
-            ws.Cell(3, 1).Value = dateStr;
-            ws.Range(3, 1, 3, 17).Merge().Style.Font.SetItalic().Font.SetFontSize(9).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            ws.Cell(nextRow, 1).Value = dateStr;
+            ws.Range(nextRow, 1, nextRow, totalCols).Merge().Style.Font.SetItalic().Font.SetFontSize(9).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            nextRow += 2;
 
             // Table Header
             string[] headers = new[]
             {
-                "SL No.", "Payment Receive No.", "Customer ID", "Customer", "Customer Type",
+                "SL No.", "Payment Receive No.", "Date", "Customer ID", "Customer", "Customer Type",
                 "Billing Address", "Employee", "Invoice No./List", "Payment Type", "Payment Mode",
                 "Payment Amount", "Bank Fee/Online Charge", "Cheque No.", "Cheque Date",
-                "Cheque Bank", "Deposit Bank Account", "Maturity Date"
+                "Cheque Bank", "Deposit Bank Account", "Maturity Date", "Status"
             };
 
-            int startRow = 5;
+            int startRow = nextRow;
             for (int i = 0; i < headers.Length; i++)
             {
                 var cell = ws.Cell(startRow, i + 1);
@@ -442,21 +494,23 @@ namespace GCTL.Service.PaymentReceiveReport
             {
                 ws.Cell(row, 1).SetValue(sl++);
                 ws.Cell(row, 2).SetValue(item.PaymentReceiveNo);
-                ws.Cell(row, 3).SetValue(item.CustomerID);
-                ws.Cell(row, 4).SetValue(item.Customer);
-                ws.Cell(row, 5).SetValue(item.CustomerType);
-                ws.Cell(row, 6).SetValue(item.BillingAddress);
-                ws.Cell(row, 7).SetValue(item.Employee);
-                ws.Cell(row, 8).SetValue(item.InvoiceNoList);
-                ws.Cell(row, 9).SetValue(item.PaymentType);
-                ws.Cell(row, 10).SetValue(item.PaymentMode);
-                ws.Cell(row, 11).SetValue(item.PaymentAmount);
-                ws.Cell(row, 12).SetValue(item.BankFeeOnlineCharge);
-                ws.Cell(row, 13).SetValue(item.ChequeNo);
-                ws.Cell(row, 14).SetValue(item.ChequeDate);
-                ws.Cell(row, 15).SetValue(item.ChequeBank);
-                ws.Cell(row, 16).SetValue(item.DepositBankAccount);
-                ws.Cell(row, 17).SetValue(item.MaturityDate);
+                ws.Cell(row, 3).SetValue(item.PaymentReceiveDate);
+                ws.Cell(row, 4).SetValue(item.CustomerID);
+                ws.Cell(row, 5).SetValue(item.Customer);
+                ws.Cell(row, 6).SetValue(item.CustomerType);
+                ws.Cell(row, 7).SetValue(item.BillingAddress);
+                ws.Cell(row, 8).SetValue(item.Employee);
+                ws.Cell(row, 9).SetValue(item.InvoiceNoList);
+                ws.Cell(row, 10).SetValue(item.PaymentType);
+                ws.Cell(row, 11).SetValue(item.PaymentMode);
+                ws.Cell(row, 12).SetValue(item.PaymentAmount);
+                ws.Cell(row, 13).SetValue(item.BankFeeOnlineCharge);
+                ws.Cell(row, 14).SetValue(item.ChequeNo);
+                ws.Cell(row, 15).SetValue(item.ChequeDate);
+                ws.Cell(row, 16).SetValue(item.ChequeBank);
+                ws.Cell(row, 17).SetValue(item.DepositBankAccount);
+                ws.Cell(row, 18).SetValue(item.MaturityDate);
+                ws.Cell(row, 19).SetValue(item.PaymentStatus);
                 row++;
             }
 
@@ -464,38 +518,38 @@ namespace GCTL.Service.PaymentReceiveReport
             if (row > dataStart)
             {
                 int dataEnd = row - 1;
-                var block = ws.Range(dataStart, 1, dataEnd, 17);
+                var block = ws.Range(dataStart, 1, dataEnd, totalCols);
                 block.Style.Border.SetOutsideBorder(XLBorderStyleValues.Thin);
                 block.Style.Border.SetInsideBorder(XLBorderStyleValues.Thin);
-                foreach (var col in new[] { 1, 2, 3, 5, 9, 10, 13, 14, 17 })
+                foreach (var col in new[] { 1, 2, 3, 4, 6, 10, 11, 14, 15, 18, 19 })
                     ws.Range(dataStart, col, dataEnd, col).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-                var money = ws.Range(dataStart, 11, dataEnd, 12);
+                var money = ws.Range(dataStart, 12, dataEnd, 13);
                 money.Style.NumberFormat.Format = "#,##0.00";
                 money.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
             }
 
             // Total row
             ws.Cell(row, 1).Value = "Total:";
-            ws.Range(row, 1, row, 10).Merge().Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
-            
-            var totalAmt = ws.Cell(row, 11);
+            ws.Range(row, 1, row, 11).Merge().Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+
+            var totalAmt = ws.Cell(row, 12);
             totalAmt.SetValue(summary.TotalReceivedAmount);
             totalAmt.Style.Font.SetBold();
             totalAmt.Style.NumberFormat.Format = "#,##0.00";
             totalAmt.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
 
-            var totalFee = ws.Cell(row, 12);
+            var totalFee = ws.Cell(row, 13);
             totalFee.SetValue(summary.TotalBankFee);
             totalFee.Style.Font.SetBold();
             totalFee.Style.NumberFormat.Format = "#,##0.00";
             totalFee.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
 
-            ws.Range(row, 1, row, 17).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#F5F5F5"));
-            ws.Range(row, 1, row, 17).Style.Border.SetOutsideBorder(XLBorderStyleValues.Thin);
-            ws.Range(row, 1, row, 17).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin);
+            ws.Range(row, 1, row, totalCols).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#F5F5F5"));
+            ws.Range(row, 1, row, totalCols).Style.Border.SetOutsideBorder(XLBorderStyleValues.Thin);
+            ws.Range(row, 1, row, totalCols).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin);
 
             // Fixed widths (AdjustToContents measures every cell = slow on big sheets)
-            double[] widths = { 7, 18, 12, 32, 14, 40, 22, 28, 14, 14, 15, 15, 14, 12, 22, 26, 12 };
+            double[] widths = { 7, 18, 12, 12, 32, 14, 40, 22, 28, 14, 14, 15, 15, 14, 12, 22, 28, 12, 12 };
             for (int i = 0; i < widths.Length; i++) ws.Column(i + 1).Width = widths[i];
             ws.Row(startRow).Style.Alignment.WrapText = true;
 
