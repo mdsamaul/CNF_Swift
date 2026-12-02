@@ -56,7 +56,7 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
             {
                 var key = DataKey(filter);
                 var loadFilter = new ChartOfAccountsReportFilterVM { SearchTerm = filter.SearchTerm, ShowArchived = filter.ShowArchived };
-                // Note: no Task.Run here — the load uses this request's scoped DbContext/connection,
+                // Note: no Task.Run here â€” the load uses this request's scoped DbContext/connection,
                 // which must not be used from another thread concurrently.
                 var lazy = Microsoft.Extensions.Caching.Memory.CacheExtensions.GetOrCreate(_cache, key, entry =>
                 {
@@ -105,7 +105,7 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
                 response.CompanyName = "Cantonment Public School & College, Rangpur.";
             }
 
-            // 2. Query Data using Stored Procedure (with graceful auto-creation & EF fallback)
+            // 2. Query Data using Stored Procedure
             List<ChartOfAccountsReportItemDto> flatItems = new();
             ChartOfAccountsReportStatsDto stats = new();
 
@@ -120,63 +120,54 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
                 parameters.Add("@SearchTerm", string.IsNullOrWhiteSpace(filter.SearchTerm) ? null : filter.SearchTerm.Trim());
                 parameters.Add("@ShowArchived", filter.ShowArchived ? 1 : 0);
 
-                try
+                using var multi = await _dbConnection.QueryMultipleAsync(
+                    "dbo.sp_GetChartOfAccountsReport",
+                    parameters,
+                    commandType: CommandType.StoredProcedure);
+
+                var rows = (await multi.ReadAsync<dynamic>()).ToList();
+                var statsRow = await multi.ReadFirstOrDefaultAsync<dynamic>();
+
+                if (statsRow != null)
                 {
-                    using var multi = await _dbConnection.QueryMultipleAsync(
-                        "dbo.sp_GetChartOfAccountsReport",
-                        parameters,
-                        commandType: CommandType.StoredProcedure);
-
-                    var rows = (await multi.ReadAsync<dynamic>()).ToList();
-                    var statsRow = await multi.ReadFirstOrDefaultAsync<dynamic>();
-
-                    if (statsRow != null)
-                    {
-                        stats.TotalGeneralLedgers = (int)(statsRow.TotalGeneralLedgers ?? 0);
-                        stats.TotalGroups = (int)(statsRow.TotalGroups ?? 0);
-                        stats.TotalControls = (int)(statsRow.TotalControls ?? 0);
-                        stats.TotalSubControls = (int)(statsRow.TotalSubControls ?? 0);
-                        stats.TotalSubSubsidiaries = (int)(statsRow.TotalSubSubsidiaries ?? 0);
-                        stats.AssetsGLCount = (int)(statsRow.AssetsGLCount ?? 0);
-                        stats.EquityGLCount = (int)(statsRow.EquityGLCount ?? 0);
-                        stats.IncomeGLCount = (int)(statsRow.IncomeGLCount ?? 0);
-                        stats.ExpenseGLCount = (int)(statsRow.ExpenseGLCount ?? 0);
-                    }
-
-                    foreach (var r in rows)
-                    {
-                        var glCode = (string)r.GeneralLedgerCodeNo ?? string.Empty;
-                        if (string.IsNullOrWhiteSpace(glCode)) continue;
-
-                        flatItems.Add(new ChartOfAccountsReportItemDto
-                        {
-                            GroupCode = (string)r.GroupLedgerCodeNo ?? string.Empty,
-                            GroupName = (string)r.GroupLedgerName ?? string.Empty,
-                            ControlCode = (string)r.ControlLedgerCodeNo ?? string.Empty,
-                            ControlName = (string)r.ControlLedgerName ?? string.Empty,
-                            SubControlCode = (string)r.SubControlLedgerCodeNo ?? string.Empty,
-                            SubControlName = (string)r.SubControlLedgerName ?? string.Empty,
-                            SubSubsidiaryCode = (string)r.SubsidiaryLedgerCodeNo ?? string.Empty,
-                            SubSubsidiaryName = (string)r.SubSubsidiaryLedgerName ?? string.Empty,
-                            GeneralLedgerCode = glCode,
-                            GeneralLedgerName = (string)r.GeneralLedgerName ?? string.Empty,
-                            ShortName = (string)r.GeneralLedgerShortName,
-                            AccountType = (string)r.AccountType ?? "Asset",
-                            IsActive = (r.IsActive == "1" || r.IsActive == "Y" || r.IsActive == true || r.IsActive == null)
-                        });
-                    }
+                    stats.TotalGeneralLedgers = (int)(statsRow.TotalGeneralLedgers ?? 0);
+                    stats.TotalGroups = (int)(statsRow.TotalGroups ?? 0);
+                    stats.TotalControls = (int)(statsRow.TotalControls ?? 0);
+                    stats.TotalSubControls = (int)(statsRow.TotalSubControls ?? 0);
+                    stats.TotalSubSubsidiaries = (int)(statsRow.TotalSubSubsidiaries ?? 0);
+                    stats.AssetsGLCount = (int)(statsRow.AssetsGLCount ?? 0);
+                    stats.EquityGLCount = (int)(statsRow.EquityGLCount ?? 0);
+                    stats.IncomeGLCount = (int)(statsRow.IncomeGLCount ?? 0);
+                    stats.ExpenseGLCount = (int)(statsRow.ExpenseGLCount ?? 0);
                 }
-                catch (Exception)
+
+                foreach (var r in rows)
                 {
-                    // Fallback to EF Core if SP execution encounters an issue
-                    flatItems = await FetchViaEfCoreAsync(filter);
-                    stats = await ComputeStatsViaEfCoreAsync(filter.ShowArchived);
+                    var glCode = (string)r.GeneralLedgerCodeNo ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(glCode)) continue;
+
+                    flatItems.Add(new ChartOfAccountsReportItemDto
+                    {
+                        GroupCode = (string)r.GroupLedgerCodeNo ?? string.Empty,
+                        GroupName = (string)r.GroupLedgerName ?? string.Empty,
+                        ControlCode = (string)r.ControlLedgerCodeNo ?? string.Empty,
+                        ControlName = (string)r.ControlLedgerName ?? string.Empty,
+                        SubControlCode = (string)r.SubControlLedgerCodeNo ?? string.Empty,
+                        SubControlName = (string)r.SubControlLedgerName ?? string.Empty,
+                        SubSubsidiaryCode = (string)r.SubsidiaryLedgerCodeNo ?? string.Empty,
+                        SubSubsidiaryName = (string)r.SubSubsidiaryLedgerName ?? string.Empty,
+                        GeneralLedgerCode = glCode,
+                        GeneralLedgerName = (string)r.GeneralLedgerName ?? string.Empty,
+                        ShortName = (string)r.GeneralLedgerShortName,
+                        AccountType = (string)r.AccountType ?? "Asset",
+                        IsActive = (r.IsActive == "1" || r.IsActive == "Y" || r.IsActive == true || r.IsActive == null)
+                    });
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                flatItems = await FetchViaEfCoreAsync(filter);
-                stats = await ComputeStatsViaEfCoreAsync(filter.ShowArchived);
+                Console.WriteLine($"[ChartOfAccountsReportsService] SP sp_GetChartOfAccountsReport error: {ex.Message}");
+                throw;
             }
 
             response.List = flatItems;
@@ -307,188 +298,6 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
         }
         #endregion
 
-        #region EF Core Fallback Queries
-        private async Task<List<ChartOfAccountsReportItemDto>> FetchViaEfCoreAsync(ChartOfAccountsReportFilterVM filter)
-        {
-            var search = (filter.SearchTerm ?? "").Trim().ToLower();
-
-            var glQuery = _context.AccGeneralLedgers
-                .AsNoTracking()
-                .Where(gl => filter.ShowArchived || (gl.IsActive == "1" || gl.IsActive == "Y" || gl.IsActive == null));
-
-            var groups = await _context.AccGroupLedgers.AsNoTracking().ToDictionaryAsync(x => x.GroupLedgerCodeNo, x => x.GroupLedgerName);
-            var controls = await _context.AccControlLedgers.AsNoTracking().ToDictionaryAsync(x => x.ControlLedgerCodeNo, x => x.ControlLedgerName);
-            var subControls = await _context.AccSubControlLedgers.AsNoTracking().ToDictionaryAsync(x => x.SubControlLedgerCodeNo, x => x.SubControlLedgerName);
-            var subSubs = await _context.AccSubsidiaryLedgers.AsNoTracking().ToDictionaryAsync(x => x.SubsidiaryLedgerCodeNo, x => x.SubsidiaryLedgerName);
-
-            // Pre-load lookup dictionaries for GL name resolution
-            var custLookup = new Dictionary<string, (string Name, string? Short)>(StringComparer.OrdinalIgnoreCase);
-            var bankLookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var expLookup = new Dictionary<string, (string Name, string? Short)>(StringComparer.OrdinalIgnoreCase);
-            var supLookup = new Dictionary<string, (string Name, string? Short)>(StringComparer.OrdinalIgnoreCase);
-
-            try
-            {
-                var customers = await _context.SalesCustomers.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.CustomerId)).Select(x => new { x.CustomerId, x.CustomerName, x.ShortName }).ToListAsync();
-                foreach (var c in customers)
-                {
-                    var id = c.CustomerId.Trim();
-                    var disp = !string.IsNullOrWhiteSpace(c.CustomerName) ? $"{c.CustomerName.Trim()} ({id})" : id;
-                    custLookup[id] = (disp, c.ShortName);
-                }
-            }
-            catch { }
-
-            try
-            {
-                var banks = await _context.CoreBankAccountInformations.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.AccountNo)).Select(x => new { x.AccountNo, x.AccountName }).ToListAsync();
-                foreach (var b in banks)
-                {
-                    var no = b.AccountNo.Trim();
-                    var disp = !string.IsNullOrWhiteSpace(b.AccountName) ? $"{b.AccountName.Trim()} ({no})" : no;
-                    bankLookup[no] = disp;
-                }
-            }
-            catch { }
-
-            try
-            {
-                var expHeads = await _context.CfDefExpenseHeads.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.ExpenseHeadId)).Select(x => new { x.ExpenseHeadId, x.ExpenseHead, x.ShortName }).ToListAsync();
-                foreach (var e in expHeads)
-                {
-                    var id = e.ExpenseHeadId.Trim();
-                    var disp = !string.IsNullOrWhiteSpace(e.ExpenseHead) ? $"{e.ExpenseHead.Trim()} ({id})" : id;
-                    expLookup[id] = (disp, e.ShortName);
-                }
-            }
-            catch { }
-
-            try
-            {
-                var vendors = await _context.CoreVendorInformations.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.VendorId)).Select(x => new { x.VendorId, x.Name, x.VendorCode }).ToListAsync();
-                foreach (var v in vendors)
-                {
-                    var id = v.VendorId.Trim();
-                    var disp = !string.IsNullOrWhiteSpace(v.Name) ? $"{v.Name.Trim()} ({id})" : id;
-                    supLookup[id] = (disp, v.VendorCode);
-                }
-            }
-            catch { }
-
-            try
-            {
-                var salesSuppliers = await _context.SalesDefSuppliers.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.SupplierId)).Select(x => new { x.SupplierId, x.SupplierName, x.SupplierCode }).ToListAsync();
-                foreach (var s in salesSuppliers)
-                {
-                    var id = s.SupplierId.Trim();
-                    var disp = !string.IsNullOrWhiteSpace(s.SupplierName) ? $"{s.SupplierName.Trim()} ({id})" : id;
-                    if (!supLookup.ContainsKey(id))
-                    {
-                        supLookup[id] = (disp, s.SupplierCode);
-                    }
-                }
-            }
-            catch { }
-
-            try
-            {
-                var suppliers = await _context.RmgDefSuppliers.AsNoTracking().Where(x => !string.IsNullOrEmpty(x.SupplierId)).Select(x => new { x.SupplierId, x.SupplierName, x.SupplierCode }).ToListAsync();
-                foreach (var s in suppliers)
-                {
-                    var id = s.SupplierId.Trim();
-                    var disp = !string.IsNullOrWhiteSpace(s.SupplierName) ? $"{s.SupplierName.Trim()} ({id})" : id;
-                    if (!supLookup.ContainsKey(id))
-                    {
-                        supLookup[id] = (disp, s.SupplierCode);
-                    }
-                }
-            }
-            catch { }
-
-            string ResolveGlName(string? raw)
-            {
-                if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
-                var trimmed = raw.Trim();
-                if (custLookup.TryGetValue(trimmed, out var c)) return c.Name;
-                if (bankLookup.TryGetValue(trimmed, out var b)) return b;
-                if (expLookup.TryGetValue(trimmed, out var e)) return e.Name;
-                if (supLookup.TryGetValue(trimmed, out var s)) return s.Name;
-                return trimmed;
-            }
-
-            string? ResolveGlShort(string? raw)
-            {
-                if (string.IsNullOrWhiteSpace(raw)) return null;
-                var trimmed = raw.Trim();
-                if (custLookup.TryGetValue(trimmed, out var c)) return c.Short;
-                if (expLookup.TryGetValue(trimmed, out var e)) return e.Short;
-                if (supLookup.TryGetValue(trimmed, out var s)) return s.Short;
-                return null;
-            }
-
-            var glList = await glQuery.ToListAsync();
-
-            var result = glList.Select(gl => new ChartOfAccountsReportItemDto
-            {
-                GroupCode = gl.GroupLedgerCodeNo ?? "",
-                GroupName = groups.TryGetValue(gl.GroupLedgerCodeNo ?? "", out var gn) ? gn : "",
-                ControlCode = gl.ControlLedgerCodeNo ?? "",
-                ControlName = controls.TryGetValue(gl.ControlLedgerCodeNo ?? "", out var cn) ? cn : "",
-                SubControlCode = gl.SubControlLedgerCodeNo ?? "",
-                SubControlName = subControls.TryGetValue(gl.SubControlLedgerCodeNo ?? "", out var scn) ? scn : "",
-                SubSubsidiaryCode = gl.SubsidiaryLedgerCodeNo ?? "",
-                SubSubsidiaryName = subSubs.TryGetValue(gl.SubsidiaryLedgerCodeNo ?? "", out var ssn) ? ssn : "",
-                GeneralLedgerCode = gl.GeneralLedgerCodeNo ?? "",
-                GeneralLedgerName = ResolveGlName(gl.GeneralLedgerName),
-                ShortName = !string.IsNullOrWhiteSpace(gl.ShortName) ? gl.ShortName : ResolveGlShort(gl.GeneralLedgerName),
-                IsActive = (gl.IsActive == "1" || gl.IsActive == "Y" || gl.IsActive == null),
-                AccountType = gl.GroupLedgerCodeNo == "1" ? "Asset" :
-                              gl.GroupLedgerCodeNo == "2" ? "Liability & Equity" :
-                              gl.GroupLedgerCodeNo == "3" ? "Income" :
-                              gl.GroupLedgerCodeNo == "4" ? "Expense" : "Other"
-            });
-
-            if (!string.IsNullOrEmpty(search))
-            {
-                result = result.Where(x =>
-                    x.GeneralLedgerCode.ToLower().Contains(search) ||
-                    x.GeneralLedgerName.ToLower().Contains(search) ||
-                    x.SubSubsidiaryName.ToLower().Contains(search) ||
-                    x.SubControlName.ToLower().Contains(search) ||
-                    x.ControlName.ToLower().Contains(search) ||
-                    x.GroupName.ToLower().Contains(search));
-            }
-
-            return result
-                .OrderBy(x => x.GroupCode)
-                .ThenBy(x => x.ControlCode)
-                .ThenBy(x => x.SubControlCode)
-                .ThenBy(x => x.SubSubsidiaryCode)
-                .ThenBy(x => x.GeneralLedgerCode)
-                .ToList();
-        }
-
-        private async Task<ChartOfAccountsReportStatsDto> ComputeStatsViaEfCoreAsync(bool showArchived)
-        {
-            var glQuery = _context.AccGeneralLedgers.AsNoTracking().Where(x => showArchived || (x.IsActive == "1" || x.IsActive == "Y" || x.IsActive == null));
-
-            var stats = new ChartOfAccountsReportStatsDto
-            {
-                TotalGeneralLedgers = await glQuery.CountAsync(),
-                TotalGroups = await _context.AccGroupLedgers.AsNoTracking().Where(x => showArchived || (x.IsActive == "1" || x.IsActive == "Y" || x.IsActive == null)).CountAsync(),
-                TotalControls = await _context.AccControlLedgers.AsNoTracking().Where(x => showArchived || (x.IsActive == "1" || x.IsActive == "Y" || x.IsActive == null)).CountAsync(),
-                TotalSubControls = await _context.AccSubControlLedgers.AsNoTracking().Where(x => showArchived || (x.IsActive == "1" || x.IsActive == "Y" || x.IsActive == null)).CountAsync(),
-                TotalSubSubsidiaries = await _context.AccSubsidiaryLedgers.AsNoTracking().Where(x => showArchived || (x.IsActive == "1" || x.IsActive == "Y" || x.IsActive == null)).CountAsync(),
-                AssetsGLCount = await glQuery.CountAsync(x => x.GroupLedgerCodeNo == "1"),
-                EquityGLCount = await glQuery.CountAsync(x => x.GroupLedgerCodeNo == "2"),
-                IncomeGLCount = await glQuery.CountAsync(x => x.GroupLedgerCodeNo == "3"),
-                ExpenseGLCount = await glQuery.CountAsync(x => x.GroupLedgerCodeNo == "4")
-            };
-
-            return stats;
-        }
-        #endregion
-
         #region Export Excel (EPPlus)
         public Task<byte[]> ExportExcelAsync(ChartOfAccountsReportFilterVM filter) => ExportCachedAsync(filter, "EXCEL");
 
@@ -593,7 +402,7 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
             ws.Cells["A1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
 
             ws.Cells["A2:D2"].Merge = true;
-            ws.Cells["A2"].Value = "Chart of Accounts · Tree Hierarchy";
+            ws.Cells["A2"].Value = "Chart of Accounts Â· Tree Hierarchy";
             ws.Cells["A2"].Style.Font.Size = 11;
             ws.Cells["A2"].Style.Font.Bold = true;
             ws.Cells["A2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
@@ -623,11 +432,11 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
                 row++;
                 var treePrefix = node.Level switch
                 {
-                    0 => "■ ",
-                    1 => "    ├── ",
-                    2 => "        ├── ",
-                    3 => "            ├── ",
-                    4 => "                • ",
+                    0 => "â–  ",
+                    1 => "    â”œâ”€â”€ ",
+                    2 => "        â”œâ”€â”€ ",
+                    3 => "            â”œâ”€â”€ ",
+                    4 => "                â€¢ ",
                     _ => ""
                 };
 
@@ -710,7 +519,7 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
             ws.Cells["A1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
 
             ws.Cells["A2:F2"].Merge = true;
-            ws.Cells["A2"].Value = "Chart of Accounts · List View (5-Level Hierarchy)";
+            ws.Cells["A2"].Value = "Chart of Accounts Â· List View (5-Level Hierarchy)";
             ws.Cells["A2"].Style.Font.Size = 12;
             ws.Cells["A2"].Style.Font.Bold = true;
             ws.Cells["A2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
@@ -850,11 +659,11 @@ namespace GCTL.Service.Finance.ChartOfAccountsReports
             {
                 var treePrefix = node.Level switch
                 {
-                    0 => "■ ",
-                    1 => "    ├── ",
-                    2 => "        ├── ",
-                    3 => "            ├── ",
-                    4 => "                • ",
+                    0 => "â–  ",
+                    1 => "    â”œâ”€â”€ ",
+                    2 => "        â”œâ”€â”€ ",
+                    3 => "            â”œâ”€â”€ ",
+                    4 => "                â€¢ ",
                     _ => ""
                 };
 

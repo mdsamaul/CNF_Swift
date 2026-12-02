@@ -105,7 +105,7 @@ BEGIN
         d.OFR_DetailsID,
         d.ExpenseHeadID,
         ISNULL(COALESCE(NULLIF(d.ActualAmount, 0), d.EstimatedAmount, 0), 0) AS ActualAmount,
-        ISNULL(COALESCE(d.AdjustApprovalAmount, d.BillAdjustAmount, 0), 0) AS AdjustAmount,
+        ISNULL(CASE WHEN ISNULL(d.AdjustApprovalAmount, 0) > 0 THEN d.AdjustApprovalAmount ELSE d.BillAdjustAmount END, 0) AS AdjustAmount,
         CASE 
             WHEN NULLIF(LTRIM(RTRIM(d.AdjustDetailsCashBank)), '') IS NOT NULL THEN LTRIM(RTRIM(d.AdjustDetailsCashBank))
             WHEN NULLIF(LTRIM(RTRIM(d.DetailsCashBank)), '') IS NOT NULL THEN LTRIM(RTRIM(d.DetailsCashBank))
@@ -305,13 +305,6 @@ BEGIN
                 WHERE SubSubsidiaryLedgerName = @extraAccount;
             END
 
-            IF @extraGLCode IS NULL
-            BEGIN
-                SELECT TOP 1 @extraGLCode = GeneralLedgerCodeNo 
-                FROM Acc_GeneralLedger WITH (NOLOCK)
-                WHERE GeneralLedgerCodeNo = @extraAccount;
-            END
-
             SELECT TOP 1 @extraDesc = CONCAT(AccountName, ' (', AccountNO, ')')
             FROM Core_BankAccountInformation WITH (NOLOCK)
             WHERE AccountNO = @extraAccount;
@@ -388,13 +381,6 @@ BEGIN
                 WHERE SubSubsidiaryLedgerName = @refAccount;
             END
 
-            IF @refGLCode IS NULL
-            BEGIN
-                SELECT TOP 1 @refGLCode = GeneralLedgerCodeNo 
-                FROM Acc_GeneralLedger WITH (NOLOCK)
-                WHERE GeneralLedgerCodeNo = @refAccount;
-            END
-
             SELECT TOP 1 @refDesc = CONCAT(AccountName, ' (', AccountNO, ')')
             FROM Core_BankAccountInformation WITH (NOLOCK)
             WHERE AccountNO = @refAccount;
@@ -430,5 +416,25 @@ BEGIN
     DEALLOCATE @refundCur;
 
     IF OBJECT_ID('tempdb..#NormDetails') IS NOT NULL DROP TABLE #NormDetails;
+
+    -- Strict Dr = Cr post-insert validation
+    DECLARE @ValLineCount INT = 0, @ValTotalDr DECIMAL(18,2) = 0, @ValTotalCr DECIMAL(18,2) = 0;
+    SELECT
+        @ValLineCount = COUNT(*),
+        @ValTotalDr = ROUND(ISNULL(SUM(ISNULL(DebitAmount, 0)), 0), 2),
+        @ValTotalCr = ROUND(ISNULL(SUM(ISNULL(CreditAmount, 0)), 0), 2)
+    FROM dbo.Acc_VoucherEntryDetails
+    WHERE VoucherEntryCodeNo = @VoucherEntryCodeNo;
+
+    IF @ValLineCount < 2 OR @ValTotalDr <= 0 OR @ValTotalDr <> @ValTotalCr
+    BEGIN
+        DELETE FROM dbo.Acc_VoucherEntryDetails WHERE VoucherEntryCodeNo = @VoucherEntryCodeNo;
+        DELETE FROM dbo.Acc_VoucherEntry WHERE VoucherEntryCodeNo = @VoucherEntryCodeNo;
+        DECLARE @ErrMsg NVARCHAR(400) = CONCAT(
+            'Unbalanced adjustment voucher rejected for Job ', ISNULL(@JobNo, ''),
+            ' (Lines=', @ValLineCount, ', Dr=', @ValTotalDr, ', Cr=', @ValTotalCr, ').'
+        );
+        RAISERROR(@ErrMsg, 16, 1);
+        RETURN;
+    END
 END
-GO

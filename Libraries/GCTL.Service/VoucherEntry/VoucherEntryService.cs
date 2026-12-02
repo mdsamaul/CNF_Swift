@@ -79,10 +79,12 @@ namespace GCTL.Service.VoucherEntry
                                 .Where(d => d.Luser == userId)
                                 .ToListAsync();
 
-                decimal totalDebit = tmpdetails.Sum(d => d.DebitAmount ?? 0);
-                decimal totalCredit = tmpdetails.Sum(d => d.CreditAmount ?? 0);
+                if (tmpdetails.Count < 2) return false;
 
-                if (totalDebit != totalCredit) return false;
+                decimal totalDebit = Math.Round(tmpdetails.Sum(d => d.DebitAmount ?? 0m), 2, MidpointRounding.AwayFromZero);
+                decimal totalCredit = Math.Round(tmpdetails.Sum(d => d.CreditAmount ?? 0m), 2, MidpointRounding.AwayFromZero);
+
+                if (totalDebit <= 0m || totalDebit != totalCredit) return false;
 
                 return true;
             }
