@@ -18,20 +18,39 @@
         return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };
 
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Status badge renderer
+    window.gctlRenderers.renderPaymentStatus = function (data, type) {
+        var status = (data || 'Pending').toString().trim();
+        if (type !== 'display') return status;
+        var isApproved = status.toLowerCase() === 'approved';
+        var cls = isApproved ? 'pr-status-approved' : 'pr-status-pending';
+        return '<span class="pr-status-badge ' + cls + '">' + escapeHtml(status) + '</span>';
+    };
+
     // Invoice list renderer: if > 1 invoice, show first + hover badge with list
     window.gctlRenderers.renderInvoiceList = function (data, type, row) {
         if (!data || typeof data !== 'string') return '';
-        if (type === 'export') return data;
+        if (type !== 'display') return data;
 
         var rawList = data.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
         if (rawList.length <= 1) {
-            return rawList[0] || '';
+            return escapeHtml(rawList[0] || '');
         }
 
-        var firstInv = rawList[0];
+        var firstInv = escapeHtml(rawList[0]);
         var remainingCount = rawList.length - 1;
         var popoverHtml = '<ul class="invoice-popover-list">' +
-            rawList.map(function (inv) { return '<li><i class="fas fa-file-invoice text-primary me-1"></i>' + inv + '</li>'; }).join('') +
+            rawList.map(function (inv) { return '<li><i class="fas fa-file-invoice text-primary me-1"></i>' + escapeHtml(inv) + '</li>'; }).join('') +
             '</ul>';
 
         var encodedHtml = encodeURIComponent(popoverHtml);
@@ -67,17 +86,60 @@
         isSilentDropdownUpdate = true;
         try {
             var $el = $(el);
+            $el.val(value);
+            var label = $el.find('option[value="' + value + '"]').text() || '';
             var inst = $el.data('customDdInstance');
-            if (inst && typeof inst.setSelected === 'function') {
+            if (inst && typeof inst.setValue === 'function') {
+                inst.setValue(value, label);
+            } else if (typeof window.setCustomDropdownValue === 'function') {
+                window.setCustomDropdownValue(id, value);
+            } else if (inst && typeof inst.setSelected === 'function') {
                 inst.setSelected(value);
-            } else if (typeof window.setCustomDropdownValueById === 'function') {
-                window.setCustomDropdownValueById(id, value);
-            } else {
-                $el.val(value).trigger('change.select2');
             }
         } finally {
-            isSilentDropdownUpdate = false;
+            setTimeout(function () {
+                isSilentDropdownUpdate = false;
+            }, 0);
         }
+    }
+
+    function clearDropdown(id) {
+        var $el = $('#' + id);
+        if (!$el.length) return;
+        if (typeof window.clearCustomDropdownById === 'function') {
+            window.clearCustomDropdownById(id);
+        } else {
+            var inst = $el.data('customDdInstance');
+            if (inst && typeof inst.clear === 'function') {
+                inst.clear();
+            } else {
+                $el.val('');
+            }
+        }
+    }
+
+    function resetFilters() {
+        isSilentDropdownUpdate = true;
+        try {
+            clearDropdown('filterCustomerTypeId');
+            clearDropdown('filterDistrict');
+            clearDropdown('filterEmployeeId');
+            clearDropdown('filterPaymentTypeId');
+            clearDropdown('filterPaymentModeId');
+            clearDropdown('filterPaymentStatus');
+            clearDropdown('filterExportFormat');
+        } finally {
+            setTimeout(function () {
+                isSilentDropdownUpdate = false;
+            }, 0);
+        }
+
+        $('#chkSelectAllPayments').prop('checked', false);
+        $('#paymentReceiveReportTable tbody .chk-payment-item').prop('checked', false);
+
+        applyQuickRange('3m');
+        silentSetDropdownValue('filterQuickRange', '3m');
+        onFilterChanged();
     }
 
     function setDateValue(id, dateObj) {
@@ -349,6 +411,7 @@
                         $table.removeClass('gctl-table-loading');
                         $table.find('tbody').css('min-height', '');
                         $table.find('tbody tr.skeleton-row').remove();
+                        $('#chkSelectAllPayments').prop('checked', false);
 
                         initInvoicePopovers();
                     }
@@ -394,7 +457,7 @@
                 console.error('DataTables error in PaymentReceiveReport:', techNote, message);
                 var $table = $('#paymentReceiveReportTable');
                 $table.removeClass('gctl-table-loading');
-                $table.find('tbody').html('<tr><td colspan="17" class="text-center text-muted py-3">No matching records found.</td></tr>');
+                $table.find('tbody').html('<tr><td colspan="18" class="text-center text-muted py-3">No matching records found.</td></tr>');
             });
         }
     }
@@ -561,6 +624,7 @@
         const toUrl = u => (window.resolveUrl && typeof window.resolveUrl === 'function') ? window.resolveUrl(u) : u;
         var fullUrl = toUrl(previewUrl);
 
+        $('#paymentReceiveModalHeaderSpinner').show();
         $('#paymentReceiveModalPdfFrame').attr('src', fullUrl);
         $('#btnPaymentReceiveModalOpenNewTab').attr('href', fullUrl);
 
@@ -569,6 +633,7 @@
             var modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
             modalInstance.show();
         } else {
+            $('#paymentReceiveModalHeaderSpinner').hide();
             window.open(fullUrl, '_blank');
         }
     }
@@ -583,6 +648,7 @@
     });
 
     $(document).on('hidden.bs.modal', '#paymentReceivePreviewModal', function () {
+        $('#paymentReceiveModalHeaderSpinner').hide();
         $('#paymentReceiveModalPdfFrame').attr('src', '');
     });
 
@@ -594,8 +660,10 @@
         window.location.href = toUrl('/PaymentReceiveReport/Export?' + queryParams);
     }
 
+    var isExporting = false;
     function handleExportAction(action) {
-        if (!action) return;
+        if (!action || isExporting) return;
+        isExporting = true;
         var act = String(action).trim().toUpperCase();
 
         if (act === 'PREVIEW' || act.indexOf('PREVIEW') !== -1) {
@@ -607,82 +675,53 @@
         }
 
         setTimeout(function () {
-            if (typeof window.clearCustomDropdownById === 'function') {
-                window.clearCustomDropdownById('filterExportFormat');
-            } else {
-                var $el = $('#filterExportFormat');
-                var inst = $el.data('customDdInstance');
-                if (inst && typeof inst.clear === 'function') {
-                    inst.clear();
-                } else {
-                    $el.val('');
-                }
-            }
-        }, 350);
+            clearDropdown('filterExportFormat');
+            isExporting = false;
+        }, 400);
     }
 
     function bindEvents() {
-        // Quick Range selection
+        // Quick Range selection (single change handler - avoids double firing)
         $(document).on('change', '#filterQuickRange', function () {
             if (isSilentDropdownUpdate) return;
             var val = $(this).val();
-            applyQuickRange(val);
-            onFilterChanged();
-        });
-
-        $('.filter-section').on('click', '#filterQuickRange ~ .custom-dd-wrapper .custom-dd-option', function () {
-            if (isSilentDropdownUpdate) return;
-            var val = $(this).data('value') || $(this).attr('data-id') || $(this).text();
-            setTimeout(function () {
-                var currentVal = getDropdownValue('filterQuickRange') || val;
-                applyQuickRange(currentVal);
+            if (val && val !== 'custom') {
+                applyQuickRange(val);
                 onFilterChanged();
-            }, 50);
+            }
         });
 
-        // Flatpickr & standard date change (handles both hidden and visible inputs)
-        $(document).on('change keyup', '#filterFromDate, #filterToDate, input.flatpickr-alt-input', function () {
-            if (!isProgrammaticDateUpdate) {
-                silentSetDropdownValue('filterQuickRange', 'custom');
-            }
+        // Date change (only on change, not every keyup)
+        $(document).on('change', '#filterFromDate, #filterToDate', function () {
+            if (isProgrammaticDateUpdate) return;
+            silentSetDropdownValue('filterQuickRange', 'custom');
             onFilterChanged();
         });
 
-        // Native select changes
+        // Filter dropdown changes (custom-select-2 triggers native change)
         $('#filterCustomerTypeId, #filterDistrict, #filterEmployeeId, #filterPaymentTypeId, #filterPaymentModeId, #filterPaymentStatus').on('change', function () {
+            if (isSilentDropdownUpdate) return;
             onFilterChanged();
         });
 
-        // Custom Dropdown click, option select, clear or remove (from custom-select-2 widget)
-        $('.filter-section').on('click', '.custom-dd-option, .custom-dd-clear, .custom-dd-tag-remove, .custom-dd-item', function () {
-            var $wrapper = $(this).closest('.filter-group');
-            if ($wrapper.hasClass('filter-group-export') || $wrapper.find('#filterExportFormat').length > 0) {
-                return;
-            }
-            if ($wrapper.hasClass('filter-group-range') || $wrapper.find('#filterQuickRange').length > 0) {
-                return;
-            }
-            setTimeout(function () {
-                onFilterChanged();
-            }, 30);
-        });
-
-        // Export Dropdown
+        // Export Dropdown (single change handler with re-entrancy guard)
         $('#filterExportFormat').on('change', function () {
+            if (isSilentDropdownUpdate) return;
             var val = $(this).val();
             if (val) {
                 handleExportAction(val);
             }
         });
 
-        $('.filter-section').on('click', '#filterExportFormat ~ .custom-dd-wrapper .custom-dd-option', function () {
-            var val = $(this).data('value') || $(this).attr('data-id') || $(this).text();
-            setTimeout(function () {
-                var currentVal = getDropdownValue('filterExportFormat') || val;
-                if (currentVal) {
-                    handleExportAction(currentVal);
-                }
-            }, 50);
+        // Reset Filters button
+        $('#btnResetFilters').on('click', function (e) {
+            e.preventDefault();
+            resetFilters();
+        });
+
+        // Hide preview spinner once PDF iframe finishes loading
+        $('#paymentReceiveModalPdfFrame').on('load', function () {
+            $('#paymentReceiveModalHeaderSpinner').hide();
         });
     }
 
