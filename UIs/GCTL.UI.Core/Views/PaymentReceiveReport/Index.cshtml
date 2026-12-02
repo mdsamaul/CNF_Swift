@@ -1,4 +1,4 @@
-﻿@model GCTL.UI.Core.ViewModels.GridModel
+@model GCTL.UI.Core.ViewModels.GridModel
 
 @{
     ViewData["Title"] = "Payment Receive Report";
@@ -104,7 +104,7 @@
             text-overflow: ellipsis;
         }
 
-    /* Filter Bar - Matches OFRReport single line layout */
+    /* Filter Bar - Responsive wrap layout so all filters stay readable */
     .filter-section {
         background: white;
         padding: 8px 12px;
@@ -113,11 +113,13 @@
         border: 1px solid var(--border);
         display: flex;
         align-items: center;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         gap: 8px;
         margin-bottom: 12px;
         width: 100%;
         box-sizing: border-box;
+        overflow: visible !important;
+        position: relative;
     }
 
     .filter-label {
@@ -136,8 +138,8 @@
         display: flex;
         align-items: center;
         gap: 5px;
-        flex: 1 1 0;
-        min-width: 0 !important;
+        flex: 1 1 135px;
+        min-width: 125px;
     }
 
         .filter-group label {
@@ -224,24 +226,92 @@
         }
 
         .filter-group.filter-group-range {
-            min-width: 115px !important;
-            flex: 0.9 1 0 !important;
+            min-width: 125px !important;
+            flex: 1 1 130px !important;
         }
 
         .filter-group.filter-group-date {
-            flex: 1 1 0 !important;
-            min-width: 0 !important;
+            flex: 1 1 145px !important;
+            min-width: 135px !important;
         }
 
         .filter-group.filter-group-select {
-            flex: 1 1 0 !important;
-            min-width: 0 !important;
+            flex: 1 1 140px !important;
+            min-width: 130px !important;
         }
 
         .filter-group.filter-group-export {
-            flex: 1 1 0 !important;
-            min-width: 0 !important;
+            flex: 1 1 140px !important;
+            min-width: 130px !important;
         }
+
+    .filter-section .custom-dd-panel {
+        min-width: 100% !important;
+        width: max-content !important;
+        max-width: min(360px, 90vw) !important;
+        right: auto !important;
+        overflow: hidden !important;
+        box-shadow: 0 10px 28px rgba(10, 42, 94, 0.18) !important;
+        border-radius: 6px !important;
+        z-index: 1050 !important;
+    }
+
+    .filter-section .custom-dd-list {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        max-height: 260px !important;
+    }
+
+    .filter-section .custom-dd-option,
+    .filter-section .custom-dd-item {
+        white-space: nowrap !important;
+        text-overflow: ellipsis !important;
+        overflow: hidden !important;
+    }
+
+    .btn-filter-reset {
+        background: #64748b;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        height: 31px;
+        padding: 0 10px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease;
+    }
+
+    .btn-filter-reset:hover {
+        background: #475569;
+    }
+
+    .pr-status-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.70rem;
+        font-weight: 600;
+        line-height: 1.3;
+        white-space: nowrap;
+    }
+
+    .pr-status-approved {
+        background-color: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+    }
+
+    .pr-status-pending {
+        background-color: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fde68a;
+    }
 
     /* Invoice list badge & popover */
     .inv-more-badge {
@@ -556,6 +626,11 @@
                     <option value="Excel">Excel</option>
                 </select>
             </div>
+
+            <!-- Reset Button -->
+            <button type="button" id="btnResetFilters" class="btn-filter-reset" title="Reset Filters">
+                <i class="fas fa-undo"></i> Reset
+            </button>
         </div>
 
         <!-- CustomGrid Table Container -->
