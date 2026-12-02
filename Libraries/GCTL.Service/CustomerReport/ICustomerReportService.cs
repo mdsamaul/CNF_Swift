@@ -15,5 +15,6 @@ namespace GCTL.Service.CustomerReport
         Task<byte[]> GenerateCsvReportAsync(CustomerReportFilterDto filter);
         Task<List<CustomerReportResultDto>> GetCustomerReportDataAsync(CustomerReportFilterDto filter, bool loadBinaryContent = true);
         Task<List<CustomerLookupDto>> GetCustomerLookupAsync(IEnumerable<string>? typeIds);
+        Task<bool> PagePermissionAsync(string accessCode);
     }
 }

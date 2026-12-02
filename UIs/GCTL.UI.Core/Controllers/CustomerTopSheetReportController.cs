@@ -25,7 +25,9 @@ namespace GCTL.UI.Core.Controllers
         {
             try
             {
-                var options = await _reportService.GetFilterOptionsAsync();
+                var defaultFrom = DateTime.Now.AddMonths(-3).ToString("dd/MM/yyyy");
+                var defaultTo = DateTime.Now.ToString("dd/MM/yyyy");
+                var options = await _reportService.GetFilterOptionsAsync(defaultFrom, defaultTo);
 
                 ViewBag.Companies = new SelectList(options.Companies, "Code", "Name");
                 ViewBag.Branches = new SelectList(options.Branches, "Code", "Name");
@@ -256,20 +258,23 @@ namespace GCTL.UI.Core.Controllers
                 {
                     new() { Data = "slNo", Header = "SN", Width = "30px", Align = "center", Sortable = false },
                     new() { Data = "customerName", Header = "Customer", Width = "140px", Align = "left", SortField = "CustomerName" },
-                    new() { Data = "billNo", Header = "Bill No", Width = "115px", Align = "left", SortField = "BillNo" },
-                    new() { Data = "lcLcaNo", Header = "LC/LCA No", Width = "100px", Align = "left" },
-                    new() { Data = "invoiceNo", Header = "Invoice No", Width = "95px", Align = "left", SortField = "InvoiceNo" },
-                    new() { Data = "invoiceDate", Header = "Inv Date", Width = "70px", Align = "center" },
+                    new() { Data = "billNo", Header = "Bill No", Width = "110px", Align = "left", SortField = "BillNo" },
+                    new() { Data = "lcLcaNo", Header = "LC/LCA No", Width = "95px", Align = "left", SortField = "LcLcaNo" },
+                    new() { Data = "invoiceNo", Header = "Invoice No", Width = "90px", Align = "left", SortField = "InvoiceNo" },
+                    new() { Data = "invoiceDate", Header = "Inv Date", Width = "70px", Align = "center", SortField = "InvoiceDate" },
                     new() { Data = "beRegNo", Header = "B/E Reg No", Width = "80px", Align = "left", SortField = "BeRegNo" },
-                    new() { Data = "beRegDate", Header = "B/E Date", Width = "70px", Align = "center" },
-                    new() { Data = "dtiAssociationServiceCharge", Header = "DTI", Width = "60px", Align = "right", RenderFn = "formatCurrency" },
-                    new() { Data = "vatGlobalTax", Header = "Vat/Tax", Width = "65px", Align = "right", RenderFn = "formatCurrency" },
-                    new() { Data = "customsMisc", Header = "Cust. Misc", Width = "65px", Align = "right", RenderFn = "formatCurrency" },
-                    new() { Data = "warehouseRent", Header = "Wh. Rent", Width = "75px", Align = "right", RenderFn = "formatCurrency" },
-                    new() { Data = "labourCharge", Header = "Labour", Width = "65px", Align = "right", RenderFn = "formatCurrency" },
-                    new() { Data = "transportBill", Header = "Transport", Width = "75px", Align = "right", RenderFn = "formatCurrency" },
-                    new() { Data = "commission", Header = "Commission", Width = "75px", Align = "right", RenderFn = "formatCurrency" },
-                    new() { Data = "totalBillTk", Header = "Total (Tk.)", Width = "85px", Align = "right", RenderFn = "formatCurrency" }
+                    new() { Data = "beRegDate", Header = "B/E Date", Width = "70px", Align = "center", SortField = "BeRegDate" },
+                    new() { Data = "dtiAssociationServiceCharge", Header = "DTI", Width = "65px", Align = "right", SortField = "DtiAssociationServiceCharge", RenderFn = "formatCurrency" },
+                    new() { Data = "vatGlobalTax", Header = "Vat/Tax", Width = "75px", Align = "right", SortField = "VatGlobalTax", RenderFn = "formatCurrency" },
+                    new() { Data = "customsMisc", Header = "Cust. Misc", Width = "70px", Align = "right", SortField = "CustomsMisc", RenderFn = "formatCurrency" },
+                    new() { Data = "warehouseRent", Header = "Wh. Rent", Width = "75px", Align = "right", SortField = "WarehouseRent", RenderFn = "formatCurrency" },
+                    new() { Data = "freightForwarderNOC", Header = "NOC", Width = "75px", Align = "right", SortField = "FreightForwarderNOC", RenderFn = "formatCurrency" },
+                    new() { Data = "labourCharge", Header = "Labour", Width = "65px", Align = "right", SortField = "LabourCharge", RenderFn = "formatCurrency" },
+                    new() { Data = "othersMisc", Header = "Others Misc", Width = "70px", Align = "right", SortField = "OthersMisc", RenderFn = "formatCurrency" },
+                    new() { Data = "airFreightCharge", Header = "Air Frt.", Width = "65px", Align = "right", SortField = "AirFreightCharge", RenderFn = "formatCurrency" },
+                    new() { Data = "transportBill", Header = "Transport", Width = "75px", Align = "right", SortField = "TransportBill", RenderFn = "formatCurrency" },
+                    new() { Data = "commission", Header = "Commission", Width = "75px", Align = "right", SortField = "Commission", RenderFn = "formatCurrency" },
+                    new() { Data = "totalBillTk", Header = "Total (Tk.)", Width = "85px", Align = "right", SortField = "TotalBillTk", RenderFn = "formatCurrency" }
                 }
             };
         }

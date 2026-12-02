@@ -116,7 +116,7 @@ namespace GCTL.Service.CustomerReport
             command.Parameters.Add("@CompanyCode", SqlDbType.NVarChar, 50).Value = DBNull.Value;
             command.Parameters.Add("@IncludePhoto", SqlDbType.Bit).Value = loadBinaryContent;
 
-            using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess == 0 ? CommandBehavior.Default : CommandBehavior.Default);
+            using var reader = await command.ExecuteReaderAsync(CommandBehavior.Default);
 
             // column ordinal ek bar, exception nai
             var ord = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -134,7 +134,12 @@ namespace GCTL.Service.CustomerReport
                 // photo
                 string? photoUrl = null; string? photoPath = null;
                 var pName = S("CustomerPhoto");
-                if (!string.IsNullOrEmpty(pName) && pName != "System.Byte[]") photoIdx.ByName.TryGetValue(pName, out photoPath);
+                if (string.IsNullOrEmpty(pName)) pName = S("Photo");
+                if (!string.IsNullOrEmpty(pName) && pName != "System.Byte[]")
+                {
+                    var pFileName = Path.GetFileName(pName);
+                    photoIdx.ByName.TryGetValue(pFileName, out photoPath);
+                }
                 if (photoPath == null && customerId != "") photoIdx.ById.TryGetValue(customerId, out photoPath);
                 if (photoPath != null) photoUrl = $"/uploads/CRM/Image/{Path.GetFileName(photoPath)}";
 
@@ -142,7 +147,11 @@ namespace GCTL.Service.CustomerReport
                 string? sigUrl = null; string? sigPath = null;
                 var sName = S("CustomerDigitalSignature");
                 if (string.IsNullOrEmpty(sName)) sName = S("Signature");
-                if (!string.IsNullOrEmpty(sName) && sName != "System.Byte[]") sigIdx.ByName.TryGetValue(sName, out sigPath);
+                if (!string.IsNullOrEmpty(sName) && sName != "System.Byte[]")
+                {
+                    var sFileName = Path.GetFileName(sName);
+                    sigIdx.ByName.TryGetValue(sFileName, out sigPath);
+                }
                 if (sigPath == null && customerId != "") sigIdx.ById.TryGetValue(customerId, out sigPath);
                 if (sigPath != null) sigUrl = $"/uploads/CRM/Signature/{Path.GetFileName(sigPath)}";
 
@@ -204,6 +213,67 @@ namespace GCTL.Service.CustomerReport
             return list;
         }
 
+        public async Task<bool> PagePermissionAsync(string accessCode)
+        {
+            if (string.IsNullOrWhiteSpace(accessCode) || string.IsNullOrEmpty(_connectionString)) return true;
+            try
+            {
+                using var conn = new SqlConnection(_connectionString);
+                await conn.OpenAsync();
+                using var cmd = new SqlCommand(@"
+                    SELECT TOP 1 TitleCheck
+                    FROM dbo.Core_AccessCode WITH (NOLOCK)
+                    WHERE AccessCodeID = @AccessCode AND Title = 'Customer Report'", conn);
+                cmd.Parameters.Add("@AccessCode", SqlDbType.NVarChar, 50).Value = accessCode.Trim();
+                var val = await cmd.ExecuteScalarAsync();
+                if (val == null || val == DBNull.Value) return true;
+                return Convert.ToBoolean(val);
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        private async Task<(string CompanyName, string CompanyAddress)> GetCompanyInfoAsync(CustomerReportResultDto? firstItem)
+        {
+            string? compName = firstItem?.CompanyName;
+            string? compAddress = firstItem?.CompanyAddress1;
+
+            if ((string.IsNullOrWhiteSpace(compName) || string.IsNullOrWhiteSpace(compAddress)) && !string.IsNullOrEmpty(_connectionString))
+            {
+                try
+                {
+                    using var conn = new SqlConnection(_connectionString);
+                    await conn.OpenAsync();
+                    using var cmd = new SqlCommand("SELECT TOP 1 CompanyName, Address1, Address2, City FROM dbo.Core_Company WITH (NOLOCK)", conn);
+                    using var r = await cmd.ExecuteReaderAsync();
+                    if (await r.ReadAsync())
+                    {
+                        if (string.IsNullOrWhiteSpace(compName) && !r.IsDBNull(0))
+                            compName = r.GetString(0).Trim();
+
+                        if (string.IsNullOrWhiteSpace(compAddress))
+                        {
+                            var parts = new[]
+                            {
+                                r.IsDBNull(1) ? null : r.GetString(1).Trim(),
+                                r.IsDBNull(2) ? null : r.GetString(2).Trim(),
+                                r.IsDBNull(3) ? null : r.GetString(3).Trim()
+                            }.Where(x => !string.IsNullOrWhiteSpace(x));
+                            compAddress = string.Join(", ", parts);
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            return (
+                !string.IsNullOrWhiteSpace(compName) ? compName : "Swift Logistic Services Ltd",
+                !string.IsNullOrWhiteSpace(compAddress) ? compAddress : "21, Hazaribagh, Dhaka-1209"
+            );
+        }
+
         #endregion
 
         #region Generate PDF Report
@@ -225,9 +295,7 @@ namespace GCTL.Service.CustomerReport
                     }
                 }
 
-                var firstItem = data.FirstOrDefault();
-                string companyName = !string.IsNullOrWhiteSpace(firstItem?.CompanyName) ? firstItem.CompanyName : "Swift Logistic Services Ltd";
-                string companyAddress = !string.IsNullOrWhiteSpace(firstItem?.CompanyAddress1) ? firstItem.CompanyAddress1 : "21, Hazaribagh, Dhaka-1209";
+                var (companyName, companyAddress) = await GetCompanyInfoAsync(data.FirstOrDefault());
 
                 // Load logo bytes once (uses the existing GetLogoBytes() helper on this service)
                 var logoBytes = GetLogoBytes();
@@ -282,8 +350,13 @@ namespace GCTL.Service.CustomerReport
 
                         page.Content().Column(mainCol =>
                         {
-                            // int sl = 1;
-                            bool isFirstGroup = true;
+                            if (groupedData.Count == 0)
+                            {
+                                mainCol.Item().PaddingTop(25).AlignCenter()
+                                    .Text("No customer records found.")
+                                    .FontSize(10).Italic().FontColor(Colors.Grey.Darken1);
+                                return;
+                            }
 
                             foreach (var group in groupedData)
                             {
@@ -435,9 +508,7 @@ namespace GCTL.Service.CustomerReport
                 }
             }
 
-            var firstItem = data.FirstOrDefault();
-            string companyName = !string.IsNullOrWhiteSpace(firstItem?.CompanyName) ? firstItem.CompanyName : "Swift Logistic Services Ltd";
-            string companyAddress = !string.IsNullOrWhiteSpace(firstItem?.CompanyAddress1) ? firstItem.CompanyAddress1 : "21, Hazaribagh, Dhaka-1209";
+            var (companyName, companyAddress) = await GetCompanyInfoAsync(data.FirstOrDefault());
 
             // Load logo bytes once (uses the existing GetLogoBytes() helper on this service)
             var logoBytes = GetLogoBytes();
@@ -561,6 +632,27 @@ namespace GCTL.Service.CustomerReport
 
             var groupPageBreakRows = new List<int>();
 
+            if (groupedData.Count == 0)
+            {
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    var cell = ws.Cell(currRow, i + 1);
+                    cell.Value = headers[i];
+                    cell.Style.Font.Bold = true;
+                    cell.Style.Font.FontSize = 9;
+                    cell.Style.Font.FontName = "Times New Roman";
+                    cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                    cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                }
+                currRow++;
+                ws.Range(currRow, 1, currRow, totalCols).Merge();
+                ws.Cell(currRow, 1).Value = "No customer records found.";
+                ws.Cell(currRow, 1).Style.Font.Italic = true;
+                ws.Cell(currRow, 1).Style.Font.FontName = "Times New Roman";
+                ws.Cell(currRow, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            }
+
             foreach (var group in groupedData)
             {
                 int sl = 1;
@@ -679,11 +771,12 @@ namespace GCTL.Service.CustomerReport
                 currRow++;
             }
 
+            ws.PageSetup.PageOrientation = XLPageOrientation.Landscape;
+            ws.PageSetup.FitToPages(1, 0);
+
             foreach (var breakRow in groupPageBreakRows)
             {
                 ws.PageSetup.AddHorizontalPageBreak(breakRow - 1);
-                ws.PageSetup.PageOrientation = XLPageOrientation.Landscape;
-                ws.PageSetup.FitToPages(1, 0);
             }
 
             using var ms = new MemoryStream();
@@ -723,9 +816,7 @@ namespace GCTL.Service.CustomerReport
 
             var groupedData = data.GroupBy(x => GetTypeLabel(x.CustomerTypeId)).OrderBy(g => g.Key).ToList();
 
-            var firstItem = data.FirstOrDefault();
-            string companyName = !string.IsNullOrWhiteSpace(firstItem?.CompanyName) ? firstItem.CompanyName : "Swift Logistic Services Ltd";
-            string companyAddress = !string.IsNullOrWhiteSpace(firstItem?.CompanyAddress1) ? firstItem.CompanyAddress1 : "21, Hazaribagh, Dhaka-1209";
+            var (companyName, companyAddress) = await GetCompanyInfoAsync(data.FirstOrDefault());
 
             var headers = new[]
             {
@@ -759,7 +850,7 @@ namespace GCTL.Service.CustomerReport
                 item.Phone ?? "",
                 item.Fax ?? "",
                 item.Email ?? "",
-                hasPhoto ? "" : "-",    
+                hasPhoto ? "Yes" : "-",
                 item.ContactPerson ?? ""
             };
 
