@@ -247,15 +247,15 @@ namespace GCTL.Service.OFServices.OFRCheckForward
 
                 foreach (var entry in entries)
                 {
-                    entry.CheckForwardApprovalStatus = model.ApprovalStatus;
+                entry.CheckForwardApprovalStatus = model.ApprovalStatus;
                     entry.CheckForwardApprovalBy = empId;
-                    entry.CheckForwardApprovalDateTime = now;
-                    entry.CheckForwardRemarks = model.Remarks ?? string.Empty;
-                    entry.CheckForwardIsReviewed = model.IsReviewed ? "Y" : "N";
-                    if (!string.IsNullOrWhiteSpace(model.ServiceProvidedBy))
-                    {
-                        entry.CancelltedServiceProvidedType = model.ServiceProvidedBy;
-                    }
+                entry.CheckForwardApprovalDateTime = now;
+                entry.CheckForwardRemarks = model.Remarks ?? string.Empty;
+                entry.CheckForwardIsReviewed = model.IsReviewed ? "Y" : "N";
+                if (!string.IsNullOrWhiteSpace(model.ServiceProvidedBy))
+                {
+                    entry.CancelltedServiceProvidedType = model.ServiceProvidedBy;
+                }
                 }
 
                 await _ofrRepo.UpdateRangeAsync(entries);

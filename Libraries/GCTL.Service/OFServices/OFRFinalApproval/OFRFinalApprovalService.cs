@@ -214,11 +214,11 @@ namespace GCTL.Service.OFServices.OFRFinalApproval
 
                 foreach (var entry in entries)
                 {
-                    entry.OfrfinalApprovalStatus = model.ApprovalStatus;
+                entry.OfrfinalApprovalStatus = model.ApprovalStatus;
                     entry.OfrfinalApprovalBy = empId;
-                    entry.OfrfinalApprovalDateTime = now;
-                    entry.OfrfinalApprovalRemarks = model.Remarks ?? string.Empty;
-                    entry.FinalApprovalIsReviewed = model.IsReviewed ? "Y" : "N";
+                entry.OfrfinalApprovalDateTime = now;
+                entry.OfrfinalApprovalRemarks = model.Remarks ?? string.Empty;
+                entry.FinalApprovalIsReviewed = model.IsReviewed ? "Y" : "N";
                 }
 
                 await _ofrRepo.UpdateRangeAsync(entries);

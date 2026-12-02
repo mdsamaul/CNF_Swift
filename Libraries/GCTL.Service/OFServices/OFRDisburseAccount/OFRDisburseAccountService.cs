@@ -194,34 +194,34 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
             }
 
             var rawDetails = await (from d in _ofrDetailRepo.All().AsNoTracking()
-                                    join h in _expenseHeadRepo.All().AsNoTracking() on d.ExpenseHeadId equals h.ExpenseHeadId into hG
-                                    from h in hG.DefaultIfEmpty()
+                                 join h in _expenseHeadRepo.All().AsNoTracking() on d.ExpenseHeadId equals h.ExpenseHeadId into hG
+                                 from h in hG.DefaultIfEmpty()
                                     join s in _serviceTypeRepo.All().AsNoTracking() on (h != null && !string.IsNullOrEmpty(h.ServiceTypeId) ? h.ServiceTypeId : d.ServiceTypeId) equals s.ServiceTypeId into sG
-                                    from s in sG.DefaultIfEmpty()
-                                    where d.Ofrno == ofrNo
+                                 from s in sG.DefaultIfEmpty()
+                                 where d.Ofrno == ofrNo
                                     orderby (h != null ? h.ServiceTypeId : d.ServiceTypeId),
                                             (h != null && h.IsReceiptable == "Y" ? 1 : 2),
                                             (h != null ? h.SerialNo : ""),
                                             d.Tc
                                     select new
-                                    {
+                                 {
                                         d.Tc,
                                         d.OfrDetailsId,
-                                        SerialNo = h != null ? h.SerialNo : "",
-                                        ExpenseHeadName = h != null ? h.ExpenseHead : "",
-                                        IsReceiptable = h != null ? h.IsReceiptable : "",
+                                     SerialNo = h != null ? h.SerialNo : "",
+                                     ExpenseHeadName = h != null ? h.ExpenseHead : "",
+                                     IsReceiptable = h != null ? h.IsReceiptable : "",
                                         ServiceTypeId = h != null && !string.IsNullOrEmpty(h.ServiceTypeId) ? h.ServiceTypeId : d.ServiceTypeId,
-                                        ServiceTypeName = s != null ? s.ServiceTypeName : "",
+                                     ServiceTypeName = s != null ? s.ServiceTypeName : "",
                                         d.ExpenseHeadRemarks,
-                                        ApprovedAmount = (d.ActualAmount.HasValue && d.ActualAmount.Value > 0)
-                                            ? d.ActualAmount.Value
-                                            : (d.ForwardAmount ?? (d.EstimatedAmount ?? 0m)),
+                                     ApprovedAmount = (d.ActualAmount.HasValue && d.ActualAmount.Value > 0)
+                                         ? d.ActualAmount.Value
+                                         : (d.ForwardAmount ?? (d.EstimatedAmount ?? 0m)),
                                         d.DetailsCashBank,
                                         d.DetailsBankAccount,
                                         d.PaidAs,
                                         d.PaidTo,
                                         RowEmpId = d.EmployeeId
-                                    }).ToListAsync();
+                                 }).ToListAsync();
 
             // Batch-resolve per-row EmployeeId -> Advance GL code
             var distinctEmpIds = rawDetails
@@ -250,7 +250,7 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
                     var gl = advGls.FirstOrDefault(g => g.GeneralLedgerName.Contains(empId)
                                                         || (!string.IsNullOrEmpty(empName) && g.GeneralLedgerName.Contains(empName)));
                     empPaidToMap[empId] = gl?.GeneralLedgerCodeNo ?? empId;
-                }
+            }
             }
 
             master.Details = rawDetails.Select(d =>
@@ -393,21 +393,21 @@ namespace GCTL.Service.OFServices.OFRDisburseAccount
 
                 foreach (var entry in entries)
                 {
-                    entry.CashBank = headerCashBank;
-                    entry.BankAccount = headerBankAccount;
-                    entry.OfrdisbursApprovalStatus = model.ApprovalStatus;
+                entry.CashBank = headerCashBank;
+                entry.BankAccount = headerBankAccount;
+                entry.OfrdisbursApprovalStatus = model.ApprovalStatus;
                     entry.OfrdisbursBy = empId;
-                    entry.OfrdisbursDateTime = disburseDate;
-                    entry.OfrdisbursRemarks = model.Remarks ?? string.Empty;
-                    entry.DisburseEmployeeId = empId;
-                    entry.IsVoucherCheckReviewd = model.IsVoucherCheckReviewed ? "Y" : "N";
+                entry.OfrdisbursDateTime = disburseDate;
+                entry.OfrdisbursRemarks = model.Remarks ?? string.Empty;
+                entry.DisburseEmployeeId = empId;
+                entry.IsVoucherCheckReviewd = model.IsVoucherCheckReviewed ? "Y" : "N";
 
-                    if (model.ApprovalStatus == "Approved")
-                    {
-                        entry.ApprovedUser = username;
-                        entry.ApprovedDate ??= disburseDate;
-                        entry.ApprovedModifyDate = DateTime.Now;
-                    }
+                if (model.ApprovalStatus == "Approved")
+                {
+                    entry.ApprovedUser = username;
+                    entry.ApprovedDate ??= disburseDate;
+                    entry.ApprovedModifyDate = DateTime.Now;
+                }
                 }
 
                 await _ofrRepo.UpdateRangeAsync(entries);
