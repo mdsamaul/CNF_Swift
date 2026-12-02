@@ -193,7 +193,7 @@ window.OfrDisburseAccount = (function () {
                         grandApproved += amt;
                         const mode = item.paymentMode || 'Cash';
                         const isBank = mode === 'Bank';
-                        const paidAs = item.paidAs || '01';
+                        const paidAs = item.paidAs != null ? item.paidAs : '01';
 
                         const $tr = $(`
                             <tr data-id="${C().esc(item.ofrDetailsID)}" data-service-type="${C().esc(grp.serviceType)}">
@@ -220,6 +220,8 @@ window.OfrDisburseAccount = (function () {
                                         <option value="01" ${paidAs === '01' ? 'selected' : ''}>Advance to Employees</option>
                                         <option value="02" ${paidAs === '02' ? 'selected' : ''}>Payable / Vendor</option>
                                         <option value="03" ${paidAs === '03' ? 'selected' : ''}>Other Employee</option>
+                                        <option value="02" ${paidAs === '02' ? 'selected' : ''}>Payable / Prepaid Expense</option>
+                                        <option value="03" ${paidAs === '03' ? 'selected' : ''}>Advance to Vendor</option>
                                     </select>
                                 </td>
                                 <td>
