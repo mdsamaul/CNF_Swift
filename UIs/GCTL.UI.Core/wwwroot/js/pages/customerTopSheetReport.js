@@ -41,12 +41,15 @@
         var $el = $('#' + id);
         if (!$el.length) return;
         $el.val(val);
+        var label = $el.find('option[value="' + val + '"]').text() || '';
         if (window.choiceManager) {
             window.choiceManager.setValue(id, val);
         }
         var inst = $el.data('customDdInstance');
         if (inst && typeof inst.setValue === 'function') {
-            inst.setValue(val);
+            inst.setValue(val, label);
+        } else if (typeof window.setCustomDropdownValue === 'function') {
+            window.setCustomDropdownValue(id, val);
         }
     }
 
@@ -263,7 +266,7 @@
                     }
                 }
                 if (!isQuickRangeApplying) {
-                    setSelectValue('filterQuickRange', '');
+                    setSelectValue('filterQuickRange', 'custom');
                 }
                 onFilterChanged();
                 reloadBillNos();
@@ -283,7 +286,7 @@
                     }
                 }
                 if (!isQuickRangeApplying) {
-                    setSelectValue('filterQuickRange', '');
+                    setSelectValue('filterQuickRange', 'custom');
                 }
                 onFilterChanged();
                 reloadBillNos();
@@ -392,7 +395,7 @@
 
             $('#customerTopSheetReportTable').on('error.dt', function (e, settings, techNote, message) {
                 console.error('DataTables error in CustomerTopSheetReport:', techNote, message);
-                $('#customerTopSheetReportTable tbody').html('<tr><td colspan="16" class="text-center text-muted py-3">No matching records found.</td></tr>');
+                $('#customerTopSheetReportTable tbody').html('<tr><td colspan="19" class="text-center text-muted py-3">No matching records found.</td></tr>');
             });
         }
     }
@@ -452,8 +455,8 @@
 
                     if (Array.isArray(data) && data.length > 0) {
                         $.each(data, function (i, bill) {
-                            var isSel = currentArr.indexOf(bill) !== -1 ? 'selected' : '';
-                            $billSelect.append('<option value="' + bill + '" ' + isSel + '>' + bill + '</option>');
+                            var isSel = currentArr.indexOf(bill) !== -1;
+                            $billSelect.append($('<option></option>').val(bill).text(bill).prop('selected', isSel));
                         });
                     }
 
@@ -479,6 +482,7 @@
         var toUrl = u => (window.resolveUrl && typeof window.resolveUrl === 'function') ? window.resolveUrl(u) : u;
         var fullUrl = toUrl(url);
 
+        $('#topSheetModalHeaderSpinner').show();
         $('#topSheetModalPdfFrame').attr('src', fullUrl);
         $('#btnModalOpenNewTab').attr('href', fullUrl);
 
@@ -487,6 +491,7 @@
             var modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
             modalInstance.show();
         } else {
+            $('#topSheetModalHeaderSpinner').hide();
             window.open(fullUrl, '_blank');
         }
     }
@@ -508,8 +513,10 @@
         window.location.href = toUrl('/CustomerTopSheetReport/Export?' + queryParams);
     }
 
+    var isExporting = false;
     function handleExportAction(action) {
-        if (!action) return;
+        if (!action || isExporting) return;
+        isExporting = true;
         var act = String(action).trim().toUpperCase();
 
         if (act === 'PREVIEW' || act.indexOf('PREVIEW') !== -1) {
@@ -535,28 +542,22 @@
                     $el.val('');
                 }
             }
-        }, 350);
+            isExporting = false;
+        }, 400);
     }
 
     function bindEvents() {
         $(document).on('change', '#filterFromDate, #filterToDate', function () {
             if (!isQuickRangeApplying) {
-                setSelectValue('filterQuickRange', '');
+                setSelectValue('filterQuickRange', 'custom');
+                onFilterChanged();
+                reloadBillNos();
             }
-            onFilterChanged();
-            reloadBillNos();
         });
 
         $('#filterQuickRange').on('change', function () {
             var val = $(this).val();
-            if (val) {
-                applyQuickRange(val);
-            }
-        });
-
-        $('.filter-section').on('click', '#filterQuickRange ~ .custom-dd-wrapper .custom-dd-option', function () {
-            var val = $(this).data('value') || $(this).attr('data-id') || $(this).text();
-            if (val) {
+            if (val && val !== 'custom') {
                 applyQuickRange(val);
             }
         });
@@ -566,21 +567,8 @@
             resetFilters();
         });
 
-        $('#filterShipmentMode, #filterCustomerId, #filterBillNo')
-            .on('change', function () {
-                onFilterChanged();
-            });
-
-        $('.filter-section').on('click', '.custom-dd-option, .custom-dd-clear, .custom-dd-tag-remove, .custom-dd-select-all', function () {
-            setTimeout(function () {
-                onFilterChanged();
-            }, 25);
-        });
-
-        $('.filter-section').on('click', '#filterCustomerId ~ .custom-dd-wrapper .custom-dd-option, #filterCustomerId ~ .custom-dd-wrapper .custom-dd-clear, #filterShipmentMode ~ .custom-dd-wrapper .custom-dd-option, #filterShipmentMode ~ .custom-dd-wrapper .custom-dd-clear', function () {
-            setTimeout(function () {
-                reloadBillNos();
-            }, 100);
+        $('#filterShipmentMode, #filterCustomerId, #filterBillNo').on('change', function () {
+            onFilterChanged();
         });
 
         $('#filterCustomerId, #filterShipmentMode').on('change', function () {
@@ -594,17 +582,11 @@
             }
         });
 
-        $('.filter-section').on('click', '#filterExportFormat ~ .custom-dd-wrapper .custom-dd-option', function () {
-            var val = $(this).data('value') || $(this).attr('data-id') || $(this).text();
-            setTimeout(function () {
-                var currentVal = getDropdownValue('filterExportFormat') || val;
-                if (currentVal) {
-                    handleExportAction(currentVal);
-                }
-            }, 50);
-        });
-
         const toUrl = u => (window.resolveUrl && typeof window.resolveUrl === 'function') ? window.resolveUrl(u) : u;
+
+        $('#topSheetModalPdfFrame').on('load', function () {
+            $('#topSheetModalHeaderSpinner').hide();
+        });
 
         $('#btnModalDownloadPdf').on('click', function (e) {
             e.preventDefault();
@@ -619,6 +601,7 @@
         });
 
         $('#customerTopSheetPreviewModal').on('hidden.bs.modal', function () {
+            $('#topSheetModalHeaderSpinner').hide();
             $('#topSheetModalPdfFrame').attr('src', '');
         });
     }
