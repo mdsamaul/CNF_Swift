@@ -1,11 +1,3 @@
--- VoucherEntryForOperationalFundRequisitionApprovalF
--- Exported from database GCTL_ERP_DB_Swift_2026 (current live version).
--- Safe to run multiple times (CREATE OR ALTER).
-SET ANSI_NULLS ON;
-GO
-SET QUOTED_IDENTIFIER ON;
-GO
-
 CREATE OR ALTER PROCEDURE [dbo].[VoucherEntryForOperationalFundRequisitionApprovalF]
     @JobNo NVARCHAR(50),
     @LUser NVARCHAR(50) = NULL
@@ -315,5 +307,25 @@ BEGIN
         CLOSE @empCur;
         DEALLOCATE @empCur;
     END
+
+    -- Strict Dr = Cr post-insert validation
+    DECLARE @ValLineCount INT = 0, @ValTotalDr DECIMAL(18,2) = 0, @ValTotalCr DECIMAL(18,2) = 0;
+    SELECT
+        @ValLineCount = COUNT(*),
+        @ValTotalDr = ROUND(ISNULL(SUM(ISNULL(DebitAmount, 0)), 0), 2),
+        @ValTotalCr = ROUND(ISNULL(SUM(ISNULL(CreditAmount, 0)), 0), 2)
+    FROM dbo.Acc_VoucherEntryDetails
+    WHERE VoucherEntryCodeNo = @VoucherEntryCodeNo;
+
+    IF @ValLineCount < 2 OR @ValTotalDr <= 0 OR @ValTotalDr <> @ValTotalCr
+    BEGIN
+        DELETE FROM dbo.Acc_VoucherEntryDetails WHERE VoucherEntryCodeNo = @VoucherEntryCodeNo;
+        DELETE FROM dbo.Acc_VoucherEntry WHERE VoucherEntryCodeNo = @VoucherEntryCodeNo;
+        DECLARE @ErrMsg NVARCHAR(400) = CONCAT(
+            'Unbalanced requisition voucher rejected for Job ', ISNULL(@JobNo, ''),
+            ' (Lines=', @ValLineCount, ', Dr=', @ValTotalDr, ', Cr=', @ValTotalCr, ').'
+        );
+        RAISERROR(@ErrMsg, 16, 1);
+        RETURN;
+    END
 END
-GO

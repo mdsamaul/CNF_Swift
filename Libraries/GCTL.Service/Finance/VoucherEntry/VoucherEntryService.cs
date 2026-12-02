@@ -416,6 +416,13 @@ namespace GCTL.Service.Finance.VoucherEntry
                 decimal totalDebit = Math.Round(validLines.Sum(x => x.DebitAmount ?? 0m), 2);
                 decimal totalCredit = Math.Round(validLines.Sum(x => x.CreditAmount ?? 0m), 2);
 
+                if (totalDebit <= 0m)
+                {
+                    res.Success = false;
+                    res.Message = "Total Debit and Credit amount must be greater than zero.";
+                    return res;
+                }
+
                 if (totalDebit != totalCredit)
                 {
                     res.Success = false;
