@@ -28,12 +28,22 @@
         min-width: 0 !important;
     }
 
-    /* Dropdown list: wider than the input, single-line names, scroll if long */
+    /* Dropdown panel: single clean scrollbar (no nested double scrollbar) */
+    .filter-group-compact .custom-dd-wrapper .custom-dd-panel {
+        min-width: 360px !important;
+    }
+
+    .custom-dd-wrapper .custom-dd-panel {
+        max-height: 320px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+    }
+
     .custom-dd-wrapper .custom-dd-menu,
     .custom-dd-wrapper .custom-dd-list {
-        min-width: 360px !important;
-        max-height: 320px;
-        overflow-y: auto;
+        min-width: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
     }
 
         .custom-dd-wrapper .custom-dd-menu label,
@@ -45,23 +55,6 @@
             line-height: 1.3;
         }
 
-    /* Compact dropdowns */
-   /*  .filter-section .filter-group.filter-group-compact {
-        flex: 0.2 1 0% !important; /* grow at 40% of normal rate; lower = narrower */
-        min-width: 0 !important; /* remove the 120px floor from .filter-group */
-        width: auto !important;
-    } */
-
-        /* Make sure the custom widget inside just fills the (now smaller) parent */
-        .filter-section .filter-group.filter-group-compact .custom-dd-wrapper {
-            width: 100% !important;
-            min-width: 0 !important;
-        }
-
-    /* Push Export to the far right so leftover space goes there */
-    /* .filter-section .filter-right {
-        margin-left: auto;
-    } */
     .filter-section .filter-action {
         margin-left: auto;
     }
@@ -70,7 +63,6 @@
         flex: 0 0 200px;
         min-width: 150px;
         max-width: 190px;
-        /* margin-left: auto; */
     }
 
     :root {
@@ -100,7 +92,7 @@
     /* Status Cards */
     .stats-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 15px;
         margin-bottom: 16px;
     }
@@ -452,8 +444,8 @@
 
         /* ---------- Photo screen er sathe boro/choto ---------- */
         #customerReportTable img.js-customer-photo-preview {
-            width: clamp(28px, 2.4vw, 56px) !important;
-            height: clamp(28px, 2.4vw, 56px) !important;
+            width: clamp(28px, 2.5vw, 56px) !important;
+            height: clamp(28px, 2.5vw, 56px) !important;
             object-fit: cover;
         }
 
@@ -466,31 +458,6 @@
     }
 
     /* ---------- Choto screen ---------- */
-    @@media (max-width: 992px) {
-        #customerReportTable {
-            min-width: 1000px;
-        }
-    }
-
-    @@media (max-width: 576px) {
-        #customerReportTable {
-            min-width: 900px; /* shob column thakbe, shudhu side e scroll korte hobe */
-        }
-    }
-
-        /* ---------- Photo screen er sathe boro/choto ---------- */
-        #customerReportTable img.js-customer-photo-preview {
-            width: clamp(28px, 2.6vw, 56px) !important;
-            height: clamp(28px, 2.6vw, 56px) !important;
-        }
-
-    @@media (min-width: 1600px) {
-        #customerReportTable {
-            min-width: 0;
-            font-size: 15px;
-        }
-    }
-
     @@media (max-width: 992px) {
         #customerReportTable {
             min-width: 900px;
@@ -513,9 +480,9 @@
 <div class="customer-report-dashboard">
     <div class="dashboard-container">
 
-        <!-- Stats Grid (4 Cards) -->
+        <!-- Stats Grid (3 Cards) -->
         <div class="stats-grid">
-            <div class="stat-card active-card" data-status-filter="" title="Click to view all customer">
+            <div class="stat-card active-card" data-status-filter="" title="Click to view all customers">
                 <div class="stat-icon" style="background: var(--primary);">
                     <i class="fa fa-user-edit"></i>
                 </div>
@@ -533,7 +500,7 @@
                     <p id="statinHouse">0</p>
                 </div>
             </div>
-            <div class="stat-card" style="border-color: var(--transit);" data-status-filter="General" title="Click to filter In General">
+            <div class="stat-card" style="border-color: var(--transit);" data-status-filter="General" title="Click to filter General">
                 <div class="stat-icon" style="background: var(--transit);">
                     <i class="fa fa-cogs"></i>
                 </div>
@@ -548,13 +515,23 @@
         <div class="filter-section">
             <span class="filter-label"><i class="fas fa-filter"></i> Filter By:</span>
 
-            <div class="filter-group  filter-group-compact">
+            <div class="filter-group filter-group-type">
                 <select id="filterCustomerType"
                         class="form-select form-select-sm custom-select-multi"
                         multiple="multiple"
                         data-placeholder="-- Select Customer Type --">
-                    <option value="1">In House</option>
-                    <option value="0">General</option>                   
+                    @if (ViewBag.CustomerTypes != null && ((SelectList)ViewBag.CustomerTypes).Any())
+                    {
+                        foreach (SelectListItem item in (SelectList)ViewBag.CustomerTypes)
+                        {
+                            <option value="@item.Value">@item.Text</option>
+                        }
+                    }
+                    else
+                    {
+                        <option value="1">In House</option>
+                        <option value="0">General</option>
+                    }
                 </select>
             </div>
          
@@ -639,8 +616,6 @@
         </div>
     </div>
 </div>
-
-<link rel="stylesheet" href="~/css/customer-report.css" asp-append-version="true" />
 
 @section Scripts {
     <script src="~/js/pages/customerReport.js" asp-append-version="true"></script>

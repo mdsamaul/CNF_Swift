@@ -11,27 +11,15 @@ namespace GCTL.UI.Core.Controllers
     public class CustomerReportController : BaseController
     {
         #region Fields & Constructor
-        private readonly string _connectionString;
         private readonly ICustomerReportService _customerReportService;
         private readonly IRepository<SalesCustomer> caDefCustomerRepository;
-        private readonly IRepository<SalesDefCustomerType> caDefCustomerTypeRepository;
-        private readonly IRepository<SalesContactPerson> caDefContactPersonRepository;
-        private readonly IRepository<HrmDefDesignation> caDefDesignationRepository;
 
         public CustomerReportController(
-            IConfiguration configuration,
             ICustomerReportService customerReportService,
-            IRepository<SalesCustomer> caDefCustomerRepository,
-            IRepository<SalesDefCustomerType> caDefCustomerTypeRepository,
-            IRepository<SalesContactPerson> caDefContactPersonRepository,
-            IRepository<HrmDefDesignation> caDefDesignationRepository)
+            IRepository<SalesCustomer> caDefCustomerRepository)
         {
-            _connectionString = configuration.GetConnectionString("connection") ?? string.Empty;
             _customerReportService = customerReportService;
             this.caDefCustomerRepository = caDefCustomerRepository;
-            this.caDefCustomerTypeRepository = caDefCustomerTypeRepository;
-            this.caDefContactPersonRepository = caDefContactPersonRepository;
-            this.caDefDesignationRepository = caDefDesignationRepository;
         }
 
         #endregion
@@ -41,6 +29,12 @@ namespace GCTL.UI.Core.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
+            var hasPermission = await _customerReportService.PagePermissionAsync(LoginInfo?.AccessCode ?? string.Empty);
+            if (!hasPermission)
+            {
+                return RedirectToAction("Login", "Accounts");
+            }
+
             await PopulateDropdowns();
 
             var gridModel = new GridModel
@@ -83,37 +77,35 @@ namespace GCTL.UI.Core.Controllers
         {
             try
             {
-                var customers = await caDefCustomerRepository.GetAllAsync();
-                var customerList = customers?
+                var customers = (await caDefCustomerRepository.GetAllAsync())?.ToList() ?? new List<SalesCustomer>();
+                var customerList = customers
                     .Where(x => !string.IsNullOrWhiteSpace(x.CustomerId) && !string.IsNullOrWhiteSpace(x.CustomerName))
+                    .OrderBy(x => x.CustomerName)
                     .Select(x => new SelectListItem
                     {
                         Value = x.CustomerId,
                         Text = x.CustomerName
                     })
                     .ToList();
-                ViewBag.Customers = new SelectList(customerList ?? new(), "Value", "Text");
+                ViewBag.Customers = new SelectList(customerList, "Value", "Text");
 
-                var customerTypes = await caDefCustomerRepository.GetAllAsync();
+                var customerTypeList = new List<SelectListItem>
+                {
+                    new SelectListItem { Value = "1", Text = "In House" },
+                    new SelectListItem { Value = "0", Text = "General" }
+                };
 
-                var customerTypeList = customerTypes?
+                var extraTypes = customers
                     .Where(x => !string.IsNullOrWhiteSpace(x.CustomerType))
                     .Select(x => x.CustomerType.Trim())
                     .Distinct()
-                    .Select(t => new SelectListItem
-                    {
-                        Value = t,
-                        Text = t switch
-                        {
-                            "0" => "General",
-                            "1" => "In House",
-                            _ => t
-                        }
-                    })
-                    .OrderBy(x => x.Text)
-                    .ToList();
+                    .Where(t => t != "0" && t != "1")
+                    .OrderBy(t => t)
+                    .Select(t => new SelectListItem { Value = t, Text = t });
 
-                ViewBag.CustomerTypes = new SelectList(customerTypeList ?? new List<SelectListItem>(), "Value", "Text");
+                customerTypeList.AddRange(extraTypes);
+
+                ViewBag.CustomerTypes = new SelectList(customerTypeList, "Value", "Text");
 
                 ViewBag.ExportFormats = new SelectList(new List<SelectListItem>
                 {
@@ -276,21 +268,22 @@ namespace GCTL.UI.Core.Controllers
                     filter.SelectedCustomerIds = selIds.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
                 }
 
+                var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
                 if (string.Equals(exportFormat, "Excel", StringComparison.OrdinalIgnoreCase))
                 {
                     var bytes = await _customerReportService.GenerateExcelReportAsync(filter);
-                    return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"CustomerReport_.xlsx");
+                    return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"CustomerReport_{timestamp}.xlsx");
                 }
                 else if (string.Equals(exportFormat, "CSV", StringComparison.OrdinalIgnoreCase))
                 {
                     var bytes = await _customerReportService.GenerateCsvReportAsync(filter);
-                    return File(bytes, "text/csv; charset=utf-8", $"CustomerReport_.csv");
+                    return File(bytes, "text/csv; charset=utf-8", $"CustomerReport_{timestamp}.csv");
                 }
                 else
                 {
                     // Default fallback to PDF
                     var bytes = await _customerReportService.GeneratePdfReportAsync(filter);
-                    return File(bytes, "application/pdf", $"CustomerReport_.pdf");
+                    return File(bytes, "application/pdf", $"CustomerReport_{timestamp}.pdf");
                 }
             }
             catch (Exception ex)
