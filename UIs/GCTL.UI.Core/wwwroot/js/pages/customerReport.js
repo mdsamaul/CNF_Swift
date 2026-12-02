@@ -1,4 +1,4 @@
-﻿(function ($) {
+(function ($) {
     'use strict';
 
     let customerTable = null;
@@ -102,16 +102,15 @@
             }
         });
 
-        // Export dropdown change (custom dropdown click delegation)
-        $(document).on('click', '.filter-section .custom-dd-item, .filter-section .custom-dd-menu li, .filter-section .custom-dropdown-menu .dropdown-item', function () {
-            var $wrapper = $(this).closest('.custom-dd-wrapper, .custom-dropdown-wrapper');
-            var $origSelect = $wrapper.find('select#filterExportFormat');
-            if ($origSelect.length) {
-                var val = $(this).data('value') || $(this).attr('data-value') || $(this).text().trim();
-                if (val && val !== 'Select Exp. Format' && val !== '--Select Exp. Format--') {
-                    handleExportAction(val);
+        // Export dropdown change (custom-select-2 sibling wrapper click delegation)
+        $(document).on('click', '#filterExportFormat ~ .custom-dd-wrapper .custom-dd-option', function () {
+            var val = $(this).data('value') || $(this).attr('data-value') || $(this).attr('data-id') || $(this).text().trim();
+            setTimeout(function () {
+                var currentVal = $('#filterExportFormat').val() || val;
+                if (currentVal && currentVal !== 'Select Exp. Format' && currentVal !== '--Select Exp. Format--') {
+                    handleExportAction(currentVal);
                 }
-            }
+            }, 30);
         });
 
         // Modal Download Buttons
@@ -123,8 +122,14 @@
             exportReport('Excel');
         });
 
-        // Clear iframe when preview modal hides
+        // Hide spinner when PDF finishes loading in iframe
+        $('#customerModalPdfFrame').on('load', function () {
+            $('#customerModalHeaderSpinner').hide();
+        });
+
+        // Clear iframe and spinner when preview modal hides
         $('#customerReportPreviewModal').on('hidden.bs.modal', function () {
+            $('#customerModalHeaderSpinner').hide();
             $('#customerModalPdfFrame').attr('src', '');
         });
 
@@ -180,36 +185,18 @@
 
         suppressReload = true; // selection clear hole extra reload na hoy
         try {
-            var inst = $el.data('customDdInstance');
-
-            // 1) plugin er UI age destroy koro (jodi method thake)
-            if (inst) {
-                var destroyFn = ['destroy', 'dispose', 'remove']
-                    .find(function (n) { return typeof inst[n] === 'function'; });
-                if (destroyFn) {
-                    try { inst[destroyFn](); } catch (e) { console.warn('destroy failed', e); }
-                }
-            }
-
-            // 2) native select er option gulo notun kore boshao
+            // 1) native select er option gulo notun kore boshao
             $el.empty();
             (items || []).forEach(function (i) {
                 $el.append($('<option>').val(i.value).text(i.text));
             });
-            $el.val(null);
-            $el.removeData('customDdInstance');
+            $el.val([]);
 
-            // 3) plugin ke abar init koro
-            var initFn = window.initCustomDropdowns || window.initCustomSelect || window.initCustomSelects;
-            if (typeof initFn === 'function') {
-                initFn($el.parent());
-            } else if (inst) {
-                // init function na thakle purono instance er refresh method try koro
-                inst.selected = [];
-                var m = ['refresh', 'rebuild', 'reload', 'update', 'render', 'buildOptions', 'init']
-                    .find(function (n) { return typeof inst[n] === 'function'; });
-                if (m) inst[m]();
-                else console.warn('customDdInstance e refresh method nai. Keys:', Object.keys(inst));
+            // 2) custom-select-2 reinitialize (purono wrapper clean kore notun kore init korbe)
+            if (typeof window.reinitCustomDropdownById === 'function') {
+                window.reinitCustomDropdownById('filterCustomer');
+            } else if (typeof window.initCustomDropdowns === 'function') {
+                window.initCustomDropdowns($el.parent(), true);
             }
         } finally {
             suppressReload = false;
@@ -262,15 +249,43 @@
         var $el = $('#' + id);
         if (!$el.length) return;
 
-        $el.val(value);
-        var inst = $el.data('customDdInstance');
-        if (inst && typeof inst.setSelected === 'function') {
-            inst.setSelected(value);
-            // Plugin jodi string chay, ar uporer line kaj na kore, tahole eta try koro:
-            // inst.setSelected(Array.isArray(value) ? value.join(',') : value);
-        } else if (inst && Array.isArray(value)) {
-            inst.selected = value.slice();
+        var isEmpty = !value || (Array.isArray(value) && value.length === 0);
+        var isMulti = $el.hasClass('custom-select-multi') || $el.prop('multiple');
+
+        suppressReload = true;
+        try {
+            if (isEmpty) {
+                $el.val(isMulti ? [] : '');
+                if (typeof window.clearCustomDropdownById === 'function') {
+                    window.clearCustomDropdownById(id);
+                } else if (typeof window.reinitCustomDropdownById === 'function') {
+                    window.reinitCustomDropdownById(id);
+                }
+            } else if (isMulti) {
+                var arr = Array.isArray(value) ? value : [String(value)];
+                $el.val(arr);
+                if (typeof window.reinitCustomDropdownById === 'function') {
+                    window.reinitCustomDropdownById(id);
+                } else if (typeof window.initCustomDropdowns === 'function') {
+                    window.initCustomDropdowns($el.parent(), true);
+                }
+            } else {
+                var singleVal = Array.isArray(value) ? value[0] : value;
+                var optText = $el.find('option[value="' + singleVal + '"]').text() || singleVal;
+                $el.val(singleVal);
+                var inst = $el.data('customDdInstance');
+                if (inst && typeof inst.setValue === 'function') {
+                    inst.setValue(singleVal, optText);
+                } else if (typeof window.setCustomDropdownValue === 'function') {
+                    window.setCustomDropdownValue(id, singleVal, optText);
+                } else if (typeof window.reinitCustomDropdownById === 'function') {
+                    window.reinitCustomDropdownById(id);
+                }
+            }
+        } finally {
+            suppressReload = false;
         }
+
         $el.trigger('change');
     }
 
@@ -350,6 +365,7 @@
         var toUrl = u => (window.resolveUrl && typeof window.resolveUrl === 'function') ? window.resolveUrl(u) : u;
         var url = toUrl('/CustomerReport/PreviewPdf?' + queryParams);
 
+        $('#customerModalHeaderSpinner').show();
         $('#customerModalPdfFrame').attr('src', url);
         $('#btnCustomerModalOpenNewTab').attr('href', url);
 
@@ -380,8 +396,13 @@
         window.location.href = toUrl('/CustomerReport/Export?' + queryParams);
     }
 
+    let lastExportTriggerAt = 0;
     function handleExportAction(action) {
         if (!action) return;
+        var now = Date.now();
+        if (now - lastExportTriggerAt < 350) return; // duplicate event guard
+        lastExportTriggerAt = now;
+
         var act = String(action).trim().toLowerCase();
 
         if (act === 'preview') {

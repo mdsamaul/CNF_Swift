@@ -26,7 +26,8 @@ BEGIN
 
     -- age customer filter, tarpor onno kaj
     SELECT c.CustomerID, c.CustomerName, c.CustomerAddress, c.Phone, c.FAX, c.Email,
-           IIF(@IncludePhoto = 1, c.CustomerPhoto, NULL) AS CustomerPhoto,
+           c.CustomerPhoto,
+           c.CustomerDigitalSignature,
            c.CustomerType AS CustomerTypeID, c.CompanyCode, c.ContactPerson
     INTO #Cust
     FROM dbo.Sales_Customer c
@@ -44,7 +45,7 @@ BEGIN
                 CASE WHEN NULLIF(LTRIM(RTRIM(d.DesignationName)), '')      IS NOT NULL THEN ', ' + LTRIM(RTRIM(d.DesignationName))      ELSE '' END,
                 CASE WHEN NULLIF(LTRIM(RTRIM(cp.ContactPersonMobile)), '') IS NOT NULL THEN ', ' + LTRIM(RTRIM(cp.ContactPersonMobile)) ELSE '' END,
                 CASE WHEN NULLIF(LTRIM(RTRIM(cp.ContactPersonEmail)), '')  IS NOT NULL THEN ', ' + LTRIM(RTRIM(cp.ContactPersonEmail))  ELSE '' END
-            ), 1, 1, ' ') AS ContactBlock
+            ), 1, 2, '') AS ContactBlock
         FROM #Cust c
         CROSS APPLY STRING_SPLIT(c.ContactPerson, ',') s
         JOIN dbo.Sales_ContactPerson cp ON cp.CPID = LTRIM(RTRIM(s.value))          -- column er upor function nai
@@ -63,6 +64,8 @@ BEGIN
         c.CustomerID, c.CustomerName,
         c.CustomerAddress AS Address, c.Phone, c.FAX, c.Email,
         c.CustomerPhoto   AS Photo,
+        c.CustomerPhoto   AS CustomerPhoto,
+        c.CustomerDigitalSignature,
         ISNULL(ca.ContactPersonText, '') AS ContactPerson,
         c.CustomerTypeID,
         ct.CustomerType AS CustomerTypeName,

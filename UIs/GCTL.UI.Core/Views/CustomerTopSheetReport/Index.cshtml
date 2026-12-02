@@ -1,4 +1,4 @@
-﻿@model GCTL.UI.Core.ViewModels.GridModel
+@model GCTL.UI.Core.ViewModels.GridModel
 
 @{
     ViewData["Title"] = "Customer Top Sheet Report";
@@ -196,15 +196,18 @@
         .filter-section .custom-dd-panel {
             min-width: 100% !important;
             width: max-content !important;
-            max-width: 90vw !important;
+            max-width: min(460px, 90vw) !important;
             right: auto !important;
+            overflow: hidden !important;
             box-shadow: 0 10px 28px rgba(10, 42, 94, 0.2) !important;
             border-radius: 6px !important;
             z-index: 1050 !important;
         }
 
         .filter-section .custom-dd-list {
-            overflow-x: visible !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            max-height: 260px !important;
         }
 
         .filter-section .custom-dd-option,
@@ -214,8 +217,8 @@
         .filter-section .custom-dd-panel label {
             white-space: nowrap !important;
             word-break: keep-all !important;
-            text-overflow: clip !important;
-            overflow: visible !important;
+            text-overflow: ellipsis !important;
+            overflow: hidden !important;
         }
 
         .filter-group.filter-group-customer {
@@ -267,7 +270,28 @@
     }
 
     /* Responsive */
-    @@media (max-width: 768px) {
+    @@media (max-width: 1280px) {
+        .filter-section {
+            flex-wrap: wrap !important;
+            white-space: normal !important;
+        }
+
+        .filter-group {
+            flex: 1 1 150px;
+        }
+
+        .filter-group.filter-group-export {
+            margin-left: 0;
+        }
+    }
+
+    @@media (max-width: 992px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 576px) {
         .stats-grid {
             grid-template-columns: 1fr;
         }
@@ -387,6 +411,7 @@
                     <option value="last_month">Last Month</option>
                     <option value="6m">Last 6 Months</option>
                     <option value="1y">Last 1 Year</option>
+                    <option value="custom">Custom</option>
                 </select>
             </div>
 

@@ -68,28 +68,6 @@ namespace GCTL.Service.CustomerTopSheetReport
 
             try
             {
-                options.Companies = await _companyRepo.All()
-                    .AsNoTracking()
-                    .Where(x => !string.IsNullOrEmpty(x.CompanyCode) && !string.IsNullOrEmpty(x.CompanyName))
-                    .OrderBy(x => x.CompanyName)
-                    .Select(x => new CommonSelectModel
-                    {
-                        Code = x.CompanyCode,
-                        Name = x.CompanyName
-                    })
-                    .ToListAsync();
-
-                options.Branches = await _branchRepo.All()
-                    .AsNoTracking()
-                    .Where(x => !string.IsNullOrEmpty(x.BranchCode) && !string.IsNullOrEmpty(x.BranchName))
-                    .OrderBy(x => x.BranchName)
-                    .Select(x => new CommonSelectModel
-                    {
-                        Code = x.BranchCode,
-                        Name = x.BranchName
-                    })
-                    .ToListAsync();
-
                 // Load Shipment Modes from CF_Def_ExpenseType (e.g. Air Import, Air Export, Sea Import, etc.)
                 options.ShipmentModes = await _shipmentModeRepo.All()
                     .AsNoTracking()
@@ -113,7 +91,6 @@ namespace GCTL.Service.CustomerTopSheetReport
                     })
                     .ToListAsync();
 
-                options.JobNos = await GetJobNosAsync(null, null, fromDate, toDate);
                 options.BillNos = await GetBillNosAsync(null, null, fromDate, toDate);
             }
             catch (Exception ex)
@@ -346,9 +323,10 @@ namespace GCTL.Service.CustomerTopSheetReport
                 result.TotalCount = allBills.Count;
 
                 // Search filtering
-                if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+                bool hasSearch = !string.IsNullOrWhiteSpace(filter.SearchTerm);
+                if (hasSearch)
                 {
-                    var s = filter.SearchTerm.Trim().ToLower();
+                    var s = filter.SearchTerm!.Trim().ToLower();
                     allBills = allBills.Where(b =>
                         (b.CustomerName?.ToLower().Contains(s) ?? false) ||
                         (b.BillNo?.ToLower().Contains(s) ?? false) ||
@@ -361,37 +339,91 @@ namespace GCTL.Service.CustomerTopSheetReport
 
                 result.FilteredCount = allBills.Count;
 
-                // Sorting
+                // Sorting (all grid columns supported)
                 if (!string.IsNullOrEmpty(filter.SortColumn))
                 {
                     bool isDesc = string.Equals(filter.SortOrder, "desc", StringComparison.OrdinalIgnoreCase);
-                    allBills = filter.SortColumn.ToLower() switch
+                    allBills = filter.SortColumn.Trim().ToLowerInvariant() switch
                     {
                         "customername" => isDesc ? allBills.OrderByDescending(x => x.CustomerName).ToList() : allBills.OrderBy(x => x.CustomerName).ToList(),
                         "billno" => isDesc ? allBills.OrderByDescending(x => x.BillNo).ToList() : allBills.OrderBy(x => x.BillNo).ToList(),
+                        "lclcano" => isDesc ? allBills.OrderByDescending(x => x.LcLcaNo).ToList() : allBills.OrderBy(x => x.LcLcaNo).ToList(),
                         "invoiceno" => isDesc ? allBills.OrderByDescending(x => x.InvoiceNo).ToList() : allBills.OrderBy(x => x.InvoiceNo).ToList(),
+                        "invoicedate" => isDesc ? allBills.OrderByDescending(x => ParseDate(x.InvoiceDate) ?? DateTime.MinValue).ToList() : allBills.OrderBy(x => ParseDate(x.InvoiceDate) ?? DateTime.MinValue).ToList(),
                         "beregno" => isDesc ? allBills.OrderByDescending(x => x.BeRegNo).ToList() : allBills.OrderBy(x => x.BeRegNo).ToList(),
+                        "beregdate" => isDesc ? allBills.OrderByDescending(x => ParseDate(x.BeRegDate) ?? DateTime.MinValue).ToList() : allBills.OrderBy(x => ParseDate(x.BeRegDate) ?? DateTime.MinValue).ToList(),
+                        "dtiassociationservicecharge" => isDesc ? allBills.OrderByDescending(x => x.DtiAssociationServiceCharge).ToList() : allBills.OrderBy(x => x.DtiAssociationServiceCharge).ToList(),
+                        "vatglobaltax" => isDesc ? allBills.OrderByDescending(x => x.VatGlobalTax).ToList() : allBills.OrderBy(x => x.VatGlobalTax).ToList(),
+                        "customsmisc" => isDesc ? allBills.OrderByDescending(x => x.CustomsMisc).ToList() : allBills.OrderBy(x => x.CustomsMisc).ToList(),
+                        "warehouserent" => isDesc ? allBills.OrderByDescending(x => x.WarehouseRent).ToList() : allBills.OrderBy(x => x.WarehouseRent).ToList(),
+                        "freightforwardernoc" => isDesc ? allBills.OrderByDescending(x => x.FreightForwarderNOC).ToList() : allBills.OrderBy(x => x.FreightForwarderNOC).ToList(),
+                        "labourcharge" => isDesc ? allBills.OrderByDescending(x => x.LabourCharge).ToList() : allBills.OrderBy(x => x.LabourCharge).ToList(),
+                        "othersmisc" => isDesc ? allBills.OrderByDescending(x => x.OthersMisc).ToList() : allBills.OrderBy(x => x.OthersMisc).ToList(),
+                        "airfreightcharge" => isDesc ? allBills.OrderByDescending(x => x.AirFreightCharge).ToList() : allBills.OrderBy(x => x.AirFreightCharge).ToList(),
+                        "transportbill" => isDesc ? allBills.OrderByDescending(x => x.TransportBill).ToList() : allBills.OrderBy(x => x.TransportBill).ToList(),
+                        "commission" => isDesc ? allBills.OrderByDescending(x => x.Commission).ToList() : allBills.OrderBy(x => x.Commission).ToList(),
                         "totalbilltk" => isDesc ? allBills.OrderByDescending(x => x.TotalBillTk).ToList() : allBills.OrderBy(x => x.TotalBillTk).ToList(),
                         _ => allBills
                     };
                 }
 
-                // Paging
+                // Paging (project shallow copies with sequential grid SlNo so cached DTOs stay intact for PDF/Excel)
                 int skip = filter.Start ?? 0;
                 int take = filter.Length ?? 10;
                 if (take == -1) take = allBills.Count;
 
-                result.Data = allBills.Skip(skip).Take(take).ToList();
+                result.Data = allBills
+                    .Skip(skip)
+                    .Take(take)
+                    .Select((b, idx) => new CustomerTopSheetBillItemDTO
+                    {
+                        SlNo = skip + idx + 1,
+                        CustomerId = b.CustomerId,
+                        CustomerName = b.CustomerName,
+                        BillNo = b.BillNo,
+                        JobNo = b.JobNo,
+                        LcLcaNo = b.LcLcaNo,
+                        InvoiceNo = b.InvoiceNo,
+                        InvoiceDate = b.InvoiceDate,
+                        BeRegNo = b.BeRegNo,
+                        BeRegDate = b.BeRegDate,
+                        DtiAssociationServiceCharge = b.DtiAssociationServiceCharge,
+                        VatGlobalTax = b.VatGlobalTax,
+                        CustomsMisc = b.CustomsMisc,
+                        WarehouseRent = b.WarehouseRent,
+                        FreightForwarderNOC = b.FreightForwarderNOC,
+                        LabourCharge = b.LabourCharge,
+                        OthersMisc = b.OthersMisc,
+                        AirFreightCharge = b.AirFreightCharge,
+                        TransportBill = b.TransportBill,
+                        Commission = b.Commission,
+                        TotalBillTk = b.TotalBillTk
+                    })
+                    .ToList();
 
-                // Compute Summary for the 5 Stats Cards
-                result.Summary = new CustomerTopSheetSummaryDTO
+                // Compute Summary for the 5 Stats Cards (reflects active SearchTerm as well)
+                if (hasSearch)
                 {
-                    TotalCustomers = customers.Count,
-                    TotalBills = customers.Sum(c => c.TotalBills),
-                    TotalBillAmount = customers.Sum(c => c.GrandTotalAmount),
-                    TotalTransportLabour = customers.Sum(c => c.TotalTransport + c.TotalLabour),
-                    TotalCommission = customers.Sum(c => c.TotalCommission)
-                };
+                    result.Summary = new CustomerTopSheetSummaryDTO
+                    {
+                        TotalCustomers = allBills.Select(b => b.CustomerId).Distinct().Count(),
+                        TotalBills = allBills.Count,
+                        TotalBillAmount = allBills.Sum(b => b.TotalBillTk),
+                        TotalTransportLabour = allBills.Sum(b => b.TransportBill + b.LabourCharge),
+                        TotalCommission = allBills.Sum(b => b.Commission)
+                    };
+                }
+                else
+                {
+                    result.Summary = new CustomerTopSheetSummaryDTO
+                    {
+                        TotalCustomers = customers.Count,
+                        TotalBills = customers.Sum(c => c.TotalBills),
+                        TotalBillAmount = customers.Sum(c => c.GrandTotalAmount),
+                        TotalTransportLabour = customers.Sum(c => c.TotalTransport + c.TotalLabour),
+                        TotalCommission = customers.Sum(c => c.TotalCommission)
+                    };
+                }
             }
             catch (Exception ex)
             {
@@ -778,41 +810,41 @@ namespace GCTL.Service.CustomerTopSheetReport
                                     // Line items
                                     foreach (var b in cust.Bills)
                                     {
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignCenter().Text(b.SlNo.ToString()).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).Text(b.BillNo).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).Text(b.LcLcaNo).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).Text(b.InvoiceNo).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignCenter().Text(b.InvoiceDate).FontSize(6.0f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).Text(b.BeRegNo).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignCenter().Text(b.BeRegDate).FontSize(6.0f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignCenter().Text(b.SlNo.ToString()).FontSize(5.8f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).Text(b.BillNo).FontSize(5.8f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).Text(b.LcLcaNo).FontSize(5.8f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).Text(b.InvoiceNo).FontSize(5.8f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignCenter().Text(b.InvoiceDate).FontSize(5.8f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).Text(b.BeRegNo).FontSize(5.8f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignCenter().Text(b.BeRegDate).FontSize(5.8f);
 
-                                        // Numbers
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.DtiAssociationServiceCharge.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.VatGlobalTax.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.CustomsMisc.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.WarehouseRent.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.FreightForwarderNOC.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.LabourCharge.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.OthersMisc.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.AirFreightCharge.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.TransportBill.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.Commission.ToString("N0")).FontSize(6.2f);
-                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.TotalBillTk.ToString("N2")).Bold().FontSize(6.2f);
+                                        // Numbers (exact 2 decimal places so row sum always equals Total)
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.DtiAssociationServiceCharge.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.VatGlobalTax.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.CustomsMisc.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.WarehouseRent.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.FreightForwarderNOC.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.LabourCharge.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.OthersMisc.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.AirFreightCharge.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.TransportBill.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.Commission.ToString("N2")).FontSize(5.6f);
+                                        table.Cell().Border(0.5f).BorderColor("#e2e8f0").Padding(1.5f).AlignRight().Text(b.TotalBillTk.ToString("N2")).Bold().FontSize(5.8f);
                                     }
 
                                     // Grand Total Row
-                                    table.Cell().ColumnSpan(7).Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text("Grand Total:").Bold().FontSize(6.8f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalDti.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalVat.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalCustomsMisc.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalWarehouseRent.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalFfNoc.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalLabour.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalOthersMisc.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalAirFreight.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalTransport.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.TotalCommission.ToString("N0")).Bold().FontSize(6.5f);
-                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text(cust.GrandTotalAmount.ToString("N2")).Bold().FontSize(7.0f);
+                                    table.Cell().ColumnSpan(7).Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(2).AlignRight().Text("Grand Total:").Bold().FontSize(6.2f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalDti.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalVat.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalCustomsMisc.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalWarehouseRent.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalFfNoc.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalLabour.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalOthersMisc.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalAirFreight.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalTransport.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.TotalCommission.ToString("N2")).Bold().FontSize(5.8f);
+                                    table.Cell().Border(0.5f).BorderColor("#cbd5e1").Background("#f8fafc").Padding(1.5f).AlignRight().Text(cust.GrandTotalAmount.ToString("N2")).Bold().FontSize(6.2f);
                                 });
 
                                 // In Word & Notice
@@ -859,23 +891,55 @@ namespace GCTL.Service.CustomerTopSheetReport
         #endregion
 
         #region CSV Export
+        private static string CsvEscape(string? value)
+        {
+            var s = (value ?? string.Empty).Replace("\r\n", " ").Replace("\n", " ").Replace("\r", " ");
+            return "\"" + s.Replace("\"", "\"\"") + "\"";
+        }
+
         public async Task<byte[]> GenerateCsvReportAsync(CustomerTopSheetFilter filter)
         {
             var customers = await GetReportDataAsync(filter);
             var sb = new StringBuilder();
 
             // Header line
-            sb.AppendLine("Customer,SL No.,Bill No,Job No,LC/LCA No.,Invoice No.,Invoice Date,B/E Reg. No,B/E Reg. Date,DTI & Association Service Charge,Vat & Global Tax,Customs Misc,Warehouse Rent,Freight Forwarder NOC,Labour Charge,Others Misc.,Air Frieght Charge,Transport Bill,Commission,Total Bill / Tk.");
+            sb.AppendLine("Customer,SL No.,Bill No,Job No,LC/LCA No.,Invoice No.,Invoice Date,B/E Reg. No,B/E Reg. Date,DTI & Association Service Charge,Vat & Global Tax,Customs Misc,Warehouse Rent,Freight Forwarder NOC,Labour Charge,Others Misc.,Air Freight Charge,Transport Bill,Commission,Total Bill / Tk.");
 
             foreach (var cust in customers)
             {
                 foreach (var b in cust.Bills)
                 {
-                    sb.AppendLine($"\"{cust.CustomerName}\",{b.SlNo},\"{b.BillNo}\",\"{b.JobNo}\",\"{b.LcLcaNo}\",\"{b.InvoiceNo}\",\"{b.InvoiceDate}\",\"{b.BeRegNo}\",\"{b.BeRegDate}\",{b.DtiAssociationServiceCharge},{b.VatGlobalTax},{b.CustomsMisc},{b.WarehouseRent},{b.FreightForwarderNOC},{b.LabourCharge},{b.OthersMisc},{b.AirFreightCharge},{b.TransportBill},{b.Commission},{b.TotalBillTk}");
+                    sb.AppendLine(string.Join(",",
+                        CsvEscape(cust.CustomerName),
+                        b.SlNo.ToString(CultureInfo.InvariantCulture),
+                        CsvEscape(b.BillNo),
+                        CsvEscape(b.JobNo),
+                        CsvEscape(b.LcLcaNo),
+                        CsvEscape(b.InvoiceNo),
+                        CsvEscape(b.InvoiceDate),
+                        CsvEscape(b.BeRegNo),
+                        CsvEscape(b.BeRegDate),
+                        b.DtiAssociationServiceCharge.ToString("F2", CultureInfo.InvariantCulture),
+                        b.VatGlobalTax.ToString("F2", CultureInfo.InvariantCulture),
+                        b.CustomsMisc.ToString("F2", CultureInfo.InvariantCulture),
+                        b.WarehouseRent.ToString("F2", CultureInfo.InvariantCulture),
+                        b.FreightForwarderNOC.ToString("F2", CultureInfo.InvariantCulture),
+                        b.LabourCharge.ToString("F2", CultureInfo.InvariantCulture),
+                        b.OthersMisc.ToString("F2", CultureInfo.InvariantCulture),
+                        b.AirFreightCharge.ToString("F2", CultureInfo.InvariantCulture),
+                        b.TransportBill.ToString("F2", CultureInfo.InvariantCulture),
+                        b.Commission.ToString("F2", CultureInfo.InvariantCulture),
+                        b.TotalBillTk.ToString("F2", CultureInfo.InvariantCulture)
+                    ));
                 }
             }
 
-            return Encoding.UTF8.GetBytes(sb.ToString());
+            var utf8Bom = Encoding.UTF8.GetPreamble();
+            var contentBytes = Encoding.UTF8.GetBytes(sb.ToString());
+            var result = new byte[utf8Bom.Length + contentBytes.Length];
+            Buffer.BlockCopy(utf8Bom, 0, result, 0, utf8Bom.Length);
+            Buffer.BlockCopy(contentBytes, 0, result, utf8Bom.Length, contentBytes.Length);
+            return result;
         }
         #endregion
 

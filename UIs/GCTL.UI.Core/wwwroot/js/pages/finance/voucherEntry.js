@@ -471,8 +471,93 @@
         setDatePicker('vfFrom', getFiscalYearStartDate(), false);
         setDatePicker('vfTo', getTodayDate(), false);
 
-        function triggerFilterReload() {
+        let isApplyingQuickRange = false;
+
+        function setQuickRangeSelect(val) {
+            const el = document.getElementById('vfQuickRange');
+            if (!el) return;
+            const opt = Array.from(el.options).find(o => o.value === val);
+            const label = opt ? opt.textContent.trim() : '';
+            el.value = val;
+            if (typeof window.setCustomDropdownValue === 'function') {
+                window.setCustomDropdownValue('vfQuickRange', val, label);
+            } else if (typeof setDropdownValue === 'function') {
+                setDropdownValue('vfQuickRange', val, label);
+            }
+        }
+
+        function computeQuickRange(preset) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            let from = new Date(today);
+            let to = new Date(today);
+
+            switch (preset) {
+                case 'fy':
+                    return { from: getFiscalYearStartDate(), to: getTodayDate() };
+                case 'today':
+                    break;
+                case '7d':
+                    from.setDate(from.getDate() - 6);
+                    break;
+                case '30d':
+                    from.setDate(from.getDate() - 29);
+                    break;
+                case 'this_month':
+                    from = new Date(today.getFullYear(), today.getMonth(), 1);
+                    break;
+                case 'last_month':
+                    from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                    to = new Date(today.getFullYear(), today.getMonth(), 0);
+                    break;
+                case '3m':
+                    from = new Date(today.getFullYear(), today.getMonth() - 3, today.getDate());
+                    break;
+                case '6m':
+                    from = new Date(today.getFullYear(), today.getMonth() - 6, today.getDate());
+                    break;
+                case '1y':
+                    from = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+                    break;
+                default:
+                    return null;
+            }
+            return { from, to };
+        }
+
+        function applyQuickRange(preset) {
+            if (!preset || preset === 'custom') return;
+            const range = computeQuickRange(preset);
+            if (!range) return;
+            isApplyingQuickRange = true;
+            try {
+                setDatePicker('vfFrom', range.from, false);
+                setDatePicker('vfTo', range.to, false);
+            } finally {
+                isApplyingQuickRange = false;
+            }
             if (!isResettingFilters) {
+                currentPage = 1;
+                loadTableData();
+            }
+        }
+
+        $(document).off('change.vchQuickRange', '#vfQuickRange').on('change.vchQuickRange', '#vfQuickRange', function () {
+            if (isResettingFilters || isApplyingQuickRange) return;
+            const val = $(this).val();
+            if (val && val !== 'custom') {
+                applyQuickRange(val);
+            }
+        });
+
+        function triggerFilterReload() {
+            if (!isResettingFilters && !isApplyingQuickRange) {
+                isApplyingQuickRange = true;
+                try {
+                    setQuickRangeSelect('custom');
+                } finally {
+                    isApplyingQuickRange = false;
+                }
                 currentPage = 1;
                 loadTableData();
             }
@@ -1182,6 +1267,17 @@
             // Reset datepickers to Fiscal Year Start and Today (without triggering cascade)
             setDatePicker('vfFrom', getFiscalYearStartDate(), false);
             setDatePicker('vfTo', getTodayDate(), false);
+            const qrEl = document.getElementById('vfQuickRange');
+            if (qrEl) {
+                qrEl.value = 'fy';
+                const fyOpt = Array.from(qrEl.options).find(o => o.value === 'fy');
+                const fyLabel = fyOpt ? fyOpt.textContent.trim() : 'This Fiscal Year';
+                if (typeof window.setCustomDropdownValue === 'function') {
+                    window.setCustomDropdownValue('vfQuickRange', 'fy', fyLabel);
+                } else if (typeof setDropdownValue === 'function') {
+                    setDropdownValue('vfQuickRange', 'fy', fyLabel);
+                }
+            }
 
             isResettingFilters = false;
 

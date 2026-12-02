@@ -78,7 +78,7 @@ BEGIN
     END
 
     -- 2. Resolve Dynamic Organization (Company) and Branch once statically
-    DECLARE @OrgName NVARCHAR(200) = 'Swift Logistic Services Ltd';
+    DECLARE @OrgName NVARCHAR(200) = 'Formosa Logistics Limited';
     DECLARE @OrgAddress NVARCHAR(500) = '21, Hazaribagh, Dhaka-1209';
     DECLARE @BranchName NVARCHAR(200) = '';
 
@@ -129,60 +129,67 @@ BEGIN
         CONSTRAINT PK_MasterRecords PRIMARY KEY CLUSTERED (OFRNo, JobNo)
     );
 
+    ;WITH MasterCTE AS (
+        SELECT
+            ISNULL(ofr.OFRNo, '') AS OFRNo,
+            ISNULL(ofr.JobNo, '') AS JobNo,
+            COALESCE(doc.CustomerId, '') AS CustomerId,
+            COALESCE(NULLIF(cust.CustomerName, ''), doc.CustomerId, '') AS CustomerName,
+            CASE
+                WHEN doc.Quntity1 IS NOT NULL THEN CONCAT(CONVERT(VARCHAR(50), doc.Quntity1), ' ', COALESCE(doc.Unit1, 'PKG'))
+                ELSE '1.00 PKG'
+            END AS Quantity,
+            COALESCE(NULLIF(doc.InvoiceNo, ''), ofr.OFRNo, '') AS InvoiceNo,
+            CONVERT(VARCHAR(10), COALESCE(ofr.OFRDate, doc.[Date], GETDATE()), 103) AS [Date],
+            ISNULL(CONVERT(VARCHAR(50), doc.Lcvalue), '0.00') AS LCValue,
+            COALESCE(NULLIF(doc.Hawb, ''), NULLIF(doc.Mawb, ''), NULLIF(doc.Beno, ''), NULLIF(doc.BillNo, ''), '') AS BLNo,
+            CASE
+                WHEN doc.Quntity2 IS NOT NULL THEN CONCAT(CONVERT(VARCHAR(50), doc.Quntity2), COALESCE(doc.Unit2, 'KG'))
+                ELSE '36.00KG'
+            END AS [Weight],
+            COALESCE(expType.ExpenseType, 'Air Import') AS ShipmentMode,
+            @OrgName AS OrganizationName,
+            COALESCE(br.BranchName, @BranchName) AS BranchName,
+            @OrgAddress AS CompanyAddress,
+            COALESCE(@OFRReportType, 'Operational Fund Requisition') AS OFRReportType,
+            COALESCE(ofr.ApprovedUser, ofr.BillAdjustApprovalUser, '') AS ApproveBy,
+            COALESCE(ofr.ApprovedUser, ofr.BillAdjustApprovalUser, '') AS CustomUser,
+            CASE
+                WHEN ofr.BillAdjustApprovalUser IS NOT NULL OR ofr.BillAdjustApproveDate IS NOT NULL THEN 'Final'
+                WHEN ofr.ApprovedUser IS NOT NULL OR ofr.ApprovedDate IS NOT NULL THEN 'Approved'
+                ELSE 'Pending'
+            END AS [Status],
+            CONVERT(VARCHAR(30), GETDATE(), 103) + ' ' + RIGHT(CONVERT(VARCHAR(30), GETDATE(), 100), 7) AS PrintDateTime,
+            ROW_NUMBER() OVER (PARTITION BY ISNULL(ofr.OFRNo, ''), ISNULL(ofr.JobNo, '') ORDER BY ofr.OFRDate DESC, ofr.TC DESC) AS rn
+        FROM CF_OperationalFundRequisitionEntry ofr WITH (NOLOCK)
+        LEFT JOIN Sep_Documentation doc WITH (NOLOCK) ON ofr.JobNo = doc.JobNo AND NULLIF(LTRIM(RTRIM(ofr.JobNo)), '') IS NOT NULL
+        LEFT JOIN Sales_Customer cust WITH (NOLOCK) ON doc.CustomerId = cust.CustomerId
+        LEFT JOIN CF_Def_ExpenseType expType WITH (NOLOCK) ON doc.ExpenseTypeId = expType.ExpenseTypeId
+        LEFT JOIN HRM_Employee emp WITH (NOLOCK) ON ISNULL(ofr.EmployeeID, doc.EmployeeID) = emp.EmployeeId
+        LEFT JOIN Core_Branch br WITH (NOLOCK) ON emp.BranchCode = br.BranchCode
+        WHERE (NOT EXISTS (SELECT 1 FROM #SelectedOfrs) OR ofr.OFRNo IN (SELECT OFRNo FROM #SelectedOfrs))
+          AND (NOT EXISTS (SELECT 1 FROM #SelectedJobs) OR ofr.JobNo IN (SELECT JobNo FROM #SelectedJobs))
+          AND (NOT EXISTS (SELECT 1 FROM #SelectedCustomers) OR doc.CustomerId IN (SELECT CustomerId FROM #SelectedCustomers))
+          AND (NOT EXISTS (SELECT 1 FROM #SelectedShipmentModes)
+               OR doc.ExpenseTypeId IN (SELECT ShipmentModeId FROM #SelectedShipmentModes)
+               OR ofr.ExpenseTypeId IN (SELECT ShipmentModeId FROM #SelectedShipmentModes))
+          AND (NOT EXISTS (SELECT 1 FROM #SelectedBranches) OR ISNULL(emp.BranchCode, '01') IN (SELECT BranchCode FROM #SelectedBranches))
+          AND (@CompanyCode IS NULL OR @CompanyCode = '' OR ofr.CompanyCode = @CompanyCode OR doc.CompanyCode = @CompanyCode)
+          AND (@FromDate IS NULL OR COALESCE(ofr.OFRDate, doc.[Date]) >= CAST(@FromDate AS DATE))
+          AND (@ToDateEnd IS NULL OR COALESCE(ofr.OFRDate, doc.[Date]) <= @ToDateEnd)
+          AND (
+              @OFRReportType IS NULL OR @OFRReportType = ''
+              OR (@OFRReportType = 'OFR Report')
+              OR (@OFRReportType = 'OFR Approval Report' AND (ofr.ApprovedUser IS NOT NULL OR ofr.ApprovedDate IS NOT NULL OR ofr.BillAdjustApprovalUser IS NOT NULL OR ofr.BillAdjustApproveDate IS NOT NULL))
+              OR (@OFRReportType = 'OFR Final Report' AND (ofr.BillAdjustApprovalUser IS NOT NULL OR ofr.BillAdjustApproveDate IS NOT NULL))
+          )
+    )
     INSERT INTO #MasterRecords
     SELECT
-        ofr.OFRNo,
-        ofr.JobNo,
-        COALESCE(doc.CustomerId, '') AS CustomerId,
-        COALESCE(NULLIF(cust.CustomerName, ''), doc.CustomerId, '') AS CustomerName,
-        CASE
-            WHEN doc.Quntity1 IS NOT NULL THEN CONCAT(CONVERT(VARCHAR(50), doc.Quntity1), ' ', COALESCE(doc.Unit1, 'PKG'))
-            ELSE '1.00 PKG'
-        END AS Quantity,
-        COALESCE(NULLIF(doc.InvoiceNo, ''), ofr.OFRNo, '') AS InvoiceNo,
-        CONVERT(VARCHAR(10), COALESCE(ofr.OFRDate, doc.[Date], GETDATE()), 103) AS [Date],
-        ISNULL(CONVERT(VARCHAR(50), doc.Lcvalue), '0.00') AS LCValue,
-        COALESCE(NULLIF(doc.Hawb, ''), NULLIF(doc.Mawb, ''), NULLIF(doc.Beno, ''), NULLIF(doc.BillNo, ''), '') AS BLNo,
-        CASE
-            WHEN doc.Quntity2 IS NOT NULL THEN CONCAT(CONVERT(VARCHAR(50), doc.Quntity2), COALESCE(doc.Unit2, 'KG'))
-            ELSE '36.00KG'
-        END AS [Weight],
-        COALESCE(expType.ExpenseType, 'Air Import') AS ShipmentMode,
-        @OrgName AS OrganizationName,
-        COALESCE(br.BranchName, @BranchName) AS BranchName,
-        @OrgAddress AS CompanyAddress,
-        COALESCE(@OFRReportType, 'Operational Fund Requisition') AS OFRReportType,
-        COALESCE(ofr.ApprovedUser, ofr.BillAdjustApprovalUser, '') AS ApproveBy,
-        COALESCE(ofr.ApprovedUser, ofr.BillAdjustApprovalUser, '') AS CustomUser,
-        CASE
-            WHEN ofr.BillAdjustApprovalUser IS NOT NULL OR ofr.BillAdjustApproveDate IS NOT NULL THEN 'Final'
-            WHEN ofr.ApprovedUser IS NOT NULL OR ofr.ApprovedDate IS NOT NULL THEN 'Approved'
-            ELSE 'Pending'
-        END AS [Status],
-        CONVERT(VARCHAR(30), GETDATE(), 103) + ' ' + RIGHT(CONVERT(VARCHAR(30), GETDATE(), 100), 7) AS PrintDateTime
-    FROM CF_OperationalFundRequisitionEntry ofr WITH (NOLOCK)
-    LEFT JOIN Sep_Documentation doc WITH (NOLOCK) ON ofr.JobNo = doc.JobNo
-    LEFT JOIN Sales_Customer cust WITH (NOLOCK) ON doc.CustomerId = cust.CustomerId
-    LEFT JOIN CF_Def_ExpenseType expType WITH (NOLOCK) ON doc.ExpenseTypeId = expType.ExpenseTypeId
-    LEFT JOIN HRM_Employee emp WITH (NOLOCK) ON ISNULL(ofr.EmployeeID, doc.EmployeeID) = emp.EmployeeId
-    LEFT JOIN Core_Branch br WITH (NOLOCK) ON emp.BranchCode = br.BranchCode
-    WHERE (NOT EXISTS (SELECT 1 FROM #SelectedOfrs) OR ofr.OFRNo IN (SELECT OFRNo FROM #SelectedOfrs))
-      AND (NOT EXISTS (SELECT 1 FROM #SelectedJobs) OR ofr.JobNo IN (SELECT JobNo FROM #SelectedJobs))
-      AND (NOT EXISTS (SELECT 1 FROM #SelectedCustomers) OR doc.CustomerId IN (SELECT CustomerId FROM #SelectedCustomers))
-      AND (NOT EXISTS (SELECT 1 FROM #SelectedShipmentModes)
-           OR doc.ExpenseTypeId IN (SELECT ShipmentModeId FROM #SelectedShipmentModes)
-           OR ofr.ExpenseTypeId IN (SELECT ShipmentModeId FROM #SelectedShipmentModes))
-      AND (NOT EXISTS (SELECT 1 FROM #SelectedBranches) OR ISNULL(emp.BranchCode, '01') IN (SELECT BranchCode FROM #SelectedBranches))
-      AND (@CompanyCode IS NULL OR @CompanyCode = '' OR ofr.CompanyCode = @CompanyCode OR doc.CompanyCode = @CompanyCode)
-      AND (@FromDate IS NULL OR COALESCE(ofr.OFRDate, doc.[Date]) >= CAST(@FromDate AS DATE))
-      AND (@ToDateEnd IS NULL OR COALESCE(ofr.OFRDate, doc.[Date]) <= @ToDateEnd)
-      AND (
-          @OFRReportType IS NULL OR @OFRReportType = ''
-          OR (@OFRReportType = 'OFR Report')
-          OR (@OFRReportType = 'OFR Approval Report' AND (ofr.ApprovedUser IS NOT NULL OR ofr.ApprovedDate IS NOT NULL OR ofr.BillAdjustApprovalUser IS NOT NULL OR ofr.BillAdjustApproveDate IS NOT NULL))
-          OR (@OFRReportType = 'OFR Final Report' AND (ofr.BillAdjustApprovalUser IS NOT NULL OR ofr.BillAdjustApproveDate IS NOT NULL))
-      )
-    ORDER BY ofr.OFRDate DESC, ofr.TC DESC
+        OFRNo, JobNo, CustomerId, CustomerName, Quantity, InvoiceNo, [Date], LCValue, BLNo, [Weight],
+        ShipmentMode, OrganizationName, BranchName, CompanyAddress, OFRReportType, ApproveBy, CustomUser, [Status], PrintDateTime
+    FROM MasterCTE
+    WHERE rn = 1
     OPTION (RECOMPILE);
 
     -- Return 1st Result Set: Master Records
@@ -190,9 +197,9 @@ BEGIN
 
     -- PERF: lookups keyed as NVARCHAR so the join to OFR details (nvarchar) can hash/seek
     --       (varchar vs nvarchar implicit conversion caused millions of lookup reads)
-    CREATE TABLE #Heads (ExpenseHeadId NVARCHAR(100) COLLATE DATABASE_DEFAULT PRIMARY KEY, ExpenseHead NVARCHAR(100), IsReceiptable NVARCHAR(100));
+    CREATE TABLE #Heads (ExpenseHeadId NVARCHAR(100) COLLATE DATABASE_DEFAULT PRIMARY KEY, ExpenseHead NVARCHAR(500), IsReceiptable NVARCHAR(100));
     INSERT #Heads SELECT ExpenseHeadID, ExpenseHead, IsReceiptable FROM CF_Def_ExpenseHead WITH (NOLOCK) WHERE ExpenseHeadID IS NOT NULL;
-    CREATE TABLE #SvcTypes (ServiceTypeId NVARCHAR(100) COLLATE DATABASE_DEFAULT PRIMARY KEY, ServiceTypeName NVARCHAR(100));
+    CREATE TABLE #SvcTypes (ServiceTypeId NVARCHAR(100) COLLATE DATABASE_DEFAULT PRIMARY KEY, ServiceTypeName NVARCHAR(500));
     INSERT #SvcTypes SELECT ServiceTypeID, ServiceTypeName FROM Core_ServiceType WITH (NOLOCK) WHERE ServiceTypeID IS NOT NULL;
 
     -- Return 2nd Result Set: Detail Expense Records for the matched jobs
@@ -234,4 +241,4 @@ BEGIN
     DROP TABLE #SelectedBranches;
     DROP TABLE #SelectedServiceTypes;
 END;
-GO
+
