@@ -1,0 +1,219 @@
+@using GCTL.UI.Core.ViewModels
+@{
+    ViewData["Title"] = "Extra Job Miscellaneous";
+}
+
+<style>
+    .custom-fieldset,
+    .card,
+    .btn,
+    .form-control,
+    .form-select,
+    .table,
+    .toolbar-container {
+        box-shadow: none !important;
+        transform: none !important;
+    }
+
+    .toolbar-container,
+    .toolbar-container.bg-white {
+        background-color: #ffffff !important;
+        border: 1px solid rgba(0, 0, 0, 0.06) !important;
+        border-radius: 4px;
+        margin-bottom: 10px;
+    }
+
+    .ejm-card {
+        border: 1px solid rgba(0, 0, 0, 0.06) !important;
+        border-radius: 4px;
+        background-color: #ffffff !important;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+    }
+
+    .ejm-section-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1e293b;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+    }
+
+    #entryJobsTable thead th {
+        background: #f8fafc !important;
+        color: #334155 !important;
+        font-size: 12px;
+        font-weight: 600;
+        border-bottom: 1px solid #e2e8f0 !important;
+        white-space: nowrap;
+    }
+
+    #entryJobsTable tbody td {
+        font-size: 12px;
+        vertical-align: middle;
+    }
+</style>
+
+<div class="container-fluid p-0">
+    @await Html.PartialAsync("_Toolbars", new ToobarModel
+    {
+        Title = "Extra Job Miscellaneous",
+        SaveBtnId = "EJM-SaveBtn",
+        DeleteBtnId = "EJM-DeleteBtn",
+        ClearBtnId = "EJM-ClearBtn",
+        ShowPrint = false
+    })
+
+    <div class="row g-2">
+        <!-- Left: Header Form + Dynamic Middle Entry Grid -->
+        <div class="col-lg-7">
+            <div class="ejm-card h-100">
+                <div class="ejm-section-title">Extra Job Miscellaneous Entry</div>
+                <input type="hidden" id="hdnTc" value="" />
+                <input type="hidden" id="hdnIsEdit" value="false" />
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label for="Ejmid" class="form-label small fw-semibold mb-1">ID</label>
+                        <input type="text" id="Ejmid" class="form-control form-control-sm bg-light" value="@ViewBag.NextEjmid" readonly />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="Ejmdate" class="form-label small fw-semibold mb-1">Date</label>
+                        <input type="text" id="Ejmdate" class="form-control form-control-sm" placeholder="dd/MM/yyyy" value="@ViewBag.CreationDate" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="Epzname" class="form-label small fw-semibold mb-1">EPZ Name</label>
+                        <input type="text" id="Epzname" class="form-control form-control-sm" placeholder="EPZ Name" maxlength="50" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="AccountsName" class="form-label small fw-semibold mb-1">Accounts Name</label>
+                        <select id="AccountsName" class="form-select form-select-sm custom-select-single" data-placeholder="--select Accounts Name--" disabled>
+                            <option value="">--select Accounts Name--</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Dynamic Middle Entry Grid (populated by checking jobs in Job Entry Lists) -->
+                <div class="table-responsive mb-2" style="max-height: 260px; overflow-y: auto;">
+                    <table id="entryJobsTable" class="table table-sm table-bordered table-hover w-100 mb-0">
+                        <thead>
+                            <tr>
+                                <th class="text-center" style="width: 48px;">SL No</th>
+                                <th>Job No</th>
+                                <th>Quantity</th>
+                                <th>Weight</th>
+                                <th style="width: 145px;">EPZ Custom Handling</th>
+                                <th style="width: 145px;">Loading Unloading Bill</th>
+                                <th class="text-center" style="width: 70px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="entryJobsBody">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-3">
+                                    Select job(s) from Job Entry Lists to add rows here.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-2 pt-1">
+                    <div class="col-md-6">
+                        <small class="text-muted">Creation Date: <strong id="lblCreationDate">@ViewBag.CreationDate</strong></small>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Last Update Date: <strong id="lblModifyDate"></strong></small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Job Entry Lists -->
+        <div class="col-lg-5">
+            <div class="ejm-card h-100">
+                <div class="ejm-section-title">Job Entry Lists</div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-4">
+                        <select id="JobCustomerFilter" class="form-select form-select-sm custom-select-single" data-placeholder="-- Customer --" asp-items="ViewBag.Customers">
+                            <option value="">-- Customer --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select id="JobExpenseTypeFilter" class="form-select form-select-sm custom-select-single" data-placeholder="-- Service Type --" asp-items="ViewBag.ExpenseTypes">
+                            <option value="">-- Service Type --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" id="JobSearchInput" class="form-control form-control-sm" placeholder="Search..." />
+                    </div>
+                </div>
+
+                @await Html.PartialAsync("_CustomGrid", new GridModel
+                {
+                    GridId = "jobEntryTable",
+                    AjaxUrl = "/ExtraJobMiscellaneous/GetJobList",
+                    AjaxMethod = "POST",
+                    ServerSide = true,
+                    ShowCheckbox = true,
+                    CheckColumnData = "jobNo",
+                    CheckboxClass = "job-select-chk",
+                    ShowCheckAll = false,
+                    CheckAllId = "none",
+                    ShowSearchBox = false,
+                    ShowPagination = true,
+                    Compact = true,
+                    Striped = true,
+                    Hover = true,
+                    CustomGridWrapper = false,
+                    Columns = new List<GridColumn>
+                    {
+                        new() { Data = "jobNo", Header = "JobNo", SortField = "jobno", Align = "left", IsWrapable = false },
+                        new() { Data = "expenseType", Header = "Service Type", SortField = "expensetype", Align = "left" },
+                        new() { Data = "customerName", Header = "Customer Name", SortField = "customername", Align = "left" }
+                    }
+                })
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom: Saved Extra Job Miscellaneous Grid -->
+    <div class="ejm-card mt-2 mb-0">
+        <div class="ejm-section-title">Saved Extra Job Miscellaneous List</div>
+        @await Html.PartialAsync("_CustomGrid", new GridModel
+        {
+            GridId = "savedEjmTable",
+            AjaxUrl = "/ExtraJobMiscellaneous/GetSavedList",
+            AjaxMethod = "POST",
+            ServerSide = true,
+            ShowCheckbox = true,
+            CheckColumnData = "ejmid",
+            CheckboxClass = "saved-row-chk",
+            CheckAllId = "chkAllSaved",
+            ShowCheckAll = true,
+            ShowSearchBox = true,
+            ShowPagination = true,
+            Compact = true,
+            Striped = true,
+            Hover = true,
+            CustomGridWrapper = false,
+            DefaultSortColumn = "ejmid",
+            DefaultSortDirection = "desc",
+            Columns = new List<GridColumn>
+            {
+                new() { Data = "ejmid", Header = "ID", SortField = "ejmid", IsEditLink = true, EditSelectorClass = "ejm-edit-link", Align = "center", IsWrapable = false },
+                new() { Data = "ejmdateDisplay", Header = "Date", SortField = "ejmdate", Align = "center", IsWrapable = false },
+                new() { Data = "epzname", Header = "EPZ Name", SortField = "epzname", Align = "left" },
+                new() { Data = "jobNo", Header = "JobNo", SortField = "jobno", Align = "left", IsWrapable = false },
+                new() { Data = "epzcustomHandaling", Header = "EPZ Custom Handling", SortField = "epzcustomhandaling", Align = "right", TabularNumber = true, RenderFn = "ejmFormatDecimal" },
+                new() { Data = "loadingUnloadingBill", Header = "Loading Unloading Bill", Sortable = false, Align = "right", TabularNumber = true, RenderFn = "ejmFormatDecimal" },
+                new() { Data = "customerName", Header = "Customer Name", SortField = "customername", Align = "left" },
+                new() { Data = "expenseType", Header = "Service Type", SortField = "expensetype", Align = "left" }
+            }
+        })
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/pages/extraJobMiscellaneous.js" asp-append-version="true"></script>
+}
