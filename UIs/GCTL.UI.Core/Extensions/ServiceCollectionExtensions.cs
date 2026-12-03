@@ -320,6 +320,7 @@ namespace GCTL.Framework.Extensions
             #endregion
             services.AddScoped<IShipmentStatusService, ShipmentStatusService>();
             services.AddScoped<IDailyJobUpdateEntryService, DailyJobUpdateEntryService>();
+            services.AddScoped<GCTL.Service.TransportBooking.ITransportBookingService, GCTL.Service.TransportBooking.TransportBookingService>();
             services.AddScoped<Ioperational, OperationalService>();
             services.AddScoped<IMenuBreadcrumbService, MenuBreadcrumbService>();
             services.AddScoped<IShipmentModeLedgerSetupService, ShipmentModeLedgerSetupService>();
