@@ -6,7 +6,9 @@ namespace GCTL.Core.ViewModels.DeliveryPlanInfo
 {
     public class DeliveryPlanJobItemVM
     {
+        public decimal Tc { get; set; }
         public string JobNo { get; set; } = string.Empty;
+        public string ConsoleNo { get; set; } = string.Empty;
         public DateTime? JobDate { get; set; }
         public string ShipmentModeID { get; set; } = string.Empty;
         public string ShipmentMode { get; set; } = string.Empty;
@@ -24,6 +26,7 @@ namespace GCTL.Core.ViewModels.DeliveryPlanInfo
     public class DeliveryPlanJobHeaderVM
     {
         public string JobNo { get; set; } = string.Empty;
+        public string ConsoleNo { get; set; } = string.Empty;
         public string ShipmentMode { get; set; } = string.Empty;
         public string CustomerName { get; set; } = string.Empty;
         public string CustomerAddress { get; set; } = string.Empty;

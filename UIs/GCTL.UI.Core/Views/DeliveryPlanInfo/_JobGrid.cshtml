@@ -253,7 +253,7 @@
     CheckColumnData = "jobNo",
     CheckboxClass = "dp-job-checkbox",
     CheckAllId = "dpJobSelectAll",
-    DefaultSortColumn = "jobDate",
+    DefaultSortColumn = "tc",
     DefaultSortDirection = "desc",
     PageLengths = [5, 10, 25, 50, 100, -1],
     DefaultPageLength = 5,
@@ -261,12 +261,13 @@
     Columns = new()
     {
         new() { Data = "jobNo", Header = "Job No.", Width = "10%", Align = "left", IsWrapable = false, IsCopyable = true },
+        new() { Data = "consoleNo", Header = "Console No.", Width = "8%", Align = "left", IsWrapable = false, RenderFn = "cleanNullText" },
         new() { Data = "jobDate", Header = "Job Date", Width = "8%", RenderFn = "formatDate" },
-        new() { Data = "shipmentMode", Header = "Shipment Mode", Width = "13%" },
-        new() { Data = "customer", Header = "Customer", Width = "17%", Align = "left" },
-        new() { Data = "customerAddress", Header = "Address", Width = "25%", Align = "left" },
-        new() { Data = "docReceivedDate", Header = "Doc Received Date", Width = "9%", RenderFn = "formatDate" },
+        new() { Data = "shipmentMode", Header = "Shipment Mode", Width = "12%" },
+        new() { Data = "customer", Header = "Customer", Width = "16%", Align = "left" },
+        new() { Data = "customerAddress", Header = "Address", Width = "21%", Align = "left" },
+        new() { Data = "docReceivedDate", Header = "Doc Received Date", Width = "8%", RenderFn = "formatDate" },
         new() { Data = "invoice", Header = "Invoice No.", Width = "9%", Align = "left", RenderFn = "cleanNullText" },
-        new() { Data = "beno", Header = "B/E No.", Width = "9%", Align = "left", IsWrapable = false, RenderFn = "cleanNullText" }
+        new() { Data = "beno", Header = "B/E No.", Width = "8%", Align = "left", IsWrapable = false, RenderFn = "cleanNullText" }
     }
 })

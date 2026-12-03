@@ -44,7 +44,7 @@ namespace GCTL.UI.Core.Controllers
             int pageNumber = 1,
             int pageSize = 5,
             string searchTerm = "",
-            string sortColumn = "JobDate",
+            string sortColumn = "Tc",
             string sortOrder = "desc",
             string customerid = "",
             string shipmentmodeid = "",

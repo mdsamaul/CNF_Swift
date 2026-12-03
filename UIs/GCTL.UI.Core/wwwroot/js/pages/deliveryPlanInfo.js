@@ -313,6 +313,9 @@
             return;
         }
         $('#dpJobNo').val(h.jobNo || '');
+        if (parseFloat($('#dpTc').val() || '0') <= 0) {
+            $('#dpConsoleNumber').val(cleanNullText(h.consoleNo));
+        }
         $('#dpShipmentModeDisplay').val(h.shipmentMode || '');
         $('#dpCustomerName').val(h.customerName || '');
         $('#dpCustomerAddress').val(h.customerAddress || '');

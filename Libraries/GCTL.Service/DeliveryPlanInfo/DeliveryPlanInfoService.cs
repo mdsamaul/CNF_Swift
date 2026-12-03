@@ -86,7 +86,9 @@ namespace GCTL.Service.DeliveryPlanInfo
 
                          select new DeliveryPlanJobItemVM
                          {
+                             Tc = d.Tc,
                              JobNo = d.JobNo,
+                             ConsoleNo = d.ConsoleNo ?? "",
                              JobDate = d.Date,
                              DocReceivedDate = d.DocReceivedDate,
                              CustomerID = d.CustomerId ?? "",
@@ -150,7 +152,7 @@ namespace GCTL.Service.DeliveryPlanInfo
             }
 
             if (string.IsNullOrWhiteSpace(request.SortColumn))
-                request.SortColumn = nameof(DeliveryPlanJobItemVM.JobDate);
+                request.SortColumn = nameof(DeliveryPlanJobItemVM.Tc);
             if (string.IsNullOrWhiteSpace(request.SortOrder))
                 request.SortOrder = "desc";
 
@@ -159,6 +161,7 @@ namespace GCTL.Service.DeliveryPlanInfo
             {
                 foreach (var item in result.Data)
                 {
+                    item.ConsoleNo = CleanNullText(item.ConsoleNo);
                     item.Invoice = CleanNullText(item.Invoice);
                     item.Beno = CleanNullText(item.Beno);
                     item.CustomerAddress = CleanNullText(item.CustomerAddress);
@@ -196,6 +199,7 @@ namespace GCTL.Service.DeliveryPlanInfo
                              select new
                              {
                                  d.JobNo,
+                                 d.ConsoleNo,
                                  ShipmentMode = e != null ? (e.ExpenseType ?? "") : "",
                                  CustomerName = c != null ? (c.CustomerName ?? "") : "",
                                  CustomerAddress = c != null ? (c.CustomerAddress ?? (d.CustomerAddress ?? "")) : (d.CustomerAddress ?? ""),
@@ -227,6 +231,7 @@ namespace GCTL.Service.DeliveryPlanInfo
             return new DeliveryPlanJobHeaderVM
             {
                 JobNo = doc.JobNo ?? string.Empty,
+                ConsoleNo = CleanNullText(doc.ConsoleNo),
                 ShipmentMode = CleanNullText(doc.ShipmentMode),
                 CustomerName = CleanNullText(doc.CustomerName),
                 CustomerAddress = CleanNullText(doc.CustomerAddress),
@@ -287,16 +292,21 @@ namespace GCTL.Service.DeliveryPlanInfo
 
         public async Task<PaginationResponse<DeliveryPlanGridItemVM>> GetDeliveryPlansAsync(PaginationRequest request)
         {
-            var query = _planRepo.All().AsNoTracking()
-                .Select(p => new DeliveryPlanGridItemVM
-                {
-                    Tc = p.Tc,
-                    DeliveryPlanId = p.DeliveryPlanId ?? "",
-                    JobNo = p.JobNo ?? "",
-                    ConsoleNumber = p.ConsoleNumber ?? "",
-                    DeliveryDateTime = p.DeliveryDateTime,
-                    Remarks = p.Remarks ?? ""
-                });
+            var query = from p in _planRepo.All().AsNoTracking()
+                        join d in _docRepo.All().AsNoTracking()
+                            on p.JobNo equals d.JobNo into dd
+                        from d in dd.DefaultIfEmpty()
+                        select new DeliveryPlanGridItemVM
+                        {
+                            Tc = p.Tc,
+                            DeliveryPlanId = p.DeliveryPlanId ?? "",
+                            JobNo = p.JobNo ?? "",
+                            ConsoleNumber = !string.IsNullOrEmpty(p.ConsoleNumber)
+                                ? p.ConsoleNumber
+                                : (d != null ? (d.ConsoleNo ?? "") : ""),
+                            DeliveryDateTime = p.DeliveryDateTime,
+                            Remarks = p.Remarks ?? ""
+                        };
 
             if (string.IsNullOrWhiteSpace(request.SortColumn))
                 request.SortColumn = nameof(DeliveryPlanGridItemVM.Tc);
@@ -308,6 +318,7 @@ namespace GCTL.Service.DeliveryPlanInfo
             {
                 foreach (var item in result.Data)
                 {
+                    item.ConsoleNumber = CleanNullText(item.ConsoleNumber);
                     item.DeliveryDateTimeText = item.DeliveryDateTime.HasValue
                         ? item.DeliveryDateTime.Value.ToString("dd/MM/yyyy hh:mm:ss tt", CultureInfo.InvariantCulture)
                         : string.Empty;
@@ -422,20 +433,27 @@ namespace GCTL.Service.DeliveryPlanInfo
             if (jobsToInsert.Count == 0)
                 return (false, "Selected Job(s) already exist in Delivery Plan.", null);
 
-            // Resolve OFRNo for each job (if any)
+            // Resolve OFRNo and ConsoleNo from Sep_Documentation for each job
             var ofrMap = await _ofrRepo.All().AsNoTracking()
                 .Where(o => jobsToInsert.Contains(o.JobNo))
                 .GroupBy(o => o.JobNo)
                 .Select(g => new { JobNo = g.Key, OfrNo = g.OrderByDescending(x => x.Tc).Select(x => x.Ofrno).FirstOrDefault() })
                 .ToDictionaryAsync(x => x.JobNo, x => x.OfrNo ?? string.Empty, StringComparer.OrdinalIgnoreCase);
 
+            var docConsoleMap = await _docRepo.All().AsNoTracking()
+                .Where(d => jobsToInsert.Contains(d.JobNo))
+                .GroupBy(d => d.JobNo)
+                .Select(g => new { JobNo = g.Key, ConsoleNo = g.OrderByDescending(x => x.Tc).Select(x => x.ConsoleNo).FirstOrDefault() })
+                .ToDictionaryAsync(x => x.JobNo, x => CleanNullText(x.ConsoleNo), StringComparer.OrdinalIgnoreCase);
+
             var nextIdStr = await GenerateNextDeliveryPlanIdAsync();
             int nextNum = int.TryParse(nextIdStr, out int n) ? n : 1;
-            string consoleNo = jobsToInsert.Count > 1
+            string fallbackConsoleNo = jobsToInsert.Count > 1
                 ? await GenerateConsoleNumberAsync(parsedDateTime)
-                : (model.ConsoleNumber ?? string.Empty).Trim();
+                : CleanNullText(model.ConsoleNumber);
 
             string? firstCreatedId = null;
+            string? usedConsoleNo = null;
             foreach (var job in jobsToInsert)
             {
                 var planId = nextNum.ToString("D4", CultureInfo.InvariantCulture);
@@ -443,6 +461,9 @@ namespace GCTL.Service.DeliveryPlanInfo
                 nextNum++;
 
                 ofrMap.TryGetValue(job, out var ofrNo);
+                docConsoleMap.TryGetValue(job, out var docConsoleNo);
+                var resolvedConsoleNo = !string.IsNullOrWhiteSpace(docConsoleNo) ? docConsoleNo : fallbackConsoleNo;
+                usedConsoleNo ??= resolvedConsoleNo;
 
                 var entity = new CfDeliveryPlan
                 {
@@ -451,7 +472,7 @@ namespace GCTL.Service.DeliveryPlanInfo
                     Remarks = remarks,
                     JobNo = job,
                     Ofrno = ofrNo ?? string.Empty,
-                    ConsoleNumber = consoleNo,
+                    ConsoleNumber = resolvedConsoleNo,
                     CompanyCode = companyCode,
                     EmployeeId = employeeId,
                     Luser = model.Luser ?? string.Empty,
@@ -465,7 +486,7 @@ namespace GCTL.Service.DeliveryPlanInfo
             }
 
             var msg = jobsToInsert.Count > 1
-                ? $"Delivery Plan saved successfully for {jobsToInsert.Count} jobs (Console No: {consoleNo})."
+                ? $"Delivery Plan saved successfully for {jobsToInsert.Count} jobs (Console No: {usedConsoleNo})."
                 : $"Delivery Plan ({firstCreatedId}) saved successfully.";
 
             return (true, msg, firstCreatedId);
