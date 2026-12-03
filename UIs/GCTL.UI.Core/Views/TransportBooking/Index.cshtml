@@ -1,0 +1,931 @@
+@model GCTL.UI.Core.ViewModels.TransportBooking.TransportBookingSetupViewModel
+@using GCTL.UI.Core.ViewModels
+@{
+    ViewBag.Title = "Transport Booking";
+    Model.PageTitle = "Transport Booking";
+    Model.Breadcrumb = "Transport Booking";
+}
+
+<link href="~/css/selectCSS.css" rel="stylesheet" asp-append-version="true" />
+
+<style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: calc(1.5em + .5rem + 2px) !important;
+        padding: .25rem .5rem !important;
+        border: 1px solid #ced4da !important;
+        border-radius: .375rem !important;
+        background-color: #fff;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection__rendered {
+        line-height: normal !important;
+        padding-left: 0 !important;
+        padding-right: 20px !important;
+        color: #212529;
+        font-size: .750rem;
+    }
+    .select2-container--default .select2-selection__arrow {
+        height: 100% !important;
+        right: 8px;
+    }
+    .form-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #344054;
+        margin-bottom: 0.25rem !important;
+    }
+    .tb-kpis {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+    @@media (max-width: 1366px) { .tb-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @@media (max-width: 768px) { .tb-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @@media (max-width: 480px) { .tb-kpis { grid-template-columns: 1fr; } }
+
+    .tb-kpi {
+        background: #ffffff;
+        border-radius: 10px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        border: 1px solid #e2e8f0;
+        border-bottom: 3px solid var(--c);
+        padding: 13px 14px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-width: 0;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tb-kpi:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.07);
+    }
+    .tb-kico {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: var(--c);
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        flex: none;
+        font-size: 1.1rem;
+    }
+    .tb-kbody { min-width: 0; flex: 1; }
+    .tb-klabel {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        font-weight: 600;
+    }
+    .tb-kval {
+        font-size: 18px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tb-ksub {
+        font-size: 11px;
+        color: #64748b;
+    }
+    .tb-blue { --c: #2563eb; }
+    .tb-green { --c: #16a34a; }
+    .tb-orange { --c: #ea580c; }
+    .tb-sky { --c: #0284c7; }
+    .tb-purple { --c: #7c3aed; }
+    .tb-teal { --c: #0d9488; }
+    #JobEntryListTable tbody tr {
+        cursor: pointer;
+    }
+    #JobEntryListTable tbody tr.tb-row-selected {
+        background-color: #e8f4ff !important;
+        font-weight: 600;
+    }
+    .tb-section-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #1e293b;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 0.35rem;
+        margin-bottom: 0.75rem;
+    }
+    button.detached-action-btn.js-quick-add,
+    button.detached-action-btn.js-quick-add:hover,
+    button.detached-action-btn.js-quick-add:focus,
+    button.detached-action-btn.js-quick-add:active {
+        border: 0 none transparent !important;
+        border-width: 0 !important;
+        border-color: transparent !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        --bs-btn-border-width: 0 !important;
+        --bs-btn-border-color: transparent !important;
+        color: #475569;
+    }
+    button.detached-action-btn.js-quick-add:hover {
+        background: rgba(37, 99, 235, 0.08) !important;
+        color: #2563eb !important;
+    }
+
+    /* Pagination 2px margin only */
+    .dataTables_wrapper .dataTables_paginate .paginate_button,
+    .dataTables_wrapper .dataTables_paginate .page-item,
+    .dt-container .dt-paging .dt-paging-button,
+    .dt-container .dt-paging .page-item {
+        margin: 0 2px !important;
+    }
+</style>
+
+<section class="content consistent-look">
+    @* ==================== 1. DASHBOARD ==================== *@
+    <div class="tb-kpis" id="tbDashboard">
+        <div class="tb-kpi tb-blue">
+            <div class="tb-kico"><i class="fas fa-calendar-day"></i></div>
+            <div class="tb-kbody">
+                <div class="tb-klabel">Today's Bookings</div>
+                <div class="tb-kval" id="kpiTodayBookings">@Model.Dashboard.TodayBookings</div>
+                <div class="tb-ksub">Booked today</div>
+            </div>
+        </div>
+        <div class="tb-kpi tb-green">
+            <div class="tb-kico"><i class="fas fa-clipboard-check"></i></div>
+            <div class="tb-kbody">
+                <div class="tb-klabel">Total Bookings</div>
+                <div class="tb-kval" id="kpiTotalBookings">@Model.Dashboard.TotalBookings</div>
+                <div class="tb-ksub">All time</div>
+            </div>
+        </div>
+        <div class="tb-kpi tb-orange">
+            <div class="tb-kico"><i class="fas fa-hourglass-half"></i></div>
+            <div class="tb-kbody">
+                <div class="tb-klabel">Pending Jobs</div>
+                <div class="tb-kval" id="kpiPendingJobs">@Model.Dashboard.PendingJobs</div>
+                <div class="tb-ksub">Awaiting transport</div>
+            </div>
+        </div>
+        <div class="tb-kpi tb-sky">
+            <div class="tb-kico"><i class="fas fa-coins"></i></div>
+            <div class="tb-kbody">
+                <div class="tb-klabel">Today's Cost</div>
+                <div class="tb-kval" id="kpiTodayCost">@Model.Dashboard.TodayTransportCost.ToString("N0")</div>
+                <div class="tb-ksub">Transport cost today</div>
+            </div>
+        </div>
+        <div class="tb-kpi tb-purple">
+            <div class="tb-kico"><i class="fas fa-wallet"></i></div>
+            <div class="tb-kbody">
+                <div class="tb-klabel">Total Cost</div>
+                <div class="tb-kval" id="kpiTotalCost">@Model.Dashboard.TotalTransportCost.ToString("N0")</div>
+                <div class="tb-ksub">Cumulative cost</div>
+            </div>
+        </div>
+        <div class="tb-kpi tb-teal">
+            <div class="tb-kico"><i class="fas fa-truck"></i></div>
+            <div class="tb-kbody">
+                <div class="tb-klabel">Swift / Hire</div>
+                <div class="tb-kval" id="kpiSwiftHire">@Model.Dashboard.SwiftCount / @Model.Dashboard.HireCount</div>
+                <div class="tb-ksub">Own vs Hired trips</div>
+            </div>
+        </div>
+    </div>
+
+    @* ==================== MAIN CARD WITH TOOLBAR ==================== *@
+    <div class="card rounded shadow-sm mb-3">
+        <div class="card-header p-0">
+            @await Html.PartialAsync("_Toolbars", new ToobarModel
+            {
+                Title = "Transport Booking",
+                SaveBtnClass = "saveBtn"
+            })
+        </div>
+
+        <div class="card-body py-3 px-4">
+
+            @* ==================== 2. JOB ENTRY LISTS (TOP) ==================== *@
+            <div class="border rounded p-3 mb-3 bg-light-subtle">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <h6 class="mb-0 fw-bold text-dark">
+                        <i class="fas fa-list-alt me-1 text-primary"></i> Job Entry Lists
+                        <small class="text-muted fw-normal ms-1">(Click any row to select)</small>
+                    </h6>
+                </div>
+
+                @* Filter Bar: Customer, Service Type, Date From, Date To, Quick Range *@
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-lg-3 col-md-4">
+                        <label class="form-label">Customer</label>
+                        <select class="form-select form-select-sm custom-select-single" id="jobCustomerFilter" asp-items="ViewBag.CustomerList as SelectList">
+                            <option value="">All Customers</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-4">
+                        <label class="form-label">Service Type</label>
+                        <select class="form-select form-select-sm custom-select-single" id="jobServiceTypeFilter" asp-items="ViewBag.ServiceTypeList as SelectList">
+                            <option value="">All Service Types</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-4">
+                        <label class="form-label">Date From</label>
+                        <input type="text" class="form-control form-control-sm custom-datepicker" id="jobDateFrom" placeholder="dd/mm/yyyy" />
+                    </div>
+                    <div class="col-lg-2 col-md-4">
+                        <label class="form-label">Date To</label>
+                        <input type="text" class="form-control form-control-sm custom-datepicker" id="jobDateTo" placeholder="dd/mm/yyyy" />
+                    </div>
+                    <div class="col-lg-2 col-md-4">
+                        <label class="form-label">Quick Range</label>
+                        <select class="form-select form-select-sm custom-select-single" id="jobQuickRangeFilter">
+                            <option value="last90" selected>Last 3 Months</option>
+                            <option value="today">Today</option>
+                            <option value="last7">Last 7 Days</option>
+                            <option value="last30">Last 30 Days</option>
+                            <option value="thisMonth">This Month</option>
+                            <option value="fytd">Fiscal Year to Date</option>
+                            <option value="lastYear">Last Year</option>
+                            <option value="all">All Time</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="JobEntryListTable" class="table table-sm table-bordered table-hover w-100 mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width:45px;">Select</th>
+                                <th>Job No</th>
+                                <th class="text-center">Delivery DateTime</th>
+                                <th>Console Number</th>
+                                <th>Customer Name</th>
+                                <th>Service Type</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            @* ==================== 3. JOB INFO (3 COLUMNS, LABEL ON TOP) ==================== *@
+            <form id="transportBookingForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="hdnIsEdit" value="false" />
+                <input type="hidden" id="hdnCustomerId" value="" />
+                <input type="hidden" id="hdnOfrno" value="" />
+                <input type="hidden" id="hdnDeliveryPlanId" value="" />
+
+                <div class="border rounded p-3 mb-3 bg-white">
+                    <div class="tb-section-title"><i class="fas fa-briefcase me-1 text-primary"></i> Job Information</div>
+                    <div class="row g-2">
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "jobNo",
+                            LabelText = "Job No",
+                            FieldType = FieldType.Text,
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "jobDate",
+                            LabelText = "Job Date",
+                            FieldType = FieldType.Text,
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "customerName",
+                            LabelText = "Customer Name",
+                            FieldType = FieldType.Text,
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "customerAddress",
+                            LabelText = "Customer Address",
+                            FieldType = FieldType.Textarea,
+                            Rows = 1,
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "deliveryDateTime",
+                            LabelText = "Delivery Date & Time",
+                            FieldType = FieldType.Text,
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "serviceTypeName",
+                            LabelText = "Service Type",
+                            FieldType = FieldType.Text,
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "jobQuantity",
+                            LabelText = "Quantity",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "Quantity",
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "jobUnit1",
+                                FieldType = FieldType.Select,
+                                Placeholder = "Unit",
+                                SelectItems = ViewBag.UnitList as SelectList,
+                                IsDisabled = true
+                            }
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "jobWeight",
+                            LabelText = "Weight",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "Weight",
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "jobUnit2",
+                                FieldType = FieldType.Select,
+                                Placeholder = "Unit",
+                                SelectItems = ViewBag.UnitList as SelectList,
+                                IsDisabled = true
+                            }
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "consoleNumber",
+                            LabelText = "Console No.",
+                            FieldType = FieldType.Text,
+                            Placeholder = "Enter Console No.",
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "remarks",
+                            LabelText = "Remarks",
+                            FieldType = FieldType.Textarea,
+                            Rows = 1,
+                            Placeholder = "Remarks",
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+                    </div>
+                </div>
+
+                @* ==================== 4. TRANSPORT BOOKING DETAILS (3 COLUMNS, LABEL ON TOP) ==================== *@
+                <div class="border rounded p-3 mb-3 bg-white">
+                    <div class="tb-section-title"><i class="fas fa-truck me-1 text-primary"></i> Transport Booking Details</div>
+
+                    @* Master Row *@
+                    <div class="row g-2 mb-2">
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "transportBookingId",
+                            LabelText = "Transport Booking No.",
+                            FieldType = FieldType.Text,
+                            DefaultValue = Model.NextBookingNo,
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "bookingDate",
+                            LabelText = "Booking DateTime",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "dd/mm/yyyy",
+                            IsRequired = true,
+                            InputCssClass = "custom-datepicker",
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "bookingTime",
+                                Placeholder = "Time",
+                                FieldType = FieldType.Text,
+                                InputCssClass = "custom-timepicker"
+                            }
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "numberOfTransport",
+                            LabelText = "Number Of Transport",
+                            FieldType = FieldType.Number,
+                            IsReadonly = true,
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+                    </div>
+
+                    @* Detail Entry Box *@
+                    <div class="border rounded p-3 bg-light-subtle mb-3">
+                        <input type="hidden" id="hdnDetailTc" value="0" />
+                        <div class="row g-2">
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "detailQuantity",
+                                LabelText = "Quantity",
+                                FieldType = FieldType.DualInput,
+                                Placeholder = "Quantity",
+                                ColumnClass = "col-lg-4 col-md-6",
+                                SecondField = new DynamicFieldColumnModel
+                                {
+                                    InputId = "detailUnit1",
+                                    FieldType = FieldType.Select,
+                                    Placeholder = "Unit",
+                                    SelectItems = ViewBag.UnitList as SelectList
+                                }
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "detailWeight",
+                                LabelText = "Weight",
+                                FieldType = FieldType.DualInput,
+                                Placeholder = "Weight",
+                                ColumnClass = "col-lg-4 col-md-6",
+                                SecondField = new DynamicFieldColumnModel
+                                {
+                                    InputId = "detailUnit2",
+                                    FieldType = FieldType.Select,
+                                    Placeholder = "Unit",
+                                    SelectItems = ViewBag.UnitList as SelectList
+                                }
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "vehicleTypeId",
+                                LabelText = "Transport Type",
+                                FieldType = FieldType.Select,
+                                Placeholder = "Select Transport Type",
+                                SelectItems = ViewBag.VehicleTypeList as SelectList,
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "ownHairTransport",
+                                GroupName = "ownHairTransport",
+                                LabelText = "Transport",
+                                FieldType = FieldType.Radio,
+                                ColumnClass = "col-lg-4 col-md-6",
+                                RadioOptions = new List<SelectListItem>
+                                {
+                                    new SelectListItem { Text = "Swift", Value = "Swift", Selected = true },
+                                    new SelectListItem { Text = "Hire", Value = "Hire" }
+                                }
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "vehicleNo",
+                                LabelText = "Transport No",
+                                FieldType = FieldType.Select,
+                                Placeholder = "Select Transport No",
+                                SelectItems = ViewBag.VehicleList as SelectList,
+                                ColumnClass = "col-lg-4 col-md-6",
+                                ShowQuickAdd = true,
+                                QuickAddUrl = "/TransportInformation?embedded=1",
+                                QuickAddTarget = "#vehicleNo",
+                                QuickAddReloadUrl = "/TransportBooking/GetVehicles",
+                                QuickAddTitle = "Transport Information"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "vendorId",
+                                LabelText = "Vendor",
+                                FieldType = FieldType.Select,
+                                Placeholder = "Select Vendor",
+                                SelectItems = ViewBag.VendorList as SelectList,
+                                ColumnClass = "col-lg-4 col-md-6",
+                                ShowQuickAdd = true,
+                                QuickAddUrl = "/VendorInfo?embedded=1",
+                                QuickAddTarget = "#vendorId",
+                                QuickAddReloadUrl = "/TransportBooking/GetVendors",
+                                QuickAddTitle = "Vendor Information"
+                            })
+
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "vendorBranchId",
+                                LabelText = "Vendor Branch Address",
+                                FieldType = FieldType.Select,
+                                Placeholder = "Select Branch Address",
+                                SelectItems = ViewBag.VendorBranchList as SelectList,
+                                ColumnClass = "col-lg-4 col-md-6",
+                                ShowQuickAdd = true,
+                                QuickAddUrl = "/BranchAddress?embedded=1",
+                                QuickAddTarget = "#vendorBranchId",
+                                QuickAddReloadUrl = "/TransportBooking/GetVendorBranches",
+                                QuickAddTitle = "Vendor Branch Address"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "driverName",
+                                LabelText = "Driver Name",
+                                FieldType = FieldType.Text,
+                                Placeholder = "Enter Driver Name",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "driverPhone",
+                                LabelText = "Driver Phone",
+                                FieldType = FieldType.Text,
+                                Placeholder = "Enter Phone Number",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "fromPlaceId",
+                                LabelText = "From",
+                                FieldType = FieldType.Select,
+                                Placeholder = "Select From Location",
+                                SelectItems = ViewBag.PlaceOfLoadingList as SelectList,
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "toLocationCode",
+                                LabelText = "To",
+                                FieldType = FieldType.Select,
+                                Placeholder = "Select To Location",
+                                SelectItems = ViewBag.DeliveryLocationList as SelectList,
+                                ColumnClass = "col-lg-4 col-md-6",
+                                ShowQuickAdd = true,
+                                QuickAddUrl = "/BranchAddress?embedded=1",
+                                QuickAddTarget = "#toLocationCode",
+                                QuickAddReloadUrl = "/TransportBooking/GetDeliveryLocations",
+                                QuickAddTitle = "Delivery Location"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "transportCost",
+                                LabelText = "Transport Cost",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter Transport Cost",
+                                IsRequired = true,
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "miscellaneous",
+                                LabelText = "Miscellaneous Cost",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter Miscellaneous Cost",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "demurrage",
+                                LabelText = "Demurrage Cost",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter Demurrage Cost",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "advancedPayment",
+                                LabelText = "Advanced Payment",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter Advanced Payment",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                        </div>
+
+                        <hr class="my-3" />
+                        <div class="tb-section-title">Demurrage &amp; Other Expenses</div>
+                        <div class="row g-2">
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "lpDemuRate",
+                                LabelText = "L.P Demu. Rate",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter L.P Demu. Rate",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "unlPDemuRate",
+                                LabelText = "Unl.P. Demu. Rate",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter Unl.P. Demu. Rate",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "lpStorageRate",
+                                LabelText = "L.P Storage. Rate",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter L.P Storage. Rate",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "unlPStorageRate",
+                                LabelText = "Unl.P Storage. Rate",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter Unl.P Storage. Rate",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "overWeight",
+                                LabelText = "Over Weight",
+                                FieldType = FieldType.DualInput,
+                                Placeholder = "Enter O.W.",
+                                ColumnClass = "col-lg-4 col-md-6",
+                                SecondField = new DynamicFieldColumnModel
+                                {
+                                    InputId = "overWeightUnitTypeId",
+                                    FieldType = FieldType.Select,
+                                    Placeholder = "Unit",
+                                    SelectItems = ViewBag.UnitList as SelectList
+                                }
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "owUnitCost",
+                                LabelText = "O.W. Unit Cost",
+                                FieldType = FieldType.DualInput,
+                                Placeholder = "O.W. U. Cost",
+                                ColumnClass = "col-lg-4 col-md-6",
+                                SecondField = new DynamicFieldColumnModel
+                                {
+                                    InputId = "owUnitCostUnitTypeId",
+                                    FieldType = FieldType.Select,
+                                    Placeholder = "Unit",
+                                    SelectItems = ViewBag.UnitList as SelectList
+                                }
+                            })
+
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "demuDays",
+                                LabelText = "Days",
+                                FieldType = FieldType.Number,
+                                Placeholder = "Enter Days",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "challanNo",
+                                LabelText = "Challan No",
+                                FieldType = FieldType.Text,
+                                Placeholder = "Enter Challan No",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "challanDate",
+                                LabelText = "Challan DateTime",
+                                FieldType = FieldType.DualInput,
+                                Placeholder = "dd/mm/yyyy",
+                                InputCssClass = "custom-datepicker",
+                                ColumnClass = "col-lg-4 col-md-6",
+                                SecondField = new DynamicFieldColumnModel
+                                {
+                                    InputId = "challanTime",
+                                    Placeholder = "Time",
+                                    FieldType = FieldType.Text,
+                                    InputCssClass = "custom-timepicker"
+                                }
+                            })
+
+                            @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                            {
+                                InputId = "challanInfo",
+                                LabelText = "Challan Info",
+                                FieldType = FieldType.Textarea,
+                                Rows = 1,
+                                Placeholder = "Enter Challan Info",
+                                ColumnClass = "col-lg-4 col-md-6"
+                            })
+
+                            <div class="col-lg-8 col-md-6 d-flex align-items-end justify-content-end gap-2">
+                                <button type="button" class="btn btn-sm btn-primary" id="btnAddDetail">
+                                    <i class="fas fa-plus-circle me-1"></i> <span id="btnAddDetailText">Add to List</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="btnRemoveDetail" disabled>
+                                    <i class="fas fa-trash-alt me-1"></i> Remove
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetDetail">
+                                    <i class="fas fa-sync-alt me-1"></i> Reset Detail
+                                </button>
+                            </div>
+                        </div>
+
+                        @* Temp Details Table *@
+                        <div class="table-responsive mt-3">
+                            <table class="table table-sm table-bordered table-hover w-100 mb-0" id="TempDetailsTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Transport Type</th>
+                                        <th>Mode</th>
+                                        <th>Transport No</th>
+                                        <th>Vendor</th>
+                                        <th>Driver</th>
+                                        <th class="text-end">Transport Cost</th>
+                                        <th class="text-end">Advance</th>
+                                        <th>Challan No</th>
+                                        <th class="text-center" style="width:90px;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td colspan="9" class="text-center text-muted py-2">No transport vehicles added yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    @* ==================== 5. TRACKING TIMESTAMPS (3 COLUMNS, LABEL ON TOP) ==================== *@
+                    <div class="tb-section-title"><i class="fas fa-clock me-1 text-primary"></i> Movement &amp; Delivery Timestamps</div>
+                    <div class="row g-2">
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "transArriDate",
+                            LabelText = "Trans. Arri. DT.",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "dd/mm/yyyy",
+                            InputCssClass = "custom-datepicker",
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "transArriTime",
+                                Placeholder = "Time",
+                                FieldType = FieldType.Text,
+                                InputCssClass = "custom-timepicker"
+                            }
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "loadingDate",
+                            LabelText = "Loading DT.",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "dd/mm/yyyy",
+                            InputCssClass = "custom-datepicker",
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "loadingTime",
+                                Placeholder = "Time",
+                                FieldType = FieldType.Text,
+                                InputCssClass = "custom-timepicker"
+                            }
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "depDate",
+                            LabelText = "Dep. DT.",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "dd/mm/yyyy",
+                            InputCssClass = "custom-datepicker",
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "depTime",
+                                Placeholder = "Time",
+                                FieldType = FieldType.Text,
+                                InputCssClass = "custom-timepicker"
+                            }
+                        })
+
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "delPointArriDate",
+                            LabelText = "Del. Point Arri. DT.",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "dd/mm/yyyy",
+                            InputCssClass = "custom-datepicker",
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "delPointArriTime",
+                                Placeholder = "Time",
+                                FieldType = FieldType.Text,
+                                InputCssClass = "custom-timepicker"
+                            }
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "delUnloadingDate",
+                            LabelText = "Unloading DT.",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "dd/mm/yyyy",
+                            InputCssClass = "custom-datepicker",
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "delUnloadingTime",
+                                Placeholder = "Time",
+                                FieldType = FieldType.Text,
+                                InputCssClass = "custom-timepicker"
+                            }
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "delDepDate",
+                            LabelText = "Del. Dep. DT.",
+                            FieldType = FieldType.DualInput,
+                            Placeholder = "dd/mm/yyyy",
+                            InputCssClass = "custom-datepicker",
+                            ColumnClass = "col-lg-4 col-md-6",
+                            SecondField = new DynamicFieldColumnModel
+                            {
+                                InputId = "delDepTime",
+                                Placeholder = "Time",
+                                FieldType = FieldType.Text,
+                                InputCssClass = "custom-timepicker"
+                            }
+                        })
+
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "deliveryRemarks",
+                            LabelText = "Delivery Remarks",
+                            FieldType = FieldType.Textarea,
+                            Rows = 1,
+                            Placeholder = "Delivery Remarks",
+                            ColumnClass = "col-lg-4 col-md-6"
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "creationDateDisplay",
+                            LabelText = "Creation Date:",
+                            FieldType = FieldType.ReadonlyDisplay,
+                            DefaultValue = DateTime.Now.ToString("dd/MM/yyyy"),
+                            ColumnClass = "col-lg-4 col-md-6 d-flex align-items-center pt-3"
+                        })
+                        @await Html.PartialAsync("_DynamicFieldColumn", new DynamicFieldColumnModel
+                        {
+                            InputId = "lastUpdateDateDisplay",
+                            LabelText = "Last Update Date:",
+                            FieldType = FieldType.ReadonlyDisplay,
+                            DefaultValue = "-",
+                            ColumnClass = "col-lg-4 col-md-6 d-flex align-items-center pt-3"
+                        })
+                    </div>
+                    <div class="d-flex justify-content-end mt-3 pt-2 border-top">
+                        <button type="button" class="btn toolbar-btn toolbar-btn-save saveBtn">
+                            <i class="fas fa-save"></i>
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            @* ==================== 6. SAVED TRANSPORT BOOKINGS LIST (BOTTOM) ==================== *@
+            <div class="border rounded p-3 bg-white">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <h6 class="mb-0 fw-bold text-dark">
+                        <i class="fas fa-table me-1 text-primary"></i> Transport Booking List
+                    </h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="text" class="form-control form-control-sm" id="bookingSearchInput" placeholder="Search Booking / Job..." style="width: 220px;" />
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="TransportBookingListTable" class="table table-sm table-bordered table-hover w-100 mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width:45px;"><input type="checkbox" id="chkAllBookings" /></th>
+                                <th>Booking ID</th>
+                                <th>Job No</th>
+                                <th>Console Number</th>
+                                <th>Booking DateTime</th>
+                                <th>Transport Arrival DateTime</th>
+                                <th>Transport Departure DateTime</th>
+                                <th>Transport Unload DateTime</th>
+                                <th class="text-center">Vehicles</th>
+                                <th class="text-end">Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/pages/TransportBooking.js" asp-append-version="true"></script>
+}
