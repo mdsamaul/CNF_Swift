@@ -1,0 +1,114 @@
+@{
+    ViewData["Title"] = "Delivery Plan Info";
+    ViewData["ShowPageTitle"] = true;
+    Layout = "_Layout";
+}
+
+<style>
+    th.col-select-cell,
+    td.col-select-cell {
+        padding: 0 !important;
+    }
+
+    th.no-sort::after,
+    th.no-sort::before {
+        display: none !important;
+    }
+
+    /* Flat & Crisp Design matching OperationFund */
+    .custom-fieldset,
+    .custom-fieldset:hover,
+    .card,
+    .card:hover,
+    .btn,
+    .btn:hover,
+    .form-control,
+    .form-select,
+    .table,
+    .toolbar-container,
+    .sticky-bar {
+        box-shadow: none !important;
+        transform: none !important;
+    }
+
+    .toolbar-container,
+    .toolbar-container.bg-white {
+        background-color: #ffffff !important;
+        border: 1px solid rgba(0, 0, 0, 0.05) !important;
+        box-shadow: none !important;
+        border-radius: 4px;
+        margin-bottom: 10px;
+    }
+
+    .custom-fieldset {
+        position: relative;
+        border: 1px solid rgba(0, 0, 0, 0.05) !important;
+        border-radius: 4px;
+        padding: 10px 14px;
+        margin-top: 10px !important;
+        margin-bottom: 10px !important;
+        background-color: #ffffff !important;
+    }
+
+    thead th,
+    div.dt-container table.dataTable thead th,
+    .custom-grid-table thead th {
+        background: #f8fafc !important;
+        background-image: none !important;
+        color: #334155 !important;
+        font-size: 12.5px;
+        font-weight: 600;
+        border-bottom: 1px solid #e2e8f0 !important;
+        border-top: none !important;
+    }
+
+    .bottom-nav .card {
+        box-shadow: none !important;
+        border: 1px solid rgba(0, 0, 0, 0.05) !important;
+        border-radius: 4px !important;
+        background-color: #ffffff !important;
+    }
+
+    div.dt-container .pagination .page-link {
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+        border-radius: 4px !important;
+        box-shadow: none !important;
+    }
+
+    div.dt-container .pagination .page-item.active .page-link {
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+        color: #ffffff !important;
+    }
+</style>
+
+<div class="container-fluid p-0">
+    @await Html.PartialAsync("_Toolbars", new GCTL.UI.Core.ViewModels.ToobarModel
+    {
+        Title = "Delivery Plan Info",
+        SaveBtnId = "DP-SaveBtn",
+        DeleteBtnId = "DP-DeleteBtn",
+        ClearBtnId = "DP-ClearBtn"
+    })
+
+    <div class="custom-fieldset card p-2 border-0">
+        <partial name="_JobGrid" />
+    </div>
+
+    <div class="custom-fieldset card p-2 border-0">
+        <partial name="_Setup" />
+    </div>
+
+    <div class="custom-fieldset card p-2 mb-0 border-0">
+        <partial name="_PlanGrid" />
+    </div>
+
+    <partial name="_bottomNavigation" />
+</div>
+
+<partial name="DeleteModal" />
+
+@section Scripts {
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="~/js/pages/deliveryPlanInfo.js" asp-append-version="true"></script>
+}

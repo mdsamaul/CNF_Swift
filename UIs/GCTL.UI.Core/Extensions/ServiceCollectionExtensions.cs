@@ -13,6 +13,7 @@ using GCTL.Service.BranchAddress;
 using GCTL.Service.BranchesTypeInfo;
 using GCTL.Service.CfDefPlaceOfLoading;
 using GCTL.Service.CfDefShedYard;
+using GCTL.Service.DeliveryPlanInfo;
 using GCTL.Service.ChartOfAccounts;
 using GCTL.Service.ChartOfAccounts.ControlLedger;
 using GCTL.Service.ChartOfAccounts.GeneralLedger;
@@ -279,6 +280,7 @@ namespace GCTL.Framework.Extensions
             services.AddScoped<IPermissionService, PermissionService>();
             services.AddScoped<ICfDefPlaceOfLoadingService, CfDefPlaceOfLoadingService>();
             services.AddScoped<ICfDefShedYardService, CfDefShedYardService>();
+            services.AddScoped<IDeliveryPlanInfoService, DeliveryPlanInfoService>();
             services.AddScoped<IHrmDefEmpTypeService, HrmDefEmpTypeService>();
 
             services.AddScoped<IUserService, UserService>();

@@ -1,0 +1,266 @@
+<style>
+    .dp-form .form-control-sm,
+    .dp-form textarea.form-control-sm {
+        font-size: 13px;
+        padding: 3px 7px;
+        min-height: 29px;
+        border-radius: 4px;
+        color: #0f172a !important;
+    }
+
+    .dp-form .form-control-sm.bg-light,
+    .dp-form textarea.bg-light {
+        background-color: #f1f5f9 !important;
+        border-color: #e2e8f0 !important;
+    }
+
+    .dp-form label.form-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 3px;
+        display: block;
+    }
+
+    .dp-section-box {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 14px 14px 10px 14px;
+        margin-top: 14px;
+        position: relative;
+        background: #ffffff;
+    }
+
+    .dp-section-title {
+        position: absolute;
+        top: -10px;
+        left: 14px;
+        background: #ffffff;
+        padding: 0 8px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #1e3a8a;
+    }
+
+    .dp-audit-row {
+        font-size: 12px;
+        color: #64748b;
+        border-top: 1px solid #e2e8f0;
+        margin-top: 10px;
+        padding-top: 6px;
+    }
+
+    .dp-datetime-input {
+        background-image: url('@Url.Content("~/images/icons/calender.svg")') !important;
+        background-repeat: no-repeat !important;
+        background-position: right 8px center !important;
+        background-size: 14px 14px !important;
+        padding-right: 28px !important;
+        cursor: pointer;
+    }
+
+    .dp-date-time-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .dp-date-time-wrap .dp-half {
+        flex: 0 0 calc(50% - 3px);
+        width: calc(50% - 3px);
+        min-width: 0;
+        position: relative;
+    }
+
+    .dp-inline-time-host input#dpDeliveryTime {
+        display: none !important;
+    }
+
+    .dp-inline-time-host .flatpickr-calendar.inline {
+        width: 100% !important;
+        max-width: 100% !important;
+        top: 0 !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 4px !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        height: 29px !important;
+        overflow: hidden !important;
+    }
+
+    .dp-inline-time-host .flatpickr-time {
+        height: 27px !important;
+        max-height: 27px !important;
+        line-height: 27px !important;
+        border-top: none !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    .dp-inline-time-host .flatpickr-time .numInputWrapper {
+        height: 27px !important;
+        flex: 1 1 0 !important;
+    }
+
+    .dp-inline-time-host .flatpickr-time input.numInput {
+        font-size: 12.5px !important;
+        font-weight: 500 !important;
+        color: #0f172a !important;
+        height: 27px !important;
+        padding: 0 14px 0 4px !important;
+    }
+
+    .dp-inline-time-host .flatpickr-time .numInputWrapper span.arrowUp,
+    .dp-inline-time-host .flatpickr-time .numInputWrapper span.arrowDown {
+        opacity: 1 !important;
+        border: none !important;
+        width: 14px !important;
+        padding: 0 !important;
+    }
+
+    .dp-inline-time-host .flatpickr-time .flatpickr-time-separator,
+    .dp-inline-time-host .flatpickr-time .flatpickr-am-pm {
+        height: 27px !important;
+        line-height: 27px !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        color: #0f172a !important;
+    }
+
+    .dp-inline-time-host .flatpickr-time .flatpickr-am-pm {
+        width: 34px !important;
+        flex: 0 0 34px !important;
+    }
+</style>
+
+<div class="container-fluid py-1 dp-form">
+    <form id="dpForm" autocomplete="off">
+        <input type="hidden" id="dpTc" value="0" />
+        <input type="hidden" id="dpConsoleNumber" value="" />
+
+        <!-- Read-only Job Information (3-Column, Top Label) -->
+        <div class="row g-2">
+            <!-- Row 1 -->
+            <div class="col-md-4">
+                <label class="form-label" for="dpJobNo">Job No.</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpJobNo" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpShipmentModeDisplay">Shipment Mode</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpShipmentModeDisplay" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpCustomerName">Customer Name</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpCustomerName" readonly />
+            </div>
+
+            <!-- Row 2 -->
+            <div class="col-md-4">
+                <label class="form-label" for="dpCustomerAddress">Customer Address</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpCustomerAddress" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpLcValue">L/C Value</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpLcValue" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpInvoiceNo">Invoice No.</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpInvoiceNo" readonly />
+            </div>
+
+            <!-- Row 3 -->
+            <div class="col-md-4">
+                <label class="form-label" for="dpMaterialDescription">Material Description</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpMaterialDescription" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpQty">Qty</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpQty" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpWeight">Weight</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpWeight" readonly />
+            </div>
+
+            <!-- Row 4 -->
+            <div class="col-md-4">
+                <label class="form-label" for="dpEtaDate">ETA Date</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpEtaDate" placeholder="dd/MM/yyyy" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpAtaDate">ATA Date</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpAtaDate" placeholder="dd/MM/yyyy" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpEtbDate">ETB Date</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpEtbDate" placeholder="dd/MM/yyyy" readonly />
+            </div>
+
+            <!-- Row 5 -->
+            <div class="col-md-4">
+                <label class="form-label" for="dpAtbDate">ATB Date</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpAtbDate" placeholder="dd/MM/yyyy" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpUnStuffingDate">Un-Stuffing Date</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpUnStuffingDate" placeholder="dd/MM/yyyy" readonly />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dpDateOfClearance">Date Of Clearance</label>
+                <input type="text" class="form-control form-control-sm bg-light" id="dpDateOfClearance" placeholder="dd/MM/yyyy" readonly />
+            </div>
+
+            <!-- Row 6 -->
+            <div class="col-md-4">
+                <label class="form-label" for="dpJobRemarks">Remarks</label>
+                <textarea class="form-control form-control-sm bg-light" id="dpJobRemarks" rows="1" readonly></textarea>
+            </div>
+            <div class="col-md-8">
+                <label class="form-label" for="dpJobList">Delivery Plan Job List</label>
+                <textarea class="form-control form-control-sm bg-light fw-semibold" id="dpJobList" rows="1" readonly placeholder="Select one or more jobs from the Job Entry List above..."></textarea>
+            </div>
+        </div>
+
+        <!-- Editable Delivery Plan Info Section (3-Column, Top Label) -->
+        <div class="dp-section-box">
+            <span class="dp-section-title">Delivery Plan Info</span>
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label" for="dpDeliveryPlanId">Delivery Plan ID</label>
+                    <input type="text" class="form-control form-control-sm bg-light fw-bold" id="dpDeliveryPlanId"
+                           value="@(ViewBag.NextDeliveryPlanId ?? "")" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="dpDeliveryDate">Delivery Date &amp; Time <span class="text-danger">*</span></label>
+                    <div class="dp-date-time-wrap">
+                        <div class="dp-half">
+                            <input type="text" class="form-control form-control-sm dp-datetime-input" id="dpDeliveryDate"
+                                   placeholder="dd/MM/yyyy" autocomplete="off" />
+                        </div>
+                        <div class="dp-half dp-inline-time-host">
+                            <input type="text" class="form-control form-control-sm" id="dpDeliveryTime"
+                                   placeholder="hh:mm:ss AM" autocomplete="off" />
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="dpDeliveryRemarks">Delivery Remarks</label>
+                    <input type="text" class="form-control form-control-sm" id="dpDeliveryRemarks" maxlength="100"
+                           placeholder="Enter Your Remarks" />
+                </div>
+            </div>
+
+            <div class="row dp-audit-row">
+                <div class="col-md-4">
+                    <span class="fw-semibold">Creation Date:</span>
+                    <span id="dpCreationDate" class="ms-1 text-dark">@DateTime.Now.ToString("dd/MM/yyyy")</span>
+                </div>
+                <div class="col-md-4">
+                    <span class="fw-semibold">Last Update Date:</span>
+                    <span id="dpLastUpdateDate" class="ms-1 text-dark">-</span>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
