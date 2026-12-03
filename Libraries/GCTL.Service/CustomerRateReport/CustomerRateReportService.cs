@@ -1,14 +1,17 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using ClosedXML.Excel;
+using Dapper;
 using GCTL.Core.Data;
 using GCTL.Core.ViewModels.Common;
 using GCTL.Core.ViewModels.CustomerRateReport;
 using GCTL.Data.Models;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -16,30 +19,18 @@ namespace GCTL.Service.CustomerRateReport
 {
     public class CustomerRateReportService : ICustomerRateReportService
     {
+        private readonly GCTL_ERP_DBContext _context;
         private readonly IRepository<SalesCustomer> _customerRepo;
-        private readonly IRepository<CustomerWiseCostingEntry> _cwcRepo;
-        private readonly IRepository<CustomerWiseCostingDetailsEntry> _cwcdeRepo;
-        private readonly IRepository<CustomerHandilingCharge> _chcRepo;
-        private readonly IRepository<SalesContactPerson> _contactPersonRepo;
-        private readonly IRepository<HrmDefDesignation> _designationRepo;
         private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache? _cache;
 
         public CustomerRateReportService(
+            GCTL_ERP_DBContext context,
             IRepository<SalesCustomer> customerRepo,
-            IRepository<CustomerWiseCostingEntry> cwcRepo,
-            IRepository<CustomerWiseCostingDetailsEntry> cwcdeRepo,
-            IRepository<CustomerHandilingCharge> chcRepo,
-            IRepository<SalesContactPerson> contactPersonRepo,
-            IRepository<HrmDefDesignation> designationRepo,
             Microsoft.Extensions.Caching.Memory.IMemoryCache? cache = null)
         {
-            _cache = cache;
+            _context = context;
             _customerRepo = customerRepo;
-            _cwcRepo = cwcRepo;
-            _cwcdeRepo = cwcdeRepo;
-            _chcRepo = chcRepo;
-            _contactPersonRepo = contactPersonRepo;
-            _designationRepo = designationRepo;
+            _cache = cache;
         }
 
         public async Task<List<CommonSelectModel>> GetCustomerListAsync()
@@ -87,123 +78,88 @@ namespace GCTL.Service.CustomerRateReport
             }
         }
 
+        private sealed class SpCustomerRateHeaderRow
+        {
+            public string CustomerId { get; set; } = string.Empty;
+            public string CustomerName { get; set; } = string.Empty;
+            public string CustomerCompany { get; set; } = string.Empty;
+            public string CustomerAddress { get; set; } = string.Empty;
+            public string Phone { get; set; } = string.Empty;
+            public string Fax { get; set; } = string.Empty;
+            public string Email { get; set; } = string.Empty;
+            public string CustomerPhoto { get; set; } = string.Empty;
+            public string ContactPersonFormatted { get; set; } = string.Empty;
+            public bool HasCosting { get; set; }
+            public decimal MinimumAgencyCommission { get; set; }
+            public decimal OnInvoiceValue { get; set; }
+        }
+
+        private sealed class SpCustomerRateDetailRow
+        {
+            public string CustomerId { get; set; } = string.Empty;
+            public string ChcId { get; set; } = string.Empty;
+            public string ChcHead { get; set; } = "-";
+            public decimal? BillAmount { get; set; }
+        }
+
         /// <summary>
-        /// Builds rows for ALL customers with a handful of whole-table queries (no per-customer
-        /// round-trips, no huge IN lists), then everything else filters this in memory.
+        /// Loads all customer rate rows via dbo.Rpt_proc_CustomerRateReport (2 result sets:
+        /// customer headers + costing details) and caches the dataset in memory.
         /// </summary>
         private async Task<RateDataSet> BuildDataSetAsync()
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
 
-            var custList = await _customerRepo.All().AsNoTracking()
-                .Where(c => !string.IsNullOrEmpty(c.CustomerId))
-                .ToListAsync();
-            var chcList = await _chcRepo.All().AsNoTracking().Where(x => !string.IsNullOrEmpty(x.Chcid)).ToListAsync();
-            var desigList = await _designationRepo.All().AsNoTracking().Where(d => !string.IsNullOrEmpty(d.DesignationCode)).ToListAsync();
-            var cpList = await _contactPersonRepo.All().AsNoTracking().Where(cp => !string.IsNullOrEmpty(cp.Cpid)).ToListAsync();
-            var costingList = await _cwcRepo.All().AsNoTracking().Where(c => !string.IsNullOrEmpty(c.CustomerId)).ToListAsync();
-            var detailList = await _cwcdeRepo.All().AsNoTracking().ToListAsync();
+            var connStr = _context.Database.GetConnectionString();
+            await using var conn = new SqlConnection(connStr);
+            await conn.OpenAsync();
 
-            var chcDict = chcList.GroupBy(x => x.Chcid).ToDictionary(g => g.Key, g => g.First().Chchead ?? g.Key);
-            var designations = desigList.GroupBy(d => d.DesignationCode)
-                .ToDictionary(g => g.Key, g => g.First().DesignationName ?? string.Empty, StringComparer.OrdinalIgnoreCase);
-            var contactPersons = cpList.GroupBy(cp => cp.Cpid)
-                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            using var multi = await conn.QueryMultipleAsync(
+                "dbo.Rpt_proc_CustomerRateReport",
+                new { CustomerIds = (string?)null },
+                commandType: CommandType.StoredProcedure,
+                commandTimeout: 120);
 
-            // Latest costing per customer (same rule as before: highest Tc)
-            var latestCosting = costingList
-                .GroupBy(c => c.CustomerId, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Tc).First(), StringComparer.OrdinalIgnoreCase);
-            var costingOwner = latestCosting.Values
-                .Where(c => !string.IsNullOrEmpty(c.CostingId))
-                .GroupBy(c => c.CostingId, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.First().CustomerId, StringComparer.OrdinalIgnoreCase);
+            var customers = (await multi.ReadAsync<SpCustomerRateHeaderRow>()).ToList();
+            var detailList = (await multi.ReadAsync<SpCustomerRateDetailRow>()).ToList();
 
-            // Same rule as before: detail belongs to a customer if it is on the customer's latest costing
-            // OR its CustomerId is that customer. One pass, DB order preserved, no duplicates.
-            var detailsByCustomer = new Dictionary<string, List<CustomerWiseCostingDetailsEntry>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var d in detailList)
-            {
-                string? byCosting = (!string.IsNullOrEmpty(d.CostingId) && costingOwner.TryGetValue(d.CostingId, out var owner)) ? owner : null;
-                string? byCustomer = string.IsNullOrEmpty(d.CustomerId) ? null : d.CustomerId;
-
-                if (byCosting != null) AddDetail(detailsByCustomer, byCosting, d);
-                if (byCustomer != null && !string.Equals(byCustomer, byCosting, StringComparison.OrdinalIgnoreCase))
-                    AddDetail(detailsByCustomer, byCustomer, d);
-            }
+            var detailsByCustomer = detailList
+                .GroupBy(d => d.CustomerId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
 
             var set = new RateDataSet();
-            var customers = custList.GroupBy(c => c.CustomerId, StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.First())
-                .OrderBy(c => c.CustomerId, StringComparer.OrdinalIgnoreCase);
-
-            foreach (var customer in customers)
+            foreach (var c in customers)
             {
-                string custId = customer.CustomerId;
-                latestCosting.TryGetValue(custId, out var costing);
-                if (costing != null) set.HasCosting.Add(custId);
-                detailsByCustomer.TryGetValue(custId, out var details);
-                details ??= new List<CustomerWiseCostingDetailsEntry>();
+                if (c.HasCosting) set.HasCosting.Add(c.CustomerId);
+                detailsByCustomer.TryGetValue(c.CustomerId, out var details);
+                details ??= new List<SpCustomerRateDetailRow>();
 
-                var row = BuildRow(customer, costing, details, chcDict, designations, contactPersons);
+                var row = BuildRowFromSp(c, details);
                 set.Rows.Add(row);
-                set.ById[custId] = row;
+                set.ById[c.CustomerId] = row;
             }
 
-            Console.WriteLine($"[CustomerRateReportService] built {set.Rows.Count} customer rows from {detailList.Count} details in {sw.ElapsedMilliseconds} ms");
+            Console.WriteLine($"[CustomerRateReportService] SP built {set.Rows.Count} customer rows from {detailList.Count} details in {sw.ElapsedMilliseconds} ms");
             return set;
         }
 
-        private static void AddDetail(Dictionary<string, List<CustomerWiseCostingDetailsEntry>> map, string custId, CustomerWiseCostingDetailsEntry d)
+        private static CustomerRateReportCustomerRowDTO BuildRowFromSp(
+            SpCustomerRateHeaderRow c,
+            List<SpCustomerRateDetailRow> detailsList)
         {
-            if (!map.TryGetValue(custId, out var list))
-            {
-                list = new List<CustomerWiseCostingDetailsEntry>();
-                map[custId] = list;
-            }
-            list.Add(d);
-        }
-
-        private static CustomerRateReportCustomerRowDTO BuildRow(
-            SalesCustomer customer,
-            CustomerWiseCostingEntry? costing,
-            List<CustomerWiseCostingDetailsEntry> detailsList,
-            Dictionary<string, string> chcDict,
-            Dictionary<string, string> designations,
-            Dictionary<string, SalesContactPerson> contactPersons)
-        {
-            string custId = customer.CustomerId;
-            string custName = customer.CustomerName ?? custId;
+            string custId = c.CustomerId;
+            string custName = string.IsNullOrWhiteSpace(c.CustomerName) ? custId : c.CustomerName;
 
             decimal totalHandling = detailsList.Sum(d => d.BillAmount ?? 0m);
-            decimal minComm = costing?.MinimumAgencyCommission ?? 0m;
-            decimal onInvVal = costing?.OnInvoiceValue ?? 0m;
+            decimal minComm = c.HasCosting ? c.MinimumAgencyCommission : 0m;
+            decimal onInvVal = c.HasCosting ? c.OnInvoiceValue : 0m;
 
             string photoUrl = string.Empty;
-            if (!string.IsNullOrWhiteSpace(customer.CustomerPhoto))
+            if (!string.IsNullOrWhiteSpace(c.CustomerPhoto))
             {
-                photoUrl = customer.CustomerPhoto.StartsWith("/") || customer.CustomerPhoto.StartsWith("http") || customer.CustomerPhoto.StartsWith("data:")
-                    ? customer.CustomerPhoto
-                    : $"/uploads/CRM/Image/{customer.CustomerPhoto}";
-            }
-
-            string contactPersonFormatted = string.Empty;
-            if (!string.IsNullOrWhiteSpace(customer.ContactPerson))
-            {
-                var lines = new List<string>();
-                foreach (var cpId in customer.ContactPerson.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0))
-                {
-                    if (!contactPersons.TryGetValue(cpId, out var cp)) continue;
-                    string desig = (!string.IsNullOrEmpty(cp.DesignationCode) && designations.TryGetValue(cp.DesignationCode, out var dName)) ? dName : string.Empty;
-                    var line = string.Join(", ", new[] { cp.ContactPersonName, desig, cp.ContactPersonMobile, cp.ContactPersonEmail }
-                        .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()));
-                    if (!string.IsNullOrWhiteSpace(line)) lines.Add(line);
-                }
-                if (lines.Any()) contactPersonFormatted = string.Join(",\r\n", lines);
-            }
-            if (string.IsNullOrWhiteSpace(contactPersonFormatted))
-            {
-                contactPersonFormatted = customer.ContatPerson1 ?? string.Empty;
+                photoUrl = c.CustomerPhoto.StartsWith("/") || c.CustomerPhoto.StartsWith("http") || c.CustomerPhoto.StartsWith("data:")
+                    ? c.CustomerPhoto
+                    : $"/uploads/CRM/Image/{c.CustomerPhoto}";
             }
 
             var row = new CustomerRateReportCustomerRowDTO
@@ -211,14 +167,14 @@ namespace GCTL.Service.CustomerRateReport
                 CustomerId = custId,
                 Name = custName,
                 CustomerName = custName,
-                CustomerCompany = customer.CustomerCompany ?? string.Empty,
-                Address = customer.CustomerAddress ?? string.Empty,
-                CustomerAddress = customer.CustomerAddress ?? string.Empty,
-                Phone = customer.Phone ?? string.Empty,
-                Fax = customer.Fax ?? string.Empty,
-                Email = customer.Email ?? string.Empty,
+                CustomerCompany = c.CustomerCompany ?? string.Empty,
+                Address = c.CustomerAddress ?? string.Empty,
+                CustomerAddress = c.CustomerAddress ?? string.Empty,
+                Phone = c.Phone ?? string.Empty,
+                Fax = c.Fax ?? string.Empty,
+                Email = c.Email ?? string.Empty,
                 Photo = photoUrl,
-                ContactPerson = contactPersonFormatted,
+                ContactPerson = c.ContactPersonFormatted ?? string.Empty,
                 TotalChcItems = detailsList.Count,
                 TotalHandlingAmount = totalHandling,
                 FormattedHandlingAmount = totalHandling.ToString("#,##0.00", CultureInfo.InvariantCulture),
@@ -232,13 +188,12 @@ namespace GCTL.Service.CustomerRateReport
             row.RateItems.Add(new CustomerRateReportItemDTO { CustomerId = custId, CustomerName = custName, Section = "A.", Particulars = "Custom Handling Charge:", FormattedAmount = string.Empty, Remarks = string.Empty, IsHeader = true });
             foreach (var detail in detailsList)
             {
-                string headName = (!string.IsNullOrEmpty(detail.Chcid) && chcDict.TryGetValue(detail.Chcid, out var h)) ? h : (detail.Chcid ?? "-");
                 row.RateItems.Add(new CustomerRateReportItemDTO
                 {
                     CustomerId = custId,
                     CustomerName = custName,
                     Section = string.Empty,
-                    Particulars = headName,
+                    Particulars = string.IsNullOrWhiteSpace(detail.ChcHead) ? "-" : detail.ChcHead,
                     Amount = detail.BillAmount,
                     FormattedAmount = detail.BillAmount.HasValue ? detail.BillAmount.Value.ToString("#,##0.00", CultureInfo.InvariantCulture) : "0.00",
                     Remarks = string.Empty,
@@ -252,8 +207,8 @@ namespace GCTL.Service.CustomerRateReport
                 CustomerName = custName,
                 Section = string.Empty,
                 Particulars = "Minimum Agency Commission",
-                Amount = costing?.MinimumAgencyCommission,
-                FormattedAmount = costing != null ? costing.MinimumAgencyCommission.ToString("#,##0.00", CultureInfo.InvariantCulture) : "0.00",
+                Amount = c.HasCosting ? c.MinimumAgencyCommission : (decimal?)null,
+                FormattedAmount = c.HasCosting ? c.MinimumAgencyCommission.ToString("#,##0.00", CultureInfo.InvariantCulture) : "0.00",
                 Remarks = string.Empty,
                 IsHeader = false
             });
@@ -263,8 +218,8 @@ namespace GCTL.Service.CustomerRateReport
                 CustomerName = custName,
                 Section = string.Empty,
                 Particulars = "On Invoice Value",
-                Amount = costing?.OnInvoiceValue,
-                FormattedAmount = costing != null ? $"{costing.OnInvoiceValue.ToString("0.00", CultureInfo.InvariantCulture)}%" : "0.00%",
+                Amount = c.HasCosting ? c.OnInvoiceValue : (decimal?)null,
+                FormattedAmount = c.HasCosting ? $"{c.OnInvoiceValue.ToString("0.00", CultureInfo.InvariantCulture)}%" : "0.00%",
                 Remarks = string.Empty,
                 IsHeader = false
             });

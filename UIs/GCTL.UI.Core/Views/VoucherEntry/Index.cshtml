@@ -767,6 +767,7 @@
         width: 100%;
     }
     .vch-filter-item-date,
+    .vch-filter-item-quick,
     .vch-filter-item-type,
     .vch-filter-item-stat,
     .vch-filter-item-btn,
@@ -779,10 +780,13 @@
     }
     @@media (min-width: 768px) {
         .vch-filter-item-date {
-            flex: 1 1 calc(25% - 8px) !important;
+            flex: 1 1 calc(22% - 8px) !important;
+        }
+        .vch-filter-item-quick {
+            flex: 1 1 calc(24% - 8px) !important;
         }
         .vch-filter-item-type {
-            flex: 1 1 calc(30% - 8px) !important;
+            flex: 1 1 calc(26% - 8px) !important;
         }
         .vch-filter-item-stat {
             flex: 1 1 calc(20% - 8px) !important;
@@ -798,9 +802,14 @@
             align-items: flex-end !important;
         }
         .vch-filter-item-date {
-            flex: 1.1 1 0% !important;
-            min-width: 115px !important;
-            max-width: 165px !important;
+            flex: 1.05 1 0% !important;
+            min-width: 112px !important;
+            max-width: 155px !important;
+        }
+        .vch-filter-item-quick {
+            flex: 1.25 1 0% !important;
+            min-width: 135px !important;
+            max-width: 185px !important;
         }
         .vch-filter-item-type {
             flex: 1.5 1 0% !important;
@@ -1310,6 +1319,22 @@
                     <div class="vch-date-wrapper">
                         <input type="text" class="form-control form-control-sm vch-date-picker" id="vfTo" placeholder="dd/mm/yyyy" />
                     </div>
+                </div>
+
+                <div class="vch-filter-item-quick">
+                    <label class="form-label fs-9 fw-semibold mb-1" for="vfQuickRange">@Html.SmartLocalize("Quick Range")</label>
+                    <select class="form-select form-select-sm custom-select-single" id="vfQuickRange" data-placeholder="@Html.SmartLocalize("Quick Range")">
+                        <option value="fy" selected>@Html.SmartLocalize("This Fiscal Year")</option>
+                        <option value="today">@Html.SmartLocalize("Today")</option>
+                        <option value="7d">@Html.SmartLocalize("Last 7 Days")</option>
+                        <option value="30d">@Html.SmartLocalize("Last 30 Days")</option>
+                        <option value="this_month">@Html.SmartLocalize("This Month")</option>
+                        <option value="last_month">@Html.SmartLocalize("Last Month")</option>
+                        <option value="3m">@Html.SmartLocalize("Last 3 Months")</option>
+                        <option value="6m">@Html.SmartLocalize("Last 6 Months")</option>
+                        <option value="1y">@Html.SmartLocalize("Last 1 Year")</option>
+                        <option value="custom">@Html.SmartLocalize("Custom")</option>
+                    </select>
                 </div>
 
                 <div class="vch-filter-item-type">

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
@@ -230,23 +230,13 @@ namespace GCTL.Service.Finance.CashFlow
                     var spItems = (await multi.ReadAsync<CashFlowSpResultDto>()).ToList();
                     var spSummary = await multi.ReadFirstOrDefaultAsync<CashFlowSpSummaryDto>();
 
-                    if (spItems.Any() || spSummary != null)
-                    {
-                        spSucceeded = true;
-                        BuildReportFromSp(report, spItems, spSummary);
-                    }
+                    BuildReportFromSp(report, spItems, spSummary);
                 }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"SP CashFlow error: {ex.Message}");
-                spSucceeded = false;
-            }
-
-            // Attempt 2: Comprehensive In-Memory / EF Core Calculation fallback
-            if (!spSucceeded)
-            {
-                await BuildReportFromEfAsync(report, filter);
+                throw;
             }
 
             return report;
@@ -316,189 +306,6 @@ namespace GCTL.Service.Finance.CashFlow
                 report.Summary.ClosingCashAndBank = report.Summary.OpeningCashAndBank + report.Summary.NetCashFlow;
                 report.Summary.Difference = 0;
             }
-        }
-
-        private async Task BuildReportFromEfAsync(CashFlowReportVM report, CashFlowFilterVM filter)
-        {
-            var fromDate = filter.FromDate ?? DateTime.Today.AddMonths(-3);
-            var toDate = filter.ToDate ?? DateTime.Today;
-
-            var allGls = await _context.AccGeneralLedgers
-                .Where(g => (g.IsActive == null || g.IsActive == "1" || g.IsActive == "Y"))
-                .ToListAsync();
-
-            var subSubs = new Dictionary<string, string>();
-            try { subSubs = await _context.AccSubsidiaryLedgers.AsNoTracking().ToDictionaryAsync(x => x.SubsidiaryLedgerCodeNo, x => x.SubsidiaryLedgerName); } catch { }
-
-            var cashBankGls = allGls.Where(g =>
-                (g.SubsidiaryLedgerCodeNo != null && g.SubsidiaryLedgerCodeNo.StartsWith("102004")) ||
-                g.SubControlLedgerCodeNo == "102004" ||
-                g.GeneralLedgerCodeNo.StartsWith("102004")
-            ).ToList();
-
-            var cashBankCodes = new HashSet<string>(cashBankGls.Select(g => g.GeneralLedgerCodeNo), StringComparer.OrdinalIgnoreCase);
-
-            decimal openingCash = 0;
-
-            var obQuery = _context.AccCompanyOpeningBalances
-                .Where(o => o.DeletedAt == null && (cashBankCodes.Contains(o.GeneralLedgerCodeNo ?? string.Empty) || cashBankCodes.Contains(o.SubSusidiaryLedgerCodeNo ?? string.Empty)));
-
-            if (!string.IsNullOrEmpty(filter.Main_CompanyCode) && filter.Main_CompanyCode != "0" && filter.Main_CompanyCode != "All")
-            {
-                obQuery = obQuery.Where(o => o.MainCompanyCode == filter.Main_CompanyCode || o.CompanyCode == filter.Main_CompanyCode);
-            }
-            if (!string.IsNullOrEmpty(filter.BranchCode) && filter.BranchCode != "All")
-            {
-                obQuery = obQuery.Where(o => o.BranchCode == filter.BranchCode);
-            }
-
-            var obList = await obQuery.ToListAsync();
-            foreach (var ob in obList)
-            {
-                var tr = ob.TrType?.Trim().ToLowerInvariant() ?? "debit";
-                if (tr == "debit" || tr == "dr")
-                    openingCash += ob.OpeningBalance ?? 0;
-                else
-                    openingCash -= ob.OpeningBalance ?? 0;
-            }
-
-            var priorVoucherQuery = from d in _context.AccVoucherEntryDetails
-                                    join v in _context.AccVoucherEntries on d.VoucherEntryCodeNo equals v.VoucherEntryCodeNo
-                                    where v.VoucherDate < fromDate &&
-                                          (v.IsApproved == "Posted" || v.IsApproved == "Y" || v.IsApproved == "1" || string.IsNullOrEmpty(v.IsApproved)) &&
-                                          (v.IsActive == null || v.IsActive != "0") &&
-                                          cashBankCodes.Contains(d.AccCode)
-                                    select new { d.DebitAmount, d.CreditAmount, v.MainCompanyCode, v.CompanyCode, v.BranchCode };
-
-            if (!string.IsNullOrEmpty(filter.Main_CompanyCode) && filter.Main_CompanyCode != "0" && filter.Main_CompanyCode != "All")
-                priorVoucherQuery = priorVoucherQuery.Where(x => x.MainCompanyCode == filter.Main_CompanyCode || x.CompanyCode == filter.Main_CompanyCode);
-            if (!string.IsNullOrEmpty(filter.BranchCode) && filter.BranchCode != "All")
-                priorVoucherQuery = priorVoucherQuery.Where(x => x.BranchCode == filter.BranchCode);
-
-            var priorDetails = await priorVoucherQuery.Select(x => new { x.DebitAmount, x.CreditAmount }).ToListAsync();
-            openingCash += priorDetails.Sum(d => (d.DebitAmount ?? 0) - (d.CreditAmount ?? 0));
-
-            var periodVoucherQuery = from d in _context.AccVoucherEntryDetails
-                                     join v in _context.AccVoucherEntries on d.VoucherEntryCodeNo equals v.VoucherEntryCodeNo
-                                     where v.VoucherDate >= fromDate && v.VoucherDate <= toDate &&
-                                           (v.IsApproved == "Posted" || v.IsApproved == "Y" || v.IsApproved == "1" || string.IsNullOrEmpty(v.IsApproved)) &&
-                                           (v.IsActive == null || v.IsActive != "0")
-                                     select new { v.VoucherEntryCodeNo, d.AccCode, d.DebitAmount, d.CreditAmount, v.MainCompanyCode, v.CompanyCode, v.BranchCode };
-
-            if (!string.IsNullOrEmpty(filter.Main_CompanyCode) && filter.Main_CompanyCode != "0" && filter.Main_CompanyCode != "All")
-                periodVoucherQuery = periodVoucherQuery.Where(x => x.MainCompanyCode == filter.Main_CompanyCode || x.CompanyCode == filter.Main_CompanyCode);
-            if (!string.IsNullOrEmpty(filter.BranchCode) && filter.BranchCode != "All")
-                periodVoucherQuery = periodVoucherQuery.Where(x => x.BranchCode == filter.BranchCode);
-
-            var rawRows = await periodVoucherQuery.ToListAsync();
-            var groupedByVoucher = rawRows.GroupBy(x => x.VoucherEntryCodeNo)
-                .Where(g => g.Any(line => cashBankCodes.Contains(line.AccCode)))
-                .ToList();
-
-            decimal periodCashMovement = 0;
-            foreach (var v in groupedByVoucher)
-            {
-                foreach (var d in v)
-                {
-                    if (cashBankCodes.Contains(d.AccCode))
-                    {
-                        periodCashMovement += ((d.DebitAmount ?? 0) - (d.CreditAmount ?? 0));
-                    }
-                }
-            }
-
-            var glMap = allGls.ToDictionary(g => g.GeneralLedgerCodeNo, StringComparer.OrdinalIgnoreCase);
-            var lineItemSums = new Dictionary<string, (decimal Receipts, decimal Payments, string ActType, string GlName, string SubName)>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var v in groupedByVoucher)
-            {
-                foreach (var line in v)
-                {
-                    if (cashBankCodes.Contains(line.AccCode)) continue;
-
-                    string accCode = line.AccCode ?? string.Empty;
-                    glMap.TryGetValue(accCode, out var glObj);
-
-                    string glName = glObj?.GeneralLedgerName ?? accCode;
-                    string subName = (glObj?.SubsidiaryLedgerCodeNo != null && subSubs.TryGetValue(glObj.SubsidiaryLedgerCodeNo, out var sn)) ? sn : string.Empty;
-
-                    string groupNo = glObj?.GroupLedgerCodeNo ?? string.Empty;
-                    string ctrlNo = glObj?.ControlLedgerCodeNo ?? string.Empty;
-
-                    string actType = "Operating";
-                    if (groupNo.StartsWith("3") || groupNo.StartsWith("4"))
-                        actType = "Operating";
-                    else if (ctrlNo.StartsWith("102") || ctrlNo.StartsWith("203") || ctrlNo.StartsWith("202"))
-                        actType = "Operating";
-                    else if (ctrlNo.StartsWith("101"))
-                        actType = "Investing";
-                    else
-                        actType = "Financing";
-
-                    decimal dr = line.DebitAmount ?? 0;
-                    decimal cr = line.CreditAmount ?? 0;
-
-                    if (!lineItemSums.ContainsKey(accCode))
-                        lineItemSums[accCode] = (cr, dr, actType, glName, subName);
-                    else
-                    {
-                        var cur = lineItemSums[accCode];
-                        lineItemSums[accCode] = (cur.Receipts + cr, cur.Payments + dr, actType, glName, subName);
-                    }
-                }
-            }
-
-            var activityDefs = new[]
-            {
-                new { Type = "Operating", Title = "Operating activities", Order = 1 },
-                new { Type = "Investing", Title = "Investing activities", Order = 2 },
-                new { Type = "Financing", Title = "Financing activities", Order = 3 }
-            };
-
-            report.Activities.Clear();
-
-            foreach (var act in activityDefs)
-            {
-                var matching = lineItemSums
-                    .Where(kv => kv.Value.ActType == act.Type)
-                    .Select(kv =>
-                    {
-                        decimal net = kv.Value.Receipts - kv.Value.Payments;
-                        return new CashFlowLineItemDto
-                        {
-                            ActivityType = act.Type,
-                            ActivityOrder = act.Order,
-                            GeneralLedgerCodeNo = kv.Key,
-                            GeneralLedgerName = kv.Value.GlName,
-                            SubSubsidiaryLedgerName = kv.Value.SubName,
-                            Receipts = net >= 0 ? net : 0,
-                            Payments = net < 0 ? Math.Abs(net) : 0,
-                            NetAmount = net
-                        };
-                    })
-                    .OrderByDescending(x => x.NetAmount)
-                    .ThenBy(x => x.GeneralLedgerName)
-                    .ToList();
-
-                report.Activities.Add(new CashFlowActivityGroupDto
-                {
-                    ActivityType = act.Type,
-                    Title = act.Title,
-                    Order = act.Order,
-                    Items = matching,
-                    TotalReceipts = matching.Sum(x => x.Receipts),
-                    TotalPayments = matching.Sum(x => x.Payments),
-                    NetCashFlow = matching.Sum(x => x.NetAmount)
-                });
-            }
-
-            report.Summary.OpeningCashAndBank = openingCash;
-            report.Summary.OperatingCashFlow = report.Activities.FirstOrDefault(a => a.ActivityType == "Operating")?.NetCashFlow ?? 0;
-            report.Summary.InvestingCashFlow = report.Activities.FirstOrDefault(a => a.ActivityType == "Investing")?.NetCashFlow ?? 0;
-            report.Summary.FinancingCashFlow = report.Activities.FirstOrDefault(a => a.ActivityType == "Financing")?.NetCashFlow ?? 0;
-            report.Summary.NetCashFlow = report.Activities.Sum(a => a.NetCashFlow);
-            report.Summary.ClosingCashAndBank = openingCash + periodCashMovement;
-            report.Summary.Difference = report.Summary.ClosingCashAndBank - (openingCash + report.Summary.NetCashFlow);
         }
 
         public Task<byte[]> GeneratePdfAsync(CashFlowFilterVM filter) => ExportCachedAsync(filter, "PDF");
