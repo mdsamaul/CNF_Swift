@@ -410,7 +410,7 @@
             remarks: remarks
         };
 
-        var $btn = $('#DP-SaveBtn');
+        var $btn = $('#DP-SaveBtn, #DP-FormSaveBtn');
         $btn.prop('disabled', true);
 
         $.ajax({
@@ -622,8 +622,8 @@
             $('#dpPlanTable tbody .dp-plan-checkbox').prop('checked', checked);
         });
 
-        // Toolbar Buttons
-        $('#DP-SaveBtn').on('click', function (e) {
+        // Toolbar & Form Save Buttons
+        $('#DP-SaveBtn, #DP-FormSaveBtn').on('click', function (e) {
             e.preventDefault();
             saveDeliveryPlan();
         });
