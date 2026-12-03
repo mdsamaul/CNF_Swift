@@ -154,7 +154,30 @@ namespace GCTL.Service.DeliveryPlanInfo
             if (string.IsNullOrWhiteSpace(request.SortOrder))
                 request.SortOrder = "desc";
 
-            return await PaginationService<DeliveryPlanJobItemVM>.GetPaginatedData(query, request);
+            var result = await PaginationService<DeliveryPlanJobItemVM>.GetPaginatedData(query, request);
+            if (result.Data != null)
+            {
+                foreach (var item in result.Data)
+                {
+                    item.Invoice = CleanNullText(item.Invoice);
+                    item.Beno = CleanNullText(item.Beno);
+                    item.CustomerAddress = CleanNullText(item.CustomerAddress);
+                }
+            }
+            return result;
+        }
+
+        private static string CleanNullText(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+            var t = value.Trim();
+            if (t.Equals("NULL", StringComparison.OrdinalIgnoreCase) ||
+                t.Equals("NILL", StringComparison.OrdinalIgnoreCase) ||
+                t.Equals("NIL", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Empty;
+            }
+            return t;
         }
 
         public async Task<DeliveryPlanJobHeaderVM?> GetJobHeaderAsync(string jobNo)
@@ -204,12 +227,12 @@ namespace GCTL.Service.DeliveryPlanInfo
             return new DeliveryPlanJobHeaderVM
             {
                 JobNo = doc.JobNo ?? string.Empty,
-                ShipmentMode = doc.ShipmentMode ?? string.Empty,
-                CustomerName = doc.CustomerName ?? string.Empty,
-                CustomerAddress = doc.CustomerAddress ?? string.Empty,
+                ShipmentMode = CleanNullText(doc.ShipmentMode),
+                CustomerName = CleanNullText(doc.CustomerName),
+                CustomerAddress = CleanNullText(doc.CustomerAddress),
                 LcValue = doc.Lcvalue.HasValue ? doc.Lcvalue.Value.ToString("N2", CultureInfo.InvariantCulture) : string.Empty,
-                InvoiceNo = doc.InvoiceNo ?? string.Empty,
-                MaterialDescription = doc.MaterialDescription ?? string.Empty,
+                InvoiceNo = CleanNullText(doc.InvoiceNo),
+                MaterialDescription = CleanNullText(doc.MaterialDescription),
                 Qty = FmtNum(doc.Quntity1),
                 Weight = FmtNum(doc.Quntity2),
                 EtaDate = FmtDate(doc.Eta),
@@ -218,7 +241,7 @@ namespace GCTL.Service.DeliveryPlanInfo
                 AtbDate = FmtDate(doc.Atb),
                 UnStuffingDate = FmtDate(doc.UnStuffingLocationDate),
                 DateOfClearance = FmtDate(doc.DateOfClearence),
-                JobRemarks = doc.Remarks ?? string.Empty,
+                JobRemarks = CleanNullText(doc.Remarks),
                 OfrNo = ofrNo ?? string.Empty
             };
         }

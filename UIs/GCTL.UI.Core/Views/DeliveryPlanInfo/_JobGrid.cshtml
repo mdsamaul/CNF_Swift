@@ -266,7 +266,7 @@
         new() { Data = "customer", Header = "Customer", Width = "17%", Align = "left" },
         new() { Data = "customerAddress", Header = "Address", Width = "25%", Align = "left" },
         new() { Data = "docReceivedDate", Header = "Doc Received Date", Width = "9%", RenderFn = "formatDate" },
-        new() { Data = "invoice", Header = "Invoice No.", Width = "9%", Align = "left" },
-        new() { Data = "beno", Header = "B/E No.", Width = "9%", Align = "left", IsWrapable = false }
+        new() { Data = "invoice", Header = "Invoice No.", Width = "9%", Align = "left", RenderFn = "cleanNullText" },
+        new() { Data = "beno", Header = "B/E No.", Width = "9%", Align = "left", IsWrapable = false, RenderFn = "cleanNullText" }
     }
 })

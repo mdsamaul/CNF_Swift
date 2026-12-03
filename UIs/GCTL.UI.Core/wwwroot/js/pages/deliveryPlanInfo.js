@@ -12,6 +12,18 @@
         return day + '/' + month + '/' + year;
     };
 
+    function cleanNullText(val) {
+        if (val === null || val === undefined) return '';
+        var s = String(val).trim();
+        var u = s.toUpperCase();
+        if (u === 'NULL' || u === 'NILL' || u === 'NIL') return '';
+        return s;
+    }
+
+    window.gctlRenderers.cleanNullText = function (data) {
+        return cleanNullText(data);
+    };
+
     var jobTable = null;
     var planTable = null;
     var deliveryDatePicker = null;
@@ -304,18 +316,18 @@
         $('#dpShipmentModeDisplay').val(h.shipmentMode || '');
         $('#dpCustomerName').val(h.customerName || '');
         $('#dpCustomerAddress').val(h.customerAddress || '');
-        $('#dpLcValue').val(h.lcValue || '');
-        $('#dpInvoiceNo').val(h.invoiceNo || '');
-        $('#dpMaterialDescription').val(h.materialDescription || '');
-        $('#dpQty').val(h.qty || '');
-        $('#dpWeight').val(h.weight || '');
-        $('#dpEtaDate').val(h.etaDate || '');
-        $('#dpAtaDate').val(h.ataDate || '');
-        $('#dpEtbDate').val(h.etbDate || '');
-        $('#dpAtbDate').val(h.atbDate || '');
-        $('#dpUnStuffingDate').val(h.unStuffingDate || '');
-        $('#dpDateOfClearance').val(h.dateOfClearance || '');
-        $('#dpJobRemarks').val(h.jobRemarks || '');
+        $('#dpLcValue').val(cleanNullText(h.lcValue));
+        $('#dpInvoiceNo').val(cleanNullText(h.invoiceNo));
+        $('#dpMaterialDescription').val(cleanNullText(h.materialDescription));
+        $('#dpQty').val(cleanNullText(h.qty));
+        $('#dpWeight').val(cleanNullText(h.weight));
+        $('#dpEtaDate').val(cleanNullText(h.etaDate));
+        $('#dpAtaDate').val(cleanNullText(h.ataDate));
+        $('#dpEtbDate').val(cleanNullText(h.etbDate));
+        $('#dpAtbDate').val(cleanNullText(h.atbDate));
+        $('#dpUnStuffingDate').val(cleanNullText(h.unStuffingDate));
+        $('#dpDateOfClearance').val(cleanNullText(h.dateOfClearance));
+        $('#dpJobRemarks').val(cleanNullText(h.jobRemarks));
     }
 
     function clearJobHeaderFields() {
