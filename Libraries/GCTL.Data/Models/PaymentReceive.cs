@@ -74,4 +74,28 @@ public partial class PaymentReceive
     public string AitinvoiceNo { get; set; }
 
     public string AitchallanUpload { get; set; }
+
+    public string BranchCode { get; set; }
+
+    public decimal? AitcnfService { get; set; }
+
+    public decimal? AittransportService { get; set; }
+
+    public decimal? AitfreightService { get; set; }
+
+    public string Aitdocument { get; set; }
+
+    public decimal? DiscountAllowed { get; set; }
+
+    public decimal? BadDebts { get; set; }
+
+    public decimal? VatCnfService { get; set; }
+
+    public decimal? VatTransportService { get; set; }
+
+    public decimal? VatFreightService { get; set; }
+
+    public string VatChallanNo { get; set; }
+
+    public string VatDocument { get; set; }
 }

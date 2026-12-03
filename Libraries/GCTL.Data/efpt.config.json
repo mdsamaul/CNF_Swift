@@ -211,6 +211,26 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[CF_DeliveryPlan]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_DeliveryPlanDetails]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_DeliveryPlanDetailsTemp]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_DeliveryStatus]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_ExtraJobMiscellaneous]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[CF_JobDeliveryInfo]",
          "ObjectType": 0
       },
@@ -236,6 +256,14 @@
       },
       {
          "Name": "[dbo].[CF_ShipmentStatus]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_TransportBooking]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CF_TransportBookingDetails]",
          "ObjectType": 0
       },
       {
@@ -640,6 +668,14 @@
       },
       {
          "Name": "[dbo].[Sep_DocumentInfo]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[Temp_CF_TransportBookingDetails]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[TempUPdate_CF_TransportBookingDetails]",
          "ObjectType": 0
       },
       {

@@ -18,14 +18,22 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Clean placeholder values
-    IF (@CustomerTypeId LIKE '%Select%' OR @CustomerTypeId LIKE '%All%' OR @CustomerTypeId = '') SET @CustomerTypeId = NULL;
-    IF (@District LIKE '%Select%' OR @District LIKE '%All%' OR @District = '') SET @District = NULL;
-    IF (@Thana LIKE '%Select%' OR @Thana LIKE '%All%' OR @Thana = '') SET @Thana = NULL;
-    IF (@EmployeeId LIKE '%Select%' OR @EmployeeId LIKE '%All%' OR @EmployeeId = '') SET @EmployeeId = NULL;
-    IF (@PaymentTypeId LIKE '%Select%' OR @PaymentTypeId LIKE '%All%' OR @PaymentTypeId = '') SET @PaymentTypeId = NULL;
-    IF (@PaymentModeId LIKE '%Select%' OR @PaymentModeId LIKE '%All%' OR @PaymentModeId = '') SET @PaymentModeId = NULL;
-    IF (@PaymentStatus LIKE '%Select%' OR @PaymentStatus LIKE '%All%' OR @PaymentStatus = '') SET @PaymentStatus = NULL;
+    -- Clean placeholder values safely (only empty, '--...', 'All', or 'All ...' / 'Select ...')
+    SET @CustomerTypeId = NULLIF(LTRIM(RTRIM(ISNULL(@CustomerTypeId, ''))), '');
+    SET @District       = NULLIF(LTRIM(RTRIM(ISNULL(@District, ''))), '');
+    SET @Thana          = NULLIF(LTRIM(RTRIM(ISNULL(@Thana, ''))), '');
+    SET @EmployeeId     = NULLIF(LTRIM(RTRIM(ISNULL(@EmployeeId, ''))), '');
+    SET @PaymentTypeId  = NULLIF(LTRIM(RTRIM(ISNULL(@PaymentTypeId, ''))), '');
+    SET @PaymentModeId  = NULLIF(LTRIM(RTRIM(ISNULL(@PaymentModeId, ''))), '');
+    SET @PaymentStatus  = NULLIF(LTRIM(RTRIM(ISNULL(@PaymentStatus, ''))), '');
+
+    IF (@CustomerTypeId LIKE '--%' OR @CustomerTypeId = 'All' OR @CustomerTypeId LIKE 'All %' OR @CustomerTypeId LIKE 'Select %') SET @CustomerTypeId = NULL;
+    IF (@District       LIKE '--%' OR @District       = 'All' OR @District       LIKE 'All %' OR @District       LIKE 'Select %') SET @District       = NULL;
+    IF (@Thana          LIKE '--%' OR @Thana          = 'All' OR @Thana          LIKE 'All %' OR @Thana          LIKE 'Select %') SET @Thana          = NULL;
+    IF (@EmployeeId     LIKE '--%' OR @EmployeeId     = 'All' OR @EmployeeId     LIKE 'All %' OR @EmployeeId     LIKE 'Select %') SET @EmployeeId     = NULL;
+    IF (@PaymentTypeId  LIKE '--%' OR @PaymentTypeId  = 'All' OR @PaymentTypeId  LIKE 'All %' OR @PaymentTypeId  LIKE 'Select %') SET @PaymentTypeId  = NULL;
+    IF (@PaymentModeId  LIKE '--%' OR @PaymentModeId  = 'All' OR @PaymentModeId  LIKE 'All %' OR @PaymentModeId  LIKE 'Select %') SET @PaymentModeId  = NULL;
+    IF (@PaymentStatus  LIKE '--%' OR @PaymentStatus  = 'All' OR @PaymentStatus  LIKE 'All %' OR @PaymentStatus  LIKE 'Select %') SET @PaymentStatus  = NULL;
 
     DECLARE @DtFrom DATETIME = NULL,
             @DtTo   DATETIME = NULL;
@@ -55,6 +63,7 @@ BEGIN
         pr.PaymentReceiveDate,
         pr.CustomerID,
         pr.Receivedby,
+        pr.EmployeeID,
         pr.AgainstBillList,
         pr.PaymentTypeID,
         pr.PaymentModeCode,
@@ -69,16 +78,22 @@ BEGIN
     FROM dbo.PaymentReceive pr WITH (NOLOCK)
     LEFT JOIN dbo.Sales_Customer c WITH (NOLOCK) ON pr.CustomerID = c.CustomerID
     LEFT JOIN dbo.Sales_Def_CustomerType ct WITH (NOLOCK) ON c.CustomerType = ct.CustomerTypeID
-    LEFT JOIN dbo.HRM_Employee e WITH (NOLOCK) ON pr.Receivedby = e.EmployeeID
+    LEFT JOIN dbo.HRM_Employee e WITH (NOLOCK) ON COALESCE(NULLIF(LTRIM(RTRIM(pr.Receivedby)), ''), pr.EmployeeID) = e.EmployeeID
     LEFT JOIN dbo.Sales_Def_PaymentType pt WITH (NOLOCK) ON pr.PaymentTypeID = pt.PaymentTypeID
     LEFT JOIN dbo.Sales_Def_PaymentMode pm WITH (NOLOCK) ON pr.PaymentModeCode = pm.PaymentModeID
     WHERE 
         (@DtFrom IS NULL OR pr.PaymentReceiveDate >= @DtFrom)
         AND (@DtTo IS NULL OR pr.PaymentReceiveDate <= @DtTo)
-        AND (@CustomerTypeId IS NULL OR c.CustomerType = @CustomerTypeId OR ct.CustomerTypeID = @CustomerTypeId OR c.CustomerName LIKE '%' + @CustomerTypeId + '%')
+        AND (@CustomerTypeId IS NULL
+             OR LTRIM(RTRIM(ISNULL(c.CustomerType, ''))) = @CustomerTypeId
+             OR ct.CustomerTypeID = @CustomerTypeId
+             OR ct.CustomerType = @CustomerTypeId)
         AND (@District IS NULL OR c.CustomerAddress LIKE '%' + @District + '%')
         AND (@Thana IS NULL OR c.CustomerAddress LIKE '%' + @Thana + '%')
-        AND (@EmployeeId IS NULL OR pr.Receivedby = @EmployeeId OR pr.EmployeeID = @EmployeeId OR e.FirstName LIKE '%' + @EmployeeId + '%')
+        AND (@EmployeeId IS NULL
+             OR pr.Receivedby = @EmployeeId
+             OR pr.EmployeeID = @EmployeeId
+             OR LTRIM(RTRIM(CONCAT(e.FirstName, ' ', ISNULL(e.LastName, '')))) LIKE '%' + @EmployeeId + '%')
         AND (@PaymentTypeId IS NULL OR pr.PaymentTypeID = @PaymentTypeId OR pt.PaymentType = @PaymentTypeId)
         AND (@PaymentModeId IS NULL OR pr.PaymentModeCode = @PaymentModeId OR pm.PaymentModeName = @PaymentModeId);
 
@@ -128,7 +143,10 @@ BEGIN
             ELSE ISNULL(c.CustomerType, '')
         END AS CustomerType,
         ISNULL(c.CustomerAddress, '') AS BillingAddress,
-        ISNULL(NULLIF(LTRIM(RTRIM(CONCAT(e.FirstName, ' ', ISNULL(e.LastName, '')))), ''), ISNULL(pr.Receivedby, '')) AS Employee,
+        ISNULL(
+            NULLIF(LTRIM(RTRIM(CONCAT(e.FirstName, ' ', ISNULL(e.LastName, '')))), ''),
+            COALESCE(NULLIF(LTRIM(RTRIM(pr.Receivedby)), ''), NULLIF(LTRIM(RTRIM(pr.EmployeeID)), ''), '')
+        ) AS Employee,
         COALESCE(NULLIF(pr.AgainstBillList, ''), inv.InvoiceNos, '') AS InvoiceNoList,
         ISNULL(pt.PaymentType, '') AS PaymentType,
         ISNULL(pm.PaymentModeName, '') AS PaymentMode,
@@ -137,7 +155,13 @@ BEGIN
         ISNULL(pr.ChequeNo, '') AS ChequeNo,
         CASE WHEN pr.ChequeDate IS NOT NULL THEN CONVERT(VARCHAR(10), pr.ChequeDate, 103) ELSE '' END AS ChequeDate,
         ISNULL(pr.ChequeBank, '') AS ChequeBank,
-        ISNULL(RTRIM(LTRIM(ISNULL(ba.AccountName, '') + CASE WHEN ba.AccountNO IS NOT NULL AND ba.AccountNO <> '' THEN ' - ' + ba.AccountNO ELSE '' END)), ISNULL(pr.DepositedACNo, '')) AS DepositBankAccount,
+        COALESCE(
+            NULLIF(RTRIM(LTRIM(
+                ISNULL(ba.AccountName, '') +
+                CASE WHEN ba.AccountNO IS NOT NULL AND LTRIM(RTRIM(ba.AccountNO)) <> '' THEN ' - ' + LTRIM(RTRIM(ba.AccountNO)) ELSE '' END
+            )), ''),
+            ISNULL(LTRIM(RTRIM(pr.DepositedACNo)), '')
+        ) AS DepositBankAccount,
         CASE WHEN pr.ChequeDate IS NOT NULL THEN CONVERT(VARCHAR(10), pr.ChequeDate, 103) ELSE '' END AS MaturityDate,
         CASE 
             WHEN UPPER(LTRIM(RTRIM(ISNULL(pr.IsChequeVerified, '')))) IN ('Y', '1', 'TRUE', 'APPROVED')
@@ -148,10 +172,18 @@ BEGIN
     FROM #FilteredPR pr
     LEFT JOIN dbo.Sales_Customer c WITH (NOLOCK) ON pr.CustomerID = c.CustomerID
     LEFT JOIN dbo.Sales_Def_CustomerType ct WITH (NOLOCK) ON c.CustomerType = ct.CustomerTypeID
-    LEFT JOIN dbo.HRM_Employee e WITH (NOLOCK) ON pr.Receivedby = e.EmployeeID
+    LEFT JOIN dbo.HRM_Employee e WITH (NOLOCK) ON COALESCE(NULLIF(LTRIM(RTRIM(pr.Receivedby)), ''), pr.EmployeeID) = e.EmployeeID
     LEFT JOIN dbo.Sales_Def_PaymentType pt WITH (NOLOCK) ON pr.PaymentTypeID = pt.PaymentTypeID
     LEFT JOIN dbo.Sales_Def_PaymentMode pm WITH (NOLOCK) ON pr.PaymentModeCode = pm.PaymentModeID
-    LEFT JOIN dbo.Core_BankAccountInformation ba WITH (NOLOCK) ON pr.DepositedACNo = ba.AccInfoID
+    OUTER APPLY (
+        SELECT TOP 1 b.AccountName, b.AccountNO
+        FROM dbo.Core_BankAccountInformation b WITH (NOLOCK)
+        WHERE pr.DepositedACNo IS NOT NULL
+          AND LTRIM(RTRIM(pr.DepositedACNo)) <> ''
+          AND (LTRIM(RTRIM(b.AccountNO)) = LTRIM(RTRIM(pr.DepositedACNo))
+               OR LTRIM(RTRIM(b.AccInfoID)) = LTRIM(RTRIM(pr.DepositedACNo)))
+        ORDER BY CASE WHEN LTRIM(RTRIM(b.AccountNO)) = LTRIM(RTRIM(pr.DepositedACNo)) THEN 0 ELSE 1 END
+    ) ba
     LEFT JOIN #InvoicesAgg inv ON pr.PaymentReceiveID = inv.PaymentReceiveID
     LEFT JOIN #ApprovedVouchers av ON av.RefId = pr.PaymentReceiveID
     WHERE @PaymentStatus IS NULL
