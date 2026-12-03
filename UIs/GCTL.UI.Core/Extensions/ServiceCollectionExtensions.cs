@@ -100,6 +100,7 @@ using GCTL.Service.Update;
 using GCTL.Service.Users;
 using GCTL.Service.VendorInfo;
 using GCTL.Service.CustomerHandlingCharge;
+using GCTL.Service.ExtraJobMiscellaneous;
 using GCTL.Service.CustomerPrefix;
 using GCTL.Service.JobNoPrefix;
 using GCTL.Service.OFRPrefix;
@@ -323,6 +324,7 @@ namespace GCTL.Framework.Extensions
             services.AddScoped<IShipmentStatusService, ShipmentStatusService>();
             services.AddScoped<IDailyJobUpdateEntryService, DailyJobUpdateEntryService>();
             services.AddScoped<GCTL.Service.TransportBooking.ITransportBookingService, GCTL.Service.TransportBooking.TransportBookingService>();
+            services.AddScoped<IExtraJobMiscellaneousService, ExtraJobMiscellaneousService>();
             services.AddScoped<Ioperational, OperationalService>();
             services.AddScoped<IMenuBreadcrumbService, MenuBreadcrumbService>();
             services.AddScoped<IShipmentModeLedgerSetupService, ShipmentModeLedgerSetupService>();
