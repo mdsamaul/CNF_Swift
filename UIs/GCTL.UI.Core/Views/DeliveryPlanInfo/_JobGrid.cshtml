@@ -1,0 +1,273 @@
+<style>
+    div.dt-layout-end,
+    div.dt-layout-full,
+    div.dt-layout-start {
+        padding: 0;
+    }
+
+    /* Modern Responsive Filter Bar matching OperationFund */
+    .dp-filter-bar {
+        background: #ffffff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+        position: relative;
+        z-index: 100;
+        overflow: visible !important;
+    }
+
+    .dp-filter-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e3a8a;
+        margin-bottom: 6px;
+        white-space: nowrap;
+        flex: 0 0 auto;
+        padding-right: 4px;
+    }
+
+    .dp-filter-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1 1 105px;
+        min-width: 95px;
+    }
+
+    .dp-filter-item.date-item {
+        flex: 0 1 105px;
+        min-width: 95px;
+    }
+
+    .dp-filter-item label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .dp-filter-item input.form-control-sm,
+    .dp-filter-item select.form-select-sm {
+        height: 31px !important;
+        min-height: 31px !important;
+        font-size: 12px !important;
+        border-radius: 6px !important;
+        border: 1px solid #cbd5e1 !important;
+        background-color: #ffffff !important;
+        padding: 3px 6px !important;
+    }
+
+    .dp-filter-item input.custom-datepicker,
+    .dp-filter-item input.caiCon {
+        background-image: url('@Url.Content("~/images/icons/calender.svg")') !important;
+        background-repeat: no-repeat !important;
+        background-position: right 6px center !important;
+        background-size: 13px 13px !important;
+        padding-right: 22px !important;
+        cursor: pointer;
+    }
+
+    .dp-filter-item .custom-dd-wrapper {
+        width: 100% !important;
+        position: relative !important;
+    }
+
+    .dp-filter-item .custom-dd-box {
+        height: 31px !important;
+        min-height: 31px !important;
+        border-radius: 6px !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 0 6px !important;
+    }
+
+    .dp-filter-item .custom-dd-input {
+        font-size: 12px !important;
+        height: 29px !important;
+        padding: 0 !important;
+    }
+
+    .dp-filter-item .custom-dd-panel {
+        z-index: 1050 !important;
+        min-width: 100% !important;
+        width: max-content !important;
+        max-width: min(360px, 90vw) !important;
+        overflow: hidden !important;
+    }
+
+    .dp-filter-item .custom-dd-list {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        max-height: 250px !important;
+    }
+
+    .dp-filter-item .custom-dd-tags {
+        flex-wrap: nowrap !important;
+        overflow: hidden !important;
+        white-space: nowrap !important;
+        min-width: 0 !important;
+    }
+
+    .dp-filter-item .custom-dd-tag {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        max-width: 130px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        height: 22px !important;
+        padding: 0 5px !important;
+        font-size: 11px !important;
+    }
+
+    .dp-filter-item .custom-dd-tag-text {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        display: inline-block !important;
+    }
+
+    @@media (max-width: 1200px) {
+        .dp-filter-item {
+            flex: 1 1 calc(25% - 8px);
+            min-width: 110px;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .dp-filter-title {
+            width: 100%;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+            margin-bottom: 2px;
+        }
+
+        .dp-filter-item {
+            flex: 1 1 calc(50% - 6px);
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .dp-filter-item {
+            flex: 1 1 100%;
+        }
+    }
+</style>
+
+<!-- Filter By Section (Matching OperationFund) -->
+<div class="dp-filter-bar">
+    <div class="dp-filter-title">
+        <i class="fas fa-filter"></i> Filter By
+    </div>
+
+    <!-- From Date -->
+    <div class="dp-filter-item date-item">
+        <label for="dpDateFrom">From</label>
+        <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="dpDateFrom"
+               value="@DateTime.Now.AddMonths(-3).ToString("dd/MM/yyyy")"
+               data-default-date="@DateTime.Now.AddMonths(-3).ToString("dd/MM/yyyy")"
+               placeholder="DD/MM/YYYY" autocomplete="off" />
+    </div>
+
+    <!-- To Date -->
+    <div class="dp-filter-item date-item">
+        <label for="dpDateTo">To</label>
+        <input type="text" class="form-control form-control-sm custom-datepicker caiCon" id="dpDateTo"
+               value="@DateTime.Now.ToString("dd/MM/yyyy")"
+               data-default-date="@DateTime.Now.ToString("dd/MM/yyyy")"
+               placeholder="DD/MM/YYYY" autocomplete="off" />
+    </div>
+
+    <!-- Quick Range -->
+    <div class="dp-filter-item">
+        <label for="dpQuickRange">Quick Range</label>
+        <select id="dpQuickRange" class="form-select form-select-sm custom-select-single" data-placeholder="Quick Range">
+            <option value="3m" selected>Last 3 Months</option>
+            <option value="today">Today</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="this_month">This Month</option>
+            <option value="this_year">This Year</option>
+            <option value="custom">Custom</option>
+        </select>
+    </div>
+
+    <!-- Branch -->
+    <div class="dp-filter-item">
+        <label for="dpBranch">Branch</label>
+        <select id="dpBranch" class="form-select form-select-sm custom-select-single" data-placeholder="All Branches">
+            <option value="">All Branches</option>
+        </select>
+    </div>
+
+    <!-- Shipment Mode -->
+    <div class="dp-filter-item">
+        <label for="dpShipmentMode">Shipment Mode</label>
+        <select id="dpShipmentMode" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Modes">
+        </select>
+    </div>
+
+    <!-- Port -->
+    <div class="dp-filter-item">
+        <label for="dpPort">Port</label>
+        <select id="dpPort" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Ports">
+        </select>
+    </div>
+
+    <!-- Customer -->
+    <div class="dp-filter-item">
+        <label for="dpCustomer">Customer</label>
+        <select id="dpCustomer" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Customers">
+        </select>
+    </div>
+
+    <!-- Job Status -->
+    <div class="dp-filter-item">
+        <label for="dpJobStatus">Job Status</label>
+        <select id="dpJobStatus" class="form-select form-select-sm custom-select-multi" multiple="multiple" data-placeholder="All Status">
+            <option value="Pending">Pending</option>
+            <option value="In Transit">In Transit</option>
+            <option value="Customs Clearance">Customs Clearance</option>
+            <option value="Delivered">Delivered</option>
+        </select>
+    </div>
+</div>
+
+@await Html.PartialAsync("_CustomGrid", new GCTL.UI.Core.ViewModels.GridModel
+{
+    GridId = "dpJobTable",
+    AjaxUrl = "/DeliveryPlanInfo/GetAllJobList",
+    AjaxMethod = "POST",
+    ServerSide = true,
+    ShowCheckbox = true,
+    CheckColumnData = "jobNo",
+    CheckboxClass = "dp-job-checkbox",
+    CheckAllId = "dpJobSelectAll",
+    DefaultSortColumn = "tc",
+    DefaultSortDirection = "desc",
+    PageLengths = [5, 10, 25, 50, 100, -1],
+    DefaultPageLength = 5,
+    CustomGridWrapper = false,
+    Columns = new()
+    {
+        new() { Data = "jobNo", Header = "Job No.", Width = "10%", Align = "left", IsWrapable = false, IsCopyable = true },
+        new() { Data = "consoleNo", Header = "Console No.", Width = "8%", Align = "left", IsWrapable = false, RenderFn = "cleanNullText" },
+        new() { Data = "jobDate", Header = "Job Date", Width = "8%", RenderFn = "formatDate" },
+        new() { Data = "shipmentMode", Header = "Shipment Mode", Width = "12%" },
+        new() { Data = "customer", Header = "Customer", Width = "16%", Align = "left" },
+        new() { Data = "customerAddress", Header = "Address", Width = "21%", Align = "left" },
+        new() { Data = "docReceivedDate", Header = "Doc Received Date", Width = "8%", RenderFn = "formatDate" },
+        new() { Data = "invoice", Header = "Invoice No.", Width = "9%", Align = "left", RenderFn = "cleanNullText" },
+        new() { Data = "beno", Header = "B/E No.", Width = "8%", Align = "left", IsWrapable = false, RenderFn = "cleanNullText" }
+    }
+})

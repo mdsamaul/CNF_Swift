@@ -13,6 +13,7 @@ using GCTL.Service.BranchAddress;
 using GCTL.Service.BranchesTypeInfo;
 using GCTL.Service.CfDefPlaceOfLoading;
 using GCTL.Service.CfDefShedYard;
+using GCTL.Service.DeliveryPlanInfo;
 using GCTL.Service.ChartOfAccounts;
 using GCTL.Service.ChartOfAccounts.ControlLedger;
 using GCTL.Service.ChartOfAccounts.GeneralLedger;
@@ -99,6 +100,7 @@ using GCTL.Service.Update;
 using GCTL.Service.Users;
 using GCTL.Service.VendorInfo;
 using GCTL.Service.CustomerHandlingCharge;
+using GCTL.Service.ExtraJobMiscellaneous;
 using GCTL.Service.CustomerPrefix;
 using GCTL.Service.JobNoPrefix;
 using GCTL.Service.OFRPrefix;
@@ -279,6 +281,7 @@ namespace GCTL.Framework.Extensions
             services.AddScoped<IPermissionService, PermissionService>();
             services.AddScoped<ICfDefPlaceOfLoadingService, CfDefPlaceOfLoadingService>();
             services.AddScoped<ICfDefShedYardService, CfDefShedYardService>();
+            services.AddScoped<IDeliveryPlanInfoService, DeliveryPlanInfoService>();
             services.AddScoped<IHrmDefEmpTypeService, HrmDefEmpTypeService>();
 
             services.AddScoped<IUserService, UserService>();
@@ -321,6 +324,7 @@ namespace GCTL.Framework.Extensions
             services.AddScoped<IShipmentStatusService, ShipmentStatusService>();
             services.AddScoped<IDailyJobUpdateEntryService, DailyJobUpdateEntryService>();
             services.AddScoped<GCTL.Service.TransportBooking.ITransportBookingService, GCTL.Service.TransportBooking.TransportBookingService>();
+            services.AddScoped<IExtraJobMiscellaneousService, ExtraJobMiscellaneousService>();
             services.AddScoped<Ioperational, OperationalService>();
             services.AddScoped<IMenuBreadcrumbService, MenuBreadcrumbService>();
             services.AddScoped<IShipmentModeLedgerSetupService, ShipmentModeLedgerSetupService>();

@@ -1,0 +1,25 @@
+@await Html.PartialAsync("_CustomGrid", new GCTL.UI.Core.ViewModels.GridModel
+{
+    GridId = "dpPlanTable",
+    AjaxUrl = "/DeliveryPlanInfo/GetDeliveryPlans",
+    AjaxMethod = "POST",
+    ServerSide = true,
+    ShowCheckbox = true,
+    CheckColumnData = "deliveryPlanId",
+    CheckboxClass = "dp-plan-checkbox",
+    CheckAllId = "dpPlanSelectAll",
+    DefaultSortColumn = "tc",
+    DefaultSortDirection = "desc",
+    PageLengths = [10, 25, 50, 100, -1],
+    DefaultPageLength = 10,
+    Bordered = true,
+    CustomGridWrapper = false,
+    Columns = new()
+    {
+        new() { Data = "deliveryPlanId", Header = "Delivery Plan ID", Width = "13%", Align = "center", IsEditLink = true, EditSelectorClass = "dp-edit-link text-decoration-underline", IsWrapable = false },
+        new() { Data = "jobNo", Header = "Job No", Width = "25%", Align = "left", IsEditLink = true, EditSelectorClass = "dp-edit-link text-decoration-underline", IsWrapable = false, IsCopyable = true },
+        new() { Data = "consoleNumber", Header = "Console No", Width = "16%", Align = "center", IsWrapable = false },
+        new() { Data = "deliveryDateTimeText", Header = "Delivery Date Time", Width = "20%", Align = "center", SortField = "DeliveryDateTime", IsWrapable = false },
+        new() { Data = "remarks", Header = "Remarks", Width = "26%", Align = "center" }
+    }
+})
